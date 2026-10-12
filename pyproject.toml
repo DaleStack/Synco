@@ -8,4 +8,5 @@ dependencies = [
     "fastapi>=0.143.0",
     "openai>=3.28.0",
     "python-multipart>=0.0.32",
+    "sqlalchemy>=2.1.4",
 ]
