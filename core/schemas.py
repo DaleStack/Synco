@@ -1,0 +1,87 @@
+from pydantic import BaseModel, ConfigDict, Field
+from typing import List, Optional
+from datetime import datetime
+from core.models import RoleEnum, SubscriptionTier, MemberStatus
+
+# --- User Schemas ---
+class UserBase(BaseModel):
+    username: str
+    role: RoleEnum = RoleEnum.staff
+
+class UserCreate(UserBase):
+    password: str  # Plain text here, will be hashed before saving to DB
+
+class UserResponse(UserBase):
+    id: int
+    
+    # This tells Pydantic to read data even if it's an SQLAlchemy object
+    model_config = ConfigDict(from_attributes=True)
+
+# --- Member Schemas ---
+class MemberBase(BaseModel):
+    name: str
+    contact_info: Optional[str] = None
+    
+class MemberCreate(MemberBase):
+    # Defaulting to expired upon creation until they make a payment
+    status: MemberStatus = MemberStatus.expired
+    subscription_end_date: Optional[datetime] = None
+
+class MemberUpdate(BaseModel):
+    # Everything is optional for partial updates (PATCH)
+    name: Optional[str] = None
+    contact_info: Optional[str] = None
+    status: Optional[MemberStatus] = None
+    subscription_end_date: Optional[datetime] = None
+
+class MemberResponse(MemberBase):
+    id: int
+    status: MemberStatus
+    subscription_end_date: Optional[datetime]
+
+    model_config = ConfigDict(from_attributes=True)
+
+# --- Transaction Schemas ---
+class TransactionBase(BaseModel):
+    member_id: int
+    tier: SubscriptionTier
+    amount: float
+
+class TransactionCreate(TransactionBase):
+    pass
+
+class TransactionResponse(TransactionBase):
+    id: int
+    transaction_date: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+# --- Chat Schemas ---
+class ChatMessageBase(BaseModel):
+    role: str  # "user", "assistant", or "tool"
+    content: str
+
+class ChatMessageCreate(ChatMessageBase):
+    session_id: int
+
+class ChatMessageResponse(ChatMessageBase):
+    id: int
+    session_id: int
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+class ChatSessionBase(BaseModel):
+    title: str = "New Chat"
+
+class ChatSessionCreate(ChatSessionBase):
+    pass
+
+class ChatSessionResponse(ChatSessionBase):
+    id: int
+    user_id: int
+    created_at: datetime
+    # Nested messages to load the full chat history at once
+    messages: List[ChatMessageResponse] = []
+
+    model_config = ConfigDict(from_attributes=True)
