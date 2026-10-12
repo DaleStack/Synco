@@ -1,9 +1,10 @@
 from fastapi import FastAPI
 from core.routes import router
+from core.database import engine, Base
+import core.models # Import models so Base knows about them
+
+# Create all tables in the SQLite database
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Synco Gym Management System")
-
-# Include the routes defined in core/routes.py
 app.include_router(router)
-
-# Optional: Add any startup/shutdown lifespan events here later
