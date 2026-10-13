@@ -3,12 +3,18 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
+from pydantic import BaseModel
+from core.agent import process_chat_message
 from core.database import get_db
-from core.models import User
+from core.models import ChatMessage, ChatSession, User
 from core.security import verify_password, get_current_staff, get_current_admin
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
+
+class ChatRequest(BaseModel):
+    message: str
+    session_id: int | None = None
 
 # --- Public & Landing Routes ---
 
@@ -85,3 +91,63 @@ async def admin_dashboard(
         name="dashboard.html", 
         context={"user": current_user}
     )
+
+# --- API Endpoints ---
+
+@router.post("/api/chat")
+def send_chat_message(
+    payload: ChatRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff)
+):
+    """Processes a chat message, triggers the agent, and saves the history."""
+    
+    # 1. Resolve the Chat Session
+    if payload.session_id:
+        session = db.query(ChatSession).filter(
+            ChatSession.id == payload.session_id, 
+            ChatSession.user_id == current_user.id
+        ).first()
+        if not session:
+            raise HTTPException(status_code=404, detail="Session not found")
+    else:
+        # Create a new session if none was provided
+        # Use the first 30 chars of the message as the title
+        session = ChatSession(
+            user_id=current_user.id, 
+            title=payload.message[:30] + "..." if len(payload.message) > 30 else payload.message
+        )
+        db.add(session)
+        db.commit()
+        db.refresh(session)
+    
+    # 2. Save the User's Message
+    user_msg = ChatMessage(session_id=session.id, role="user", content=payload.message)
+    db.add(user_msg)
+    db.commit()
+
+    # 3. Load full history for context
+    history = db.query(ChatMessage).filter(
+        ChatMessage.session_id == session.id
+    ).order_by(ChatMessage.created_at.asc()).all()
+    
+    messages_for_llm = [{"role": m.role, "content": m.content} for m in history]
+
+    # 4. Trigger the AI Agent
+    try:
+        # This calls gemma4:31b-cloud, executes FastMCP tools if needed, and returns the final string
+        ai_response_text = process_chat_message(messages_for_llm)
+    except Exception as e:
+        ai_response_text = f"System Error: Failed to process request. Details: {str(e)}"
+
+    # 5. Save the AI's Message
+    ai_msg = ChatMessage(session_id=session.id, role="assistant", content=ai_response_text)
+    db.add(ai_msg)
+    db.commit()
+
+    # 6. Return response to the frontend
+    return {
+        "session_id": session.id, 
+        "message": ai_response_text,
+        "title": session.title
+    }
