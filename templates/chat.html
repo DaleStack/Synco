@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synco - Agentic Gym Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #212121;
+        }
+        
+        /* Custom scrollbar for webkit */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+    </style>
+</head>
+<body class="h-screen w-full flex text-gray-200 overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-[#1e1e1e] border-r border-[#2d2d2d] flex flex-col justify-between shrink-0">
+        <!-- Top Section -->
+        <div class="p-4 flex-1 overflow-y-auto">
+            <!-- Brand -->
+            <div class="flex items-center justify-between mb-8 cursor-pointer" onclick="showChat()">
+                <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 bg-gray-200 rounded flex items-center justify-center">
+                        <i data-lucide="infinity" class="w-4 h-4 text-black"></i>
+                    </div>
+                    <span class="text-xl font-semibold text-white">Synco</span>
+                </div>
+                <button class="text-gray-400 hover:text-white transition-colors">
+                    <i data-lucide="layout-sidebar" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="space-y-1">
+                <!-- Dropdown Container -->
+                <div>
+                    <!-- Dropdown Button -->
+                    <button id="btn-agent-desk" class="w-full flex items-center justify-between px-3 py-2 text-gray-300 hover:text-white hover:bg-[#2d2d2d] rounded-lg transition-colors mb-1 bg-[#2d2d2d]">
+                        <div class="flex items-center gap-3 pointer-events-none">
+                            <i data-lucide="folder" class="w-5 h-5 text-gray-400"></i>
+                            <span class="text-sm font-medium">Agent Desk</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <i data-lucide="plus" class="w-4 h-4 text-gray-400 hover:text-white transition-colors" title="New Agent"></i>
+                            
+                            <!-- WRAPPER ADDED HERE FOR SMOOTH ANIMATION -->
+                            <div id="agent-desk-chevron" class="transition-transform duration-300 rotate-90 flex items-center justify-center ml-1">
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+                            </div>
+                        </div>
+                    </button>
+                    
+                    <!-- Dropdown Sub-menu -->
+                    <div id="submenu-agent-desk" class="block pl-11 pr-3 py-1 mb-2">
+                        <div class="flex flex-col gap-1">
+                            <a href="#" onclick="showChat()" class="text-sm text-white font-medium py-1.5 flex items-center gap-2">
+                                <div class="w-1.5 h-1.5 rounded-full bg-white"></div>
+                                Morning Check-ins
+                            </a>
+                            <a href="#" onclick="showChat()" class="text-sm text-gray-500 hover:text-gray-300 transition-colors py-1.5 flex items-center gap-2">
+                                <div class="w-1.5 h-1.5 rounded-full bg-transparent border border-gray-500"></div>
+                                Subscription Renewals
+                            </a>
+                            <a href="#" onclick="showChat()" class="text-sm text-gray-500 hover:text-gray-300 transition-colors py-1.5 flex items-center gap-2">
+                                <div class="w-1.5 h-1.5 rounded-full bg-transparent border border-gray-500"></div>
+                                Financial Logs
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Separator Line -->
+                <hr class="border-[#2d2d2d] mx-2 my-3">
+
+                <!-- Static Buttons -->
+                <a href="#" id="nav-members" class="nav-item flex items-center gap-3 px-3 py-2 text-gray-400 hover:text-white hover:bg-[#2d2d2d] rounded-lg transition-colors">
+                    <i data-lucide="users" class="w-5 h-5 text-gray-400"></i>
+                    <span class="text-sm font-medium">Members</span>
+                </a>
+                
+                <a href="#" id="nav-dashboard" class="nav-item flex items-center gap-3 px-3 py-2 text-gray-400 hover:text-white hover:bg-[#2d2d2d] rounded-lg transition-colors">
+                    <i data-lucide="bar-chart-2" class="w-5 h-5 text-gray-400"></i>
+                    <span class="text-sm font-medium">Dashboard</span>
+                </a>
+
+                <a href="#" id="nav-settings" class="nav-item flex items-center gap-3 px-3 py-2 text-gray-400 hover:text-white hover:bg-[#2d2d2d] rounded-lg transition-colors mt-4">
+                    <i data-lucide="settings" class="w-5 h-5 text-gray-400"></i>
+                    <span class="text-sm font-medium">Settings</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Bottom User Section -->
+        <div class="border-t border-[#2d2d2d] p-4 shrink-0">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-[#2d2d2d] flex items-center justify-center text-sm font-medium border border-[#3d3d3d]">
+                    JD
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-sm font-semibold text-white">John Doe</span>
+                    <span class="text-xs text-gray-400">Admin Account</span>
+                </div>
+            </div>
+            
+            <!-- Role Toggle Buttons -->
+            <div class="flex bg-[#1e1e1e] border border-[#2d2d2d] rounded-lg p-1">
+                <button class="flex-1 flex items-center justify-center gap-2 py-1.5 text-sm font-medium text-gray-400 hover:text-white rounded-md transition-colors">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                    Staff
+                </button>
+                <button class="flex-1 flex items-center justify-center gap-2 py-1.5 text-sm font-medium text-white bg-[#3d3d3d] rounded-md shadow-sm transition-colors">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    Admin
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col relative bg-[#212121] overflow-hidden">
+        
+        <!-- ================= VIEW: CHAT DESK ================= -->
+        <div id="view-chat" class="flex flex-col flex-1 h-full relative">
+            <!-- Header / Context Indicator -->
+            <header class="flex justify-center pt-6 pb-2 w-full absolute top-0 z-10 pointer-events-none">
+                <div class="bg-[#2d2d2d] rounded-xl px-4 py-2 flex items-center gap-3 border border-[#3d3d3d] shadow-sm pointer-events-auto">
+                    <div class="w-6 h-6 bg-gray-200 rounded flex items-center justify-center">
+                        <i data-lucide="infinity" class="w-4 h-4 text-black"></i>
+                    </div>
+                    <span class="text-sm text-gray-200">
+                        Switched to <span class="font-semibold text-white">Morning Check-ins</span>. How can I assist you with this context?
+                    </span>
+                </div>
+            </header>
+
+            <!-- Chat History Area -->
+            <div id="chat-history" class="flex-1 overflow-y-auto px-8 pt-24 pb-32 flex flex-col scroll-smooth">
+                <!-- Messages will be injected here -->
+            </div>
+
+            <!-- Input Area -->
+            <div class="absolute bottom-0 w-full p-8 bg-gradient-to-t from-[#212121] via-[#212121] to-transparent">
+                <div class="max-w-3xl mx-auto relative">
+                    <div class="relative bg-[#2d2d2d] rounded-full border border-[#3d3d3d] shadow-lg flex items-center px-4 py-3 focus-within:border-gray-500 transition-colors">
+                        <button class="text-gray-400 hover:text-white transition-colors mr-3 shrink-0">
+                            <i data-lucide="paperclip" class="w-5 h-5"></i>
+                        </button>
+                        
+                        <input 
+                            type="text" 
+                            id="chat-input"
+                            placeholder="Message Synco..." 
+                            class="flex-1 bg-transparent border-none outline-none text-gray-200 placeholder-gray-500 text-sm"
+                            autocomplete="off"
+                        >
+                        
+                        <button id="send-btn" class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-black hover:bg-gray-200 transition-colors shrink-0 ml-3">
+                            <i data-lucide="arrow-up" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW: UNDER CONSTRUCTION ================= -->
+        <div id="view-construction" class="hidden flex-col flex-1 h-full items-center justify-center text-center px-8 relative">
+            <div class="bg-[#1e1e1e] border border-[#2d2d2d] p-10 rounded-2xl shadow-lg max-w-md w-full flex flex-col items-center">
+                <div class="w-16 h-16 bg-[#2d2d2d] rounded-full flex items-center justify-center mb-6 border border-[#3d3d3d]">
+                    <i data-lucide="hammer" class="w-8 h-8 text-gray-400"></i>
+                </div>
+                <h2 id="construction-title" class="text-2xl font-bold text-white mb-3">Module Name</h2>
+                <p class="text-gray-400 text-sm mb-8 leading-relaxed">
+                    This module is currently in development. Soon, it will be fully integrated with Synco's database.
+                </p>
+                <button onclick="showChat()" class="px-6 py-2.5 bg-white text-black text-sm font-semibold rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    Return to Agent Desk
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- App Logic -->
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        /* ================= UI NAVIGATION LOGIC ================= */
+        const viewChat = document.getElementById('view-chat');
+        const viewConstruction = document.getElementById('view-construction');
+        const constructionTitle = document.getElementById('construction-title');
+        
+        const btnAgentDesk = document.getElementById('btn-agent-desk');
+        const submenuAgentDesk = document.getElementById('submenu-agent-desk');
+        const chevronAgentDesk = document.getElementById('agent-desk-chevron');
+        const navItems = document.querySelectorAll('.nav-item');
+
+        // Toggle Dropdown Menu
+        btnAgentDesk.addEventListener('click', (e) => {
+            e.preventDefault();
+            
+            if (viewChat.classList.contains('hidden')) {
+                showChat();
+            }
+
+            if (submenuAgentDesk.classList.contains('hidden')) {
+                // Open menu
+                submenuAgentDesk.classList.remove('hidden');
+                submenuAgentDesk.classList.add('block');
+                chevronAgentDesk.classList.add('rotate-90');
+            } else {
+                // Close menu
+                submenuAgentDesk.classList.add('hidden');
+                submenuAgentDesk.classList.remove('block');
+                chevronAgentDesk.classList.remove('rotate-90');
+            }
+        });
+
+        // Show Under Construction Page
+        function showConstruction(title, activeElement) {
+            viewChat.classList.add('hidden');
+            viewChat.classList.remove('flex');
+            viewConstruction.classList.remove('hidden');
+            viewConstruction.classList.add('flex');
+            
+            constructionTitle.textContent = title;
+
+            btnAgentDesk.classList.remove('bg-[#2d2d2d]', 'text-white');
+            btnAgentDesk.classList.add('text-gray-400');
+            navItems.forEach(item => {
+                item.classList.remove('bg-[#2d2d2d]', 'text-white');
+                item.classList.add('text-gray-400');
+            });
+            activeElement.classList.add('bg-[#2d2d2d]', 'text-white');
+            activeElement.classList.remove('text-gray-400');
+        }
+
+        // Show Main Chat Page
+        function showChat() {
+            viewConstruction.classList.add('hidden');
+            viewConstruction.classList.remove('flex');
+            viewChat.classList.remove('hidden');
+            viewChat.classList.add('flex');
+
+            navItems.forEach(item => {
+                item.classList.remove('bg-[#2d2d2d]', 'text-white');
+                item.classList.add('text-gray-400');
+            });
+            btnAgentDesk.classList.add('bg-[#2d2d2d]', 'text-white');
+            btnAgentDesk.classList.remove('text-gray-400');
+            
+            if (submenuAgentDesk.classList.contains('hidden')) {
+                submenuAgentDesk.classList.remove('hidden');
+                submenuAgentDesk.classList.add('block');
+                chevronAgentDesk.classList.add('rotate-90');
+            }
+        }
+
+        // Attach listeners to static buttons
+        document.getElementById('nav-members').addEventListener('click', function(e) {
+            e.preventDefault();
+            showConstruction('Members Management', this);
+        });
+        
+        document.getElementById('nav-dashboard').addEventListener('click', function(e) {
+            e.preventDefault();
+            showConstruction('Financial Dashboard', this);
+        });
+
+        document.getElementById('nav-settings').addEventListener('click', function(e) {
+            e.preventDefault();
+            showConstruction('System Settings', this);
+        });
+
+        /* ================= CHAT FUNCTIONALITY LOGIC ================= */
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const chatHistory = document.getElementById('chat-history');
+
+        const aiResponses = [
+            "I've successfully checked in that member for their daily drop-in.",
+            "Database updated! The 15-day subscription renewal has been logged.",
+            "Payment recorded. The dashboard revenue for today has been automatically updated.",
+            "Just a heads up, that member's 30-day monthly subscription is expiring in 2 days.",
+            "I've updated the membership status to 'Active'. They are good to go!",
+            "I couldn't find an active subscription for that name. Shall I process a daily pass?"
+        ];
+
+        function appendMessage(text, isUser = false) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `flex gap-4 max-w-3xl w-full mx-auto mb-6 ${isUser ? 'flex-row-reverse' : 'flex-row'}`;
+            
+            let avatarHTML = '';
+            let messageContentHTML = '';
+
+            if (isUser) {
+                avatarHTML = `
+                    <div class="w-8 h-8 rounded-full bg-[#2d2d2d] flex-shrink-0 flex items-center justify-center text-xs font-medium border border-[#3d3d3d]">
+                        JD
+                    </div>
+                `;
+                messageContentHTML = `
+                    <div class="bg-[#2d2d2d] border border-[#3d3d3d] rounded-2xl rounded-tr-sm px-4 py-3 max-w-[80%] text-sm text-gray-200 shadow-sm">
+                        ${text}
+                    </div>
+                `;
+            } else {
+                avatarHTML = `
+                    <div class="w-8 h-8 rounded bg-gray-200 flex-shrink-0 flex items-center justify-center">
+                        <i data-lucide="infinity" class="w-5 h-5 text-black"></i>
+                    </div>
+                `;
+                messageContentHTML = `
+                    <div class="px-2 py-1 max-w-[80%] text-sm text-gray-200 leading-relaxed">
+                        ${text}
+                    </div>
+                `;
+            }
+
+            msgDiv.innerHTML = `
+                ${avatarHTML}
+                ${messageContentHTML}
+            `;
+
+            chatHistory.appendChild(msgDiv);
+            lucide.createIcons();
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        function handleSendMessage() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+            appendMessage(text, true);
+            chatInput.value = '';
+            setTimeout(() => {
+                const randomResponse = aiResponses[Math.floor(Math.random() * aiResponses.length)];
+                appendMessage(randomResponse, false);
+            }, 800); 
+        }
+
+        sendBtn.addEventListener('click', handleSendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSendMessage();
+        });
+
+        // Welcome message
+        window.onload = () => {
+            setTimeout(() => {
+                appendMessage("Good morning! Ready to manage the morning check-ins and drop-ins. Who are we logging first?");
+            }, 500);
+        };
+    </script>
+</body>
+</html>
