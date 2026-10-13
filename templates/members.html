@@ -1,0 +1,421 @@
+{% extends "base.html" %}
+
+{% block title %}Members{% endblock %}
+
+{% block extra_head %}
+<style>
+  .members-page {
+    --m-bg: #171717;
+    --m-surface: #1c1c1e;
+    --m-surface-2: #212123;
+    --m-border: rgba(255, 255, 255, 0.07);
+    --m-border-strong: rgba(255, 255, 255, 0.12);
+    --m-text: #f3f4f6;
+    --m-muted: #9ca3af;
+    --m-faint: #6b7280;
+    --m-green: #22c55e;
+    --m-green-bg: rgba(34, 197, 94, 0.14);
+    --m-green-border: rgba(34, 197, 94, 0.35);
+    --m-amber: #facc15;
+    --m-amber-bg: rgba(250, 204, 21, 0.12);
+    --m-amber-border: rgba(250, 204, 21, 0.35);
+    color: var(--m-text);
+    padding: clamp(1rem, 2.5vw, 2rem);
+  }
+
+  /* Header */
+  .members-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .members-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .members-title {
+    font-size: clamp(1.25rem, 2vw + 0.5rem, 1.6rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+    color: var(--m-text);
+  }
+
+  .members-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--m-muted);
+    background: var(--m-surface-2);
+    border: 1px solid var(--m-border-strong);
+    border-radius: 999px;
+  }
+
+  .members-subtitle {
+    margin: 0.25rem 0 0;
+    font-size: 0.85rem;
+    color: var(--m-muted);
+  }
+
+  /* Search */
+  .members-search {
+    position: relative;
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .members-search .search-icon {
+    position: absolute;
+    top: 50%;
+    left: 0.8rem;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--m-faint);
+    pointer-events: none;
+    transition: color 0.2s ease;
+  }
+
+  .members-search input {
+    width: 100%;
+    padding: 0.55rem 0.9rem 0.55rem 2.4rem;
+    font-size: 0.85rem;
+    color: var(--m-text);
+    background: var(--m-surface-2);
+    border: 1px solid var(--m-border);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+
+  .members-search input::placeholder { color: var(--m-faint); }
+
+  .members-search input:focus {
+    background: var(--m-surface);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+  }
+
+  .members-search:focus-within .search-icon { color: var(--m-muted); }
+
+  /* Card + table */
+  .members-card {
+    background: var(--m-bg);
+    border: 1px solid var(--m-border);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+
+  .members-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .members-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    color: var(--m-text);
+  }
+
+  .members-table thead th {
+    padding: 0.9rem 1.25rem;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--m-muted);
+    background: rgba(0, 0, 0, 0.25);
+    border-bottom: 1px solid var(--m-border);
+  }
+
+  .members-table tbody td {
+    padding: 1rem 1.25rem;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--m-muted);
+    border-bottom: 1px solid var(--m-border);
+  }
+
+  .members-table tbody tr {
+    transition: background-color 0.18s ease;
+  }
+
+  .members-table tbody tr:last-child td { border-bottom: 0; }
+
+  .members-table tbody tr:hover { background: rgba(255, 255, 255, 0.035); }
+
+  .members-table td.member-name {
+    font-weight: 600;
+    color: var(--m-text);
+  }
+
+  .members-table td.member-days {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Status badges */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.3;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .status-badge.status-active {
+    color: var(--m-green);
+    background: var(--m-green-bg);
+    border-color: var(--m-green-border);
+  }
+
+  .status-badge.status-expiring {
+    color: var(--m-amber);
+    background: var(--m-amber-bg);
+    border-color: var(--m-amber-border);
+  }
+
+  /* Empty state */
+  .members-empty {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+  }
+
+  .members-empty.is-visible { display: flex; }
+
+  .members-empty .empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 1rem;
+    color: var(--m-faint);
+    background: var(--m-surface-2);
+    border: 1px solid var(--m-border);
+    border-radius: 14px;
+  }
+
+  .members-empty h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--m-text);
+  }
+
+  .members-empty p {
+    margin: 0;
+    max-width: 320px;
+    font-size: 0.85rem;
+    color: var(--m-muted);
+  }
+
+  /* Tablet */
+  @media (max-width: 991.98px) {
+    .members-table thead th,
+    .members-table tbody td { padding: 0.85rem 1rem; }
+  }
+
+  /* Mobile: stacked card rows, no horizontal overflow */
+  @media (max-width: 575.98px) {
+    .members-search { max-width: 100%; }
+
+    .members-table-wrap { overflow-x: visible; }
+
+    .members-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    .members-table,
+    .members-table tbody,
+    .members-table tr,
+    .members-table td { display: block; width: 100%; }
+
+    .members-table tbody tr {
+      padding: 0.9rem 1rem;
+      border-bottom: 1px solid var(--m-border);
+    }
+
+    .members-table tbody tr:last-child { border-bottom: 0; }
+
+    .members-table tbody td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.35rem 0;
+      border: 0;
+      white-space: normal;
+      text-align: right;
+    }
+
+    .members-table tbody td::before {
+      content: attr(data-label);
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--m-faint);
+      text-align: left;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .members-page * { transition: none !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="members-page" aria-labelledby="members-heading">
+
+  <header class="members-header">
+    <div>
+      <div class="members-title-row">
+        <h1 class="members-title" id="members-heading">Member Database</h1>
+        <span class="members-count" id="members-count" aria-label="Total members">
+          {{ members|length if members is defined else 0 }}
+        </span>
+      </div>
+      <p class="members-subtitle">Manage subscriptions and view statuses.</p>
+    </div>
+
+    <form class="members-search" role="search" method="get" action="{{ url_for('members') if config is defined and 'members' in config.get('ENDPOINTS', []) else '' }}" onsubmit="return false;">
+      <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <label for="member-search" class="visually-hidden">Search members</label>
+      <input type="search" id="member-search" name="q" placeholder="Search members..."
+             autocomplete="off" value="{{ request.args.get('q', '') if request is defined else '' }}">
+    </form>
+  </header>
+
+  <div class="members-card">
+    <div class="members-table-wrap">
+      <table class="members-table" id="members-table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Tier</th>
+            <th scope="col">Status</th>
+            <th scope="col">Days Left</th>
+            <th scope="col">Last Visit</th>
+          </tr>
+        </thead>
+        <tbody id="members-body">
+          {% if members is defined and members %}
+            {% for member in members %}
+            <tr>
+              <td class="member-name" data-label="Name">{{ member.name }}</td>
+              <td data-label="Tier">{{ member.tier }}</td>
+              <td data-label="Status">
+                {% if member.status == 'expiring' or member.status == 'Expiring Soon' %}
+                  <span class="status-badge status-expiring">Expiring Soon</span>
+                {% else %}
+                  <span class="status-badge status-active">Active</span>
+                {% endif %}
+              </td>
+              <td class="member-days" data-label="Days Left">{{ member.days_left }}</td>
+              <td data-label="Last Visit">{{ member.last_visit }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td class="member-name" data-label="Name">Alex Mercer</td>
+              <td data-label="Tier">30-Day Monthly</td>
+              <td data-label="Status"><span class="status-badge status-active">Active</span></td>
+              <td class="member-days" data-label="Days Left">12</td>
+              <td data-label="Last Visit">Today</td>
+            </tr>
+            <tr>
+              <td class="member-name" data-label="Name">Sarah Connor</td>
+              <td data-label="Tier">15-Day Half</td>
+              <td data-label="Status"><span class="status-badge status-expiring">Expiring Soon</span></td>
+              <td class="member-days" data-label="Days Left">2</td>
+              <td data-label="Last Visit">Yesterday</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty state: shown when there are no members or no search matches -->
+    <div class="members-empty" id="members-empty" role="status" aria-live="polite">
+      <div class="empty-icon" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </div>
+      <h2>No members found</h2>
+      <p>Try adjusting your search, or add a new member to get started.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var input = document.getElementById('member-search');
+    var body = document.getElementById('members-body');
+    var empty = document.getElementById('members-empty');
+    var table = document.getElementById('members-table');
+    var count = document.getElementById('members-count');
+    if (!input || !body) return;
+
+    var rows = Array.prototype.slice.call(body.querySelectorAll('tr'));
+
+    function update() {
+      var q = input.value.trim().toLowerCase();
+      var visible = 0;
+
+      rows.forEach(function (row) {
+        var match = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+        row.hidden = !match;
+        if (match) visible++;
+      });
+
+      count.textContent = visible;
+      empty.classList.toggle('is-visible', visible === 0);
+      table.style.display = visible === 0 ? 'none' : '';
+    }
+
+    input.addEventListener('input', update);
+    update();
+  })();
+</script>
+{% endblock %}
