@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from core.agent import process_chat_message
 from core.database import get_db
-from core.models import ChatMessage, ChatSession, User
+from core.models import ChatMessage, ChatSession, User, Member
 from core.security import verify_password, get_current_staff, get_current_admin
 
 router = APIRouter()
@@ -73,23 +73,64 @@ async def logout(request: Request):
 @router.get("/chat")
 async def staff_chat_interface(
     request: Request, 
+    session_id: int | None = None,
+    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_staff)
 ):
+    # 1. Fetch all sessions for the sidebar folder
+    sessions = db.query(ChatSession).filter(
+        ChatSession.user_id == current_user.id
+    ).order_by(ChatSession.created_at.desc()).all()
+    
+    # 2. Fetch history if clicking a specific past session
+    messages = []
+    current_session = None
+    if session_id:
+        current_session = db.query(ChatSession).filter(
+            ChatSession.id == session_id, 
+            ChatSession.user_id == current_user.id
+        ).first()
+        if current_session:
+            messages = db.query(ChatMessage).filter(
+                ChatMessage.session_id == session_id
+            ).order_by(ChatMessage.created_at.asc()).all()
+
     return templates.TemplateResponse(
         request=request, 
         name="chat.html", 
-        context={"user": current_user}
+        context={
+            "user": current_user, 
+            "sessions": sessions,
+            "current_session": current_session,
+            "messages": messages
+        }
+    )
+
+@router.get("/members")
+async def members_view(
+    request: Request, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff)
+):
+    sessions = db.query(ChatSession).filter(ChatSession.user_id == current_user.id).order_by(ChatSession.created_at.desc()).all()
+    members = db.query(Member).all()
+    return templates.TemplateResponse(
+        request=request, 
+        name="members.html", 
+        context={"user": current_user, "sessions": sessions, "members": members}
     )
 
 @router.get("/admin/dashboard")
 async def admin_dashboard(
     request: Request, 
+    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin)
 ):
+    sessions = db.query(ChatSession).filter(ChatSession.user_id == current_user.id).order_by(ChatSession.created_at.desc()).all()
     return templates.TemplateResponse(
         request=request, 
         name="dashboard.html", 
-        context={"user": current_user}
+        context={"user": current_user, "sessions": sessions}
     )
 
 # --- API Endpoints ---
@@ -112,7 +153,7 @@ def send_chat_message(
             raise HTTPException(status_code=404, detail="Session not found")
     else:
         # Create a new session if none was provided
-        # Use the first 30 chars of the message as the title
+        # Use the first 30 chars of the message to dynamically generate the title
         session = ChatSession(
             user_id=current_user.id, 
             title=payload.message[:30] + "..." if len(payload.message) > 30 else payload.message

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synco - Gym Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --bg-sidebar: #1e1e1e;
+            --bg-main: #252525;
+            --bg-input: #303030;
+            --bg-hover: #3a3a3a;
+            --border-color: #3b3b3b;
+            --text-primary: #ececec;
+            --text-secondary: #9e9e9e;
+            --accent: #d4d4d4;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+
+        .nav-item { color: var(--text-secondary); transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
+        .nav-item.active { background-color: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
+
+        .sidebar { width: 16rem; transition: width 0.3s ease; overflow-x: hidden; }
+        .sidebar.collapsed { width: 4.5rem; }
+        .sidebar.collapsed .sidebar-text, .sidebar.collapsed .sidebar-extra { display: none !important; }
+        .sidebar.collapsed .nav-item { justify-content: center; padding-left: 0; padding-right: 0; }
+        .sidebar.collapsed .folder-row { justify-content: center; padding-left: 0; padding-right: 0; }
+        .sidebar.collapsed .header-container { justify-content: center; }
+        .sidebar.collapsed #agent-desk-folder { padding-left: 0; }
+        .sidebar.collapsed .profile-container { padding: 1rem 0.5rem; }
+        .sidebar.collapsed .profile-info { justify-content: center; padding: 0; margin-bottom: 0.5rem; }
+        
+        .prose strong { color: var(--text-primary); font-weight: 600; }
+        .input-container { box-shadow: 0 -10px 40px var(--bg-main); }
+    </style>
+</head>
+<body class="flex h-screen w-full antialiased text-sm">
+
+    <aside id="sidebar" class="sidebar flex-shrink-0 flex flex-col h-full border-r" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
+        <!-- Header -->
+        <div class="h-14 flex items-center justify-between px-4 pt-2 header-container">
+            <h1 class="text-xl font-semibold tracking-tight text-[#ececec] flex items-center gap-2 cursor-pointer" onclick="toggleSidebar()">
+                <i class="ph-fill ph-infinity text-2xl text-[#d4d4d4] shrink-0"></i>
+                <span class="sidebar-text">Synco</span>
+            </h1>
+            <button onclick="toggleSidebar()" class="text-[#9e9e9e] hover:text-[#ececec] transition-colors sidebar-extra">
+                <i class="ph ph-sidebar-simple text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto flex flex-col">
+            
+            <!-- Agent Desk Folder (Dynamic Database Sessions) -->
+            <div class="flex flex-col mb-1">
+                <div class="group flex items-center justify-between px-3 py-2 rounded-lg text-[#9e9e9e] hover:bg-[#3a3a3a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')">
+                    <div class="flex items-center gap-3">
+                        <i class="ph ph-folder text-lg shrink-0"></i>
+                        <span class="font-medium sidebar-text">Agent Desk</span>
+                    </div>
+                    <div class="flex items-center gap-1 sidebar-extra">
+                        <!-- THE PLUS BUTTON: Clears the session ID to start a new chat -->
+                        <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-1 rounded hover:bg-[#4a4a4a] text-[#9e9e9e] hover:text-[#ececec] transition-colors" title="New Chat">
+                            <i class="ph ph-plus"></i>
+                        </a>
+                        <i id="agent-desk-folder-caret" class="ph ph-caret-down transition-transform duration-200"></i>
+                    </div>
+                </div>
+                
+                <!-- Chat Sessions Container (Rendered dynamically from Database) -->
+                <div id="agent-desk-folder" class="flex flex-col gap-0.5 mt-1 pl-7 pr-1 overflow-hidden transition-all duration-300">
+                    {% for session in sessions %}
+                    <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-3 px-3 py-1.5 rounded-lg text-left text-xs {% if current_session and current_session.id == session.id %}active{% endif %}">
+                        <i class="ph ph-chat-teardrop text-sm shrink-0"></i>
+                        <span class="truncate sidebar-text">{{ session.title }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="h-px bg-[#3b3b3b] mx-2 my-3"></div> <!-- Separator -->
+
+            <a href="/members" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left {% if request.url.path == '/members' %}active{% endif %}">
+                <i class="ph ph-users text-lg shrink-0"></i>
+                <span class="sidebar-text">Members</span>
+            </a>
+
+            <!-- Dashboard only for Admins -->
+            {% if user.role.value == 'admin' %}
+            <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left {% if request.url.path == '/admin/dashboard' %}active{% endif %}">
+                <i class="ph ph-chart-bar text-lg shrink-0"></i>
+                <span class="sidebar-text">Dashboard</span>
+            </a>
+            {% endif %}
+        </nav>
+
+        <!-- Profile & Logout -->
+        <div class="p-4 border-t profile-container flex justify-between items-center" style="border-color: var(--border-color);">
+            <div class="flex items-center gap-3 px-2 profile-info">
+                <div class="w-8 h-8 rounded-full bg-[#3a3a3a] flex items-center justify-center text-[#ececec] font-medium shrink-0 uppercase">
+                    {{ user.username[0] }}
+                </div>
+                <div class="flex flex-col sidebar-text">
+                    <span class="font-medium text-[#ececec] capitalize">{{ user.username }}</span>
+                    <span class="text-xs text-[#9e9e9e] capitalize">{{ user.role.value }}</span>
+                </div>
+            </div>
+            <a href="/logout" class="sidebar-text text-[#9e9e9e] hover:text-red-400 transition-colors" title="Logout">
+                <i class="ph-bold ph-sign-out text-lg"></i>
+            </a>
+        </div>
+    </aside>
+
+    <main class="flex-1 relative flex flex-col h-full" style="background-color: var(--bg-main);">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+        }
+
+        function toggleFolder(folderId) {
+            const folder = document.getElementById(folderId);
+            const caret = document.getElementById(folderId + '-caret');
+            if (folder.style.display === 'none' || folder.style.display === '') {
+                folder.style.display = 'flex';
+                caret.style.transform = 'rotate(0deg)';
+            } else {
+                folder.style.display = 'none';
+                caret.style.transform = 'rotate(-90deg)';
+            }
+        }
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

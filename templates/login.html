@@ -3,30 +3,135 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Synco</title>
+    <title>Synco - Staff & Admin Login</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
     <style>
-        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f4f4f9; }
-        .login-box { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 300px; }
-        input { width: 100%; padding: 0.5rem; margin-bottom: 1rem; box-sizing: border-box; }
-        button { width: 100%; padding: 0.5rem; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
-        .error { color: red; margin-bottom: 1rem; font-size: 0.9rem; }
+        :root {
+            --bg-body: #121212;
+            --bg-card: #1e1e1e;
+            --bg-input: #121212;
+            --bg-hover: #333333;
+            --border-color: #333333;
+            --text-primary: #ececec;
+            --text-secondary: #9e9e9e;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .auth-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-field {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+        }
+
+        .input-field:focus {
+            border-color: var(--text-secondary);
+            outline: none;
+            box-shadow: 0 0 0 1px var(--text-secondary);
+        }
+
+        .input-field::placeholder {
+            color: #6b6b6b;
+        }
+        
+        .brand-svg path {
+            fill: none;
+            stroke: #fff;
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
     </style>
 </head>
-<body>
-    <div class="login-box">
-        <h2>Synco Login</h2>
-        {% if error %}
-            <div class="error">{{ error }}</div>
-        {% endif %}
-        <form action="/login" method="POST">
-            <label for="username">Username</label>
-            <input type="text" id="username" name="username" required>
+<body class="min-h-screen antialiased selection:bg-white/20">
+
+    <div class="flex flex-col md:flex-row min-h-screen w-full">
+        
+        <!-- Left Side: Branding / Logo -->
+        <div class="w-full md:w-1/2 bg-black flex items-center justify-center p-12 min-h-[30vh] md:min-h-screen relative overflow-hidden">
+            <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="brand-svg w-48 h-48 sm:w-64 sm:h-64 lg:w-80 lg:h-80 relative z-10">
+                <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+                <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+            </svg>
+            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-white/5 blur-[100px] rounded-full z-0 pointer-events-none"></div>
+        </div>
+
+        <!-- Right Side: Login Form -->
+        <div class="w-full md:w-1/2 flex items-center justify-center p-6 sm:p-12 relative" style="background-color: var(--bg-body);">
             
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" required>
-            
-            <button type="submit">Sign In</button>
-        </form>
+            <div class="auth-card w-full max-w-[420px] rounded-2xl p-8 sm:p-10 relative overflow-hidden">
+                
+                <!-- Header -->
+                <div class="mb-8">
+                    <h1 class="text-2xl font-semibold tracking-tight text-[#ececec]">Sign in</h1>
+                    <p class="text-sm mt-2" style="color: var(--text-secondary);">
+                        Enter your staff or admin credentials to access the Synco workspace.
+                    </p>
+                </div>
+
+                <!-- Jinja Error Display -->
+                {% if error %}
+                <div class="mb-6 p-3 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-3">
+                    <i class="ph-fill ph-warning-circle text-red-400 text-lg"></i>
+                    <p class="text-sm text-red-400 font-medium">{{ error }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Login Form (Connected to FastAPI) -->
+                <form id="form-login" action="/login" method="POST" class="space-y-5" onsubmit="handleFormSubmit(event)">
+                    <div>
+                        <label for="username" class="block text-xs font-medium tracking-wide mb-1.5" style="color: var(--text-secondary);">EMAIL OR USERNAME</label>
+                        <!-- Added name="username" for FastAPI -->
+                        <input type="text" id="username" name="username" required class="input-field w-full rounded-lg px-3 py-2.5 text-sm" placeholder="name@lcdhydrogym.com">
+                    </div>
+                    
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="password" class="block text-xs font-medium tracking-wide" style="color: var(--text-secondary);">PASSWORD</label>
+                        </div>
+                        <!-- Added name="password" for FastAPI -->
+                        <input type="password" id="password" name="password" required class="input-field w-full rounded-lg px-3 py-2.5 text-sm" placeholder="••••••••">
+                    </div>
+
+                    <button type="submit" class="w-full rounded-lg bg-[#ececec] text-[#121212] hover:bg-white transition-colors font-medium py-2.5 text-sm mt-4 flex items-center justify-center gap-2 group shadow-sm">
+                        <span>Sign In</span>
+                        <i class="ph-bold ph-arrow-right opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-300"></i>
+                    </button>
+                </form>
+                
+                <div class="mt-8 pt-6 border-t text-center text-xs" style="border-color: var(--border-color); color: var(--text-secondary);">
+                    Protected by Synco secure access. <br class="hidden sm:block">
+                    Unauthorized entry is strictly prohibited.
+                </div>
+            </div>
+        </div>
     </div>
+
+    <script>
+        function handleFormSubmit(event) {
+            // We do NOT use event.preventDefault() here so the form actually submits to FastAPI.
+            // We just update the UI to show it's loading.
+            const btn = event.target.querySelector('button[type="submit"]');
+            
+            btn.innerHTML = `<i class="ph ph-spinner animate-spin text-lg"></i> Authenticating...`;
+            btn.classList.add('opacity-80', 'cursor-not-allowed');
+        }
+    </script>
 </body>
 </html>

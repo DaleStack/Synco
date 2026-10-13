@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .prose strong { color: var(--text-primary); font-weight: 600; }
+    .input-container-shadow { box-shadow: 0 -10px 40px var(--bg-main); }
+    
+    /* --- Smooth Centered-to-Bottom Animation --- */
+    #input-wrapper {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        /* Cubic-bezier gives it that snappy, modern ease-out feel */
+        transition: bottom 0.6s cubic-bezier(0.22, 1, 0.36, 1), 
+                    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), 
+                    padding 0.6s ease;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .input-centered {
+        bottom: 50%;
+        transform: translateY(50%);
+        padding-bottom: 0;
+        background: transparent;
+    }
+    
+    .input-bottom {
+        bottom: 0;
+        transform: translateY(0);
+        padding-bottom: 1.5rem;
+        padding-top: 1rem;
+        background: linear-gradient(to top, var(--bg-main) 70%, transparent);
+    }
+    
+    /* --- Greeting Text Animation --- */
+    #greeting-container {
+        transition: opacity 0.4s ease, transform 0.4s ease, height 0.4s ease, margin 0.4s ease;
+        overflow: hidden;
+    }
+    
+    .greeting-visible {
+        opacity: 1;
+        transform: translateY(0);
+        height: 48px; /* Room for the text */
+        margin-bottom: 2rem;
+    }
+    
+    .greeting-hidden {
+        opacity: 0;
+        transform: translateY(-20px);
+        height: 0;
+        margin-bottom: 0;
+        pointer-events: none;
+    }
+</style>
+
+<section class="flex flex-col h-full relative w-full overflow-hidden">
+
+    <!-- Chat History -->
+    <div id="chat-container" class="flex-1 overflow-y-auto px-4 pb-32 pt-6 flex flex-col items-center">
+        <div id="chat-messages" class="w-full max-w-3xl flex flex-col gap-8">
+            
+            {% if messages %}
+                <!-- Render Existing History from Database -->
+                {% for msg in messages %}
+                    {% if msg.role == 'user' %}
+                    <div class="flex gap-4 items-start w-full">
+                        <div class="w-8 h-8 rounded-full bg-[#3a3a3a] flex-shrink-0 flex items-center justify-center text-xs font-medium uppercase">{{ user.username[0] }}</div>
+                        <div class="flex-1 pt-1 text-[#ececec] leading-relaxed prose"><p>{{ msg.content }}</p></div>
+                    </div>
+                    {% elif msg.role == 'assistant' %}
+                    <div class="flex gap-4 items-start w-full">
+                        <div class="w-8 h-8 rounded-lg bg-[#d4d4d4] flex-shrink-0 flex items-center justify-center">
+                            <i class="ph-fill ph-infinity text-xl text-[#252525]"></i>
+                        </div>
+                        <div class="flex-1 pt-1 text-[#ececec] leading-relaxed prose"><p>{{ msg.content | replace('\n', '<br>') | safe }}</p></div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- Chat Input Area -->
+    <div id="input-wrapper" class="px-4 {% if not messages %}input-centered{% else %}input-bottom input-container-shadow{% endif %}">
+        
+        <!-- Animated Greeting Text -->
+        <div id="greeting-container" class="w-full max-w-3xl text-center flex flex-col items-center justify-center {% if not messages %}greeting-visible{% else %}greeting-hidden{% endif %}">
+            <h1 class="text-3xl font-medium text-[#ececec]">Where should we start?</h1>
+        </div>
+
+        <div class="w-full max-w-3xl rounded-[24px] flex items-end p-2 pb-2 pl-3 border" style="background-color: var(--bg-input); border-color: var(--border-color);">
+            <textarea id="chat-input" rows="1" class="flex-1 bg-transparent border-none outline-none text-[#ececec] px-3 py-2 max-h-32 resize-none placeholder-[#7a7a7a]" placeholder="Message Synco (e.g. 'Check in John Doe')"></textarea>
+            <button id="chat-submit" class="w-8 h-8 flex items-center justify-center rounded-full bg-[#ececec] text-[#252525] hover:bg-white transition-colors mb-0.5 ml-2">
+                <i class="ph-bold ph-arrow-up text-lg"></i>
+            </button>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const chatInput = document.getElementById('chat-input');
+    const chatSubmit = document.getElementById('chat-submit');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatContainer = document.getElementById('chat-container');
+    const inputWrapper = document.getElementById('input-wrapper');
+    const greetingContainer = document.getElementById('greeting-container');
+    
+    const sessionStr = "{{ current_session.id if current_session else '' }}";
+    let currentSessionId = sessionStr ? parseInt(sessionStr) : null;
+    const username = "{{ user.username[0] | upper }}"; 
+
+    window.onload = () => {
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    };
+
+    // --- Instant Chat Creation UI ---
+    window.createNewChat = function() {
+        const folder = document.getElementById('agent-desk-folder');
+        folder.style.display = 'flex';
+        document.getElementById('agent-desk-folder-caret').style.transform = 'rotate(0deg)';
+
+        currentSessionId = null;
+        window.history.replaceState(null, '', '/chat');
+
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.temp-chat').forEach(chat => chat.remove());
+
+        const newBtn = document.createElement('a');
+        newBtn.href = "#";
+        newBtn.className = 'nav-item active temp-chat w-full flex items-center gap-3 px-3 py-1.5 rounded-lg text-left text-xs';
+        newBtn.innerHTML = `
+            <i class="ph ph-chat-teardrop text-sm shrink-0"></i>
+            <span class="truncate sidebar-text">New Chat</span>
+        `;
+        newBtn.onclick = (e) => e.preventDefault();
+        folder.insertBefore(newBtn, folder.firstChild);
+
+        // Reset screen state to centered layout
+        chatMessages.innerHTML = '';
+        inputWrapper.classList.add('input-centered');
+        inputWrapper.classList.remove('input-bottom', 'input-container-shadow');
+        greetingContainer.classList.add('greeting-visible');
+        greetingContainer.classList.remove('greeting-hidden');
+        
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+        chatInput.focus();
+    };
+
+    function appendMessage(text, sender = 'user') {
+        const div = document.createElement('div');
+        div.className = "flex gap-4 items-start w-full opacity-0 translate-y-2 transition-all duration-300";
+        
+        if (sender === 'user') {
+            div.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-[#3a3a3a] flex-shrink-0 flex items-center justify-center text-xs font-medium uppercase">${username}</div>
+                <div class="flex-1 pt-1 text-[#ececec] leading-relaxed prose"><p>${text}</p></div>
+            `;
+        } else {
+            div.innerHTML = `
+                <div class="w-8 h-8 rounded-lg bg-[#d4d4d4] flex-shrink-0 flex items-center justify-center">
+                    <i class="ph-fill ph-infinity text-xl text-[#252525]"></i>
+                </div>
+                <div class="flex-1 pt-1 text-[#ececec] leading-relaxed prose"><p>${text}</p></div>
+            `;
+        }
+        
+        chatMessages.appendChild(div);
+        
+        requestAnimationFrame(() => {
+            div.classList.remove('opacity-0', 'translate-y-2');
+        });
+        
+        setTimeout(() => {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }, 50);
+    }
+
+    async function handleSend() {
+        const text = chatInput.value.trim();
+        if (!text) return;
+        
+        // --- Trigger UI Animation on First Message ---
+        if (inputWrapper.classList.contains('input-centered')) {
+            inputWrapper.classList.remove('input-centered');
+            inputWrapper.classList.add('input-bottom', 'input-container-shadow');
+            
+            greetingContainer.classList.remove('greeting-visible');
+            greetingContainer.classList.add('greeting-hidden');
+        }
+        
+        appendMessage(text, 'user');
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+        
+        const loadingId = 'loading-' + Date.now();
+        appendMessage('<i class="ph ph-spinner animate-spin text-xl"></i> Communicating with Agent...', 'ai');
+        chatMessages.lastChild.id = loadingId;
+
+        try {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text, session_id: currentSessionId })
+            });
+
+            const data = await response.json();
+            
+            // Convert temp UI chat to a permanent one
+            if (!currentSessionId && data.session_id) {
+                currentSessionId = data.session_id;
+                window.history.replaceState(null, '', `/chat?session_id=${currentSessionId}`);
+                
+                const tempChat = document.querySelector('.temp-chat');
+                if (tempChat) {
+                    tempChat.href = `/chat?session_id=${currentSessionId}`;
+                    tempChat.classList.remove('temp-chat');
+                    
+                    const titleSpan = tempChat.querySelector('.truncate');
+                    if (titleSpan) {
+                        titleSpan.style.transition = 'opacity 0.2s ease';
+                        titleSpan.style.opacity = '0';
+                        setTimeout(() => {
+                            titleSpan.innerText = data.title;
+                            titleSpan.style.opacity = '1';
+                        }, 200);
+                    }
+                }
+            }
+
+            document.getElementById(loadingId).remove();
+            const formattedMessage = data.message.replace(/\n/g, '<br>');
+            appendMessage(formattedMessage, 'ai');
+
+        } catch (error) {
+            document.getElementById(loadingId).remove();
+            appendMessage('Connection error with AI Agent. Is Ollama running?', 'ai');
+        }
+    }
+
+    chatSubmit.addEventListener('click', handleSend);
+    chatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
+        }
+    });
+
+    chatInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+    });
+</script>
+{% endblock %}
