@@ -25,6 +25,7 @@
             background-color: var(--bg-body);
             color: var(--text-primary);
             margin: 0;
+            transition: opacity 0.5s ease-out; /* For the final page transition */
         }
 
         .auth-card {
@@ -46,23 +47,30 @@
             box-shadow: 0 0 0 1px var(--text-secondary);
         }
 
-        .input-field::placeholder {
-            color: #6b6b6b;
-        }
+        .input-field::placeholder { color: #6b6b6b; }
         
-        .brand-svg path {
-            fill: none;
-            stroke: #fff;
-            stroke-width: 3;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-        }
+        .brand-svg path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
     </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-white/20">
+<body class="min-h-screen antialiased selection:bg-white/20 opacity-100">
+
+    <!-- FULL SCREEN LOADER OVERLAY -->
+    <!-- Changed to use opacity transitions instead of immediate display:none -->
+    <div id="loader-overlay" class="fixed inset-0 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-700 ease-in-out" style="background: #202020;">
+        <svg viewBox="-200 -200 400 400" aria-label="Synco logo" style="width: min(80vw, 80vh); height: min(80vw, 80vh); display: block;">
+            <defs>
+                <filter id="mb" filterUnits="userSpaceOnUse" x="-300" y="-60" width="600" height="120">
+                    <feGaussianBlur id="blur" stdDeviation="0 0"/>
+                </filter>
+            </defs>
+            <path id="ring" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" d="M -49.497 49.497 A 70 70 0 0 1 49.497 -49.497 A 70 70 0 0 1 -49.497 49.497" style="fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+            <g transform="rotate(-45)"><line id="slash" x1="0" y1="0" x2="0" y2="0" filter="url(#mb)" style="fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
+            <g id="A" style="display:none"><path d="M -49.497 49.497 A 70 70 0 0 1 49.497 -49.497 Z" style="fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
+            <g id="B" style="display:none"><path d="M 49.497 -49.497 A 70 70 0 0 1 -49.497 49.497 Z" style="fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
+        </svg>
+    </div>
 
     <div class="flex flex-col md:flex-row min-h-screen w-full">
-        
         <!-- Left Side: Branding / Logo -->
         <div class="w-full md:w-1/2 bg-black flex items-center justify-center p-12 min-h-[30vh] md:min-h-screen relative overflow-hidden">
             <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="brand-svg w-48 h-48 sm:w-64 sm:h-64 lg:w-80 lg:h-80 relative z-10">
@@ -74,10 +82,8 @@
 
         <!-- Right Side: Login Form -->
         <div class="w-full md:w-1/2 flex items-center justify-center p-6 sm:p-12 relative" style="background-color: var(--bg-body);">
-            
             <div class="auth-card w-full max-w-[420px] rounded-2xl p-8 sm:p-10 relative overflow-hidden">
                 
-                <!-- Header -->
                 <div class="mb-8">
                     <h1 class="text-2xl font-semibold tracking-tight text-[#ececec]">Sign in</h1>
                     <p class="text-sm mt-2" style="color: var(--text-secondary);">
@@ -85,7 +91,6 @@
                     </p>
                 </div>
 
-                <!-- Jinja Error Display -->
                 {% if error %}
                 <div class="mb-6 p-3 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-3">
                     <i class="ph-fill ph-warning-circle text-red-400 text-lg"></i>
@@ -93,11 +98,9 @@
                 </div>
                 {% endif %}
 
-                <!-- Login Form (Connected to FastAPI) -->
-                <form id="form-login" action="/login" method="POST" class="space-y-5" onsubmit="handleFormSubmit(event)">
+                <form id="form-login" class="space-y-5" onsubmit="handleFormSubmit(event)">
                     <div>
                         <label for="username" class="block text-xs font-medium tracking-wide mb-1.5" style="color: var(--text-secondary);">EMAIL OR USERNAME</label>
-                        <!-- Added name="username" for FastAPI -->
                         <input type="text" id="username" name="username" required class="input-field w-full rounded-lg px-3 py-2.5 text-sm" placeholder="name@lcdhydrogym.com">
                     </div>
                     
@@ -105,11 +108,10 @@
                         <div class="flex justify-between items-center mb-1.5">
                             <label for="password" class="block text-xs font-medium tracking-wide" style="color: var(--text-secondary);">PASSWORD</label>
                         </div>
-                        <!-- Added name="password" for FastAPI -->
                         <input type="password" id="password" name="password" required class="input-field w-full rounded-lg px-3 py-2.5 text-sm" placeholder="••••••••">
                     </div>
 
-                    <button type="submit" class="w-full rounded-lg bg-[#ececec] text-[#121212] hover:bg-white transition-colors font-medium py-2.5 text-sm mt-4 flex items-center justify-center gap-2 group shadow-sm">
+                    <button type="submit" id="submit-btn" class="w-full rounded-lg bg-[#ececec] text-[#121212] hover:bg-white transition-colors font-medium py-2.5 text-sm mt-4 flex items-center justify-center gap-2 group shadow-sm">
                         <span>Sign In</span>
                         <i class="ph-bold ph-arrow-right opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-300"></i>
                     </button>
@@ -124,13 +126,125 @@
     </div>
 
     <script>
-        function handleFormSubmit(event) {
-            // We do NOT use event.preventDefault() here so the form actually submits to FastAPI.
-            // We just update the UI to show it's loading.
-            const btn = event.target.querySelector('button[type="submit"]');
-            
-            btn.innerHTML = `<i class="ph ph-spinner animate-spin text-lg"></i> Authenticating...`;
+        // --- 1. The SVG Animation Engine ---
+        let animationFrameId;
+        function startLoader() {
+            const R = 70, T_END = 2.6, HOLD = 2.2;
+            const $ = id => document.getElementById(id);
+            const ring=$('ring'), slash=$('slash'), blur=$('blur'), A=$('A'), B=$('B');
+
+            const clamp = (x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+            const seg   = (t,a,b)=>clamp((t-a)/(b-a));
+            const inOut = x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+            const outC  = x=>1-Math.pow(1-x,3);
+            const outEx = x=>x>=1?1:1-Math.pow(2,-10*x);
+
+            const head = t => outEx(seg(t,0.8,1.1));
+            const tail = t => inOut(seg(t,0.9,1.2));
+            const L = v => -R + 2*R*v;
+
+            function render(t) {
+                const p = inOut(seg(t,0,0.8));
+                ring.style.display = (t>=1.2 || p<=0.002) ? 'none' : '';
+                ring.setAttribute('stroke-dashoffset', 1-p);
+
+                if (t>0.8 && t<1.2) {
+                    const x1=-R, x2=L(head(t));
+                    slash.setAttribute('x1',x1); slash.setAttribute('x2',x2);
+                    slash.style.display = Math.abs(x2-x1)<0.3 ? 'none' : '';
+                    const dt=1/120, v=Math.abs(L(head(t+dt))-L(head(t-dt)))/(2*dt);
+                    blur.setAttribute('stdDeviation', Math.min(5, v*0.0022)+' 0');
+                } else slash.style.display='none';
+
+                if (t>=1.2) {
+                    let k;
+                    if (t<2.0) k = inOut(seg(t,1.2,2.0))*1.05;
+                    else       k = 1.05 - 0.05*outC(seg(t,2.0,2.6));
+                    A.style.display=B.style.display='';
+                    const d = R*k*Math.SQRT1_2;
+                    A.setAttribute('transform',`translate(${d} ${-d})`);
+                    B.setAttribute('transform',`translate(${-d} ${d})`);
+                } else {
+                    A.style.display=B.style.display='none';
+                }
+            }
+
+            let t0 = performance.now();
+            function loop(now) {
+                let t = (now-t0)/1000;
+                if (t > T_END+HOLD){ t0 = now; t = 0; }
+                render(Math.min(t, T_END));
+                animationFrameId = requestAnimationFrame(loop);
+            }
+            animationFrameId = requestAnimationFrame(loop);
+        }
+
+        // --- 2. The Interceptor Form Submit with Staged Animations ---
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            const btn = document.getElementById('submit-btn');
+            const overlay = document.getElementById('loader-overlay');
+
+            // Stage 1: Button updates to "Authenticating..."
+            const originalBtnHTML = btn.innerHTML;
+            btn.innerHTML = `<i class="ph ph-spinner animate-spin text-lg"></i> <span>Authenticating...</span>`;
             btn.classList.add('opacity-80', 'cursor-not-allowed');
+            btn.disabled = true;
+
+            // Wait briefly to let the user register the button state change
+            await new Promise(resolve => setTimeout(resolve, 800));
+
+            // Stage 2: Smoothly fade in the full-screen SVG loader overlay
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            overlay.classList.add('opacity-100', 'pointer-events-auto');
+            
+            startLoader(); // Start SVG physics engine
+
+            // Stage 3: Wait for animation cycle + execute backend login
+            const minWait = new Promise(resolve => setTimeout(resolve, 2800));
+
+            try {
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    body: formData,
+                    redirect: 'follow'
+                });
+
+                await minWait;
+
+                // Check if login was successful (redirected)
+                if (response.redirected || response.url.includes('/chat') || response.url.includes('/dashboard')) {
+                    
+                    // Stage 4: Fade the ENTIRE body to black before navigating 
+                    // (prevents a harsh white flash on page load)
+                    document.body.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        window.location.href = response.url;
+                    }, 500);
+
+                } else {
+                    // Login Failed (Wrong password)
+                    // Stage 4a: Fade out the overlay and reset
+                    overlay.classList.remove('opacity-100', 'pointer-events-auto');
+                    overlay.classList.add('opacity-0', 'pointer-events-none');
+                    
+                    setTimeout(async () => {
+                        cancelAnimationFrame(animationFrameId); // stop battery drain
+                        
+                        // Replace document with the new HTML containing the error message
+                        const html = await response.text();
+                        document.open();
+                        document.write(html);
+                        document.close();
+                    }, 700);
+                }
+            } catch (error) {
+                console.error("Login failed:", error);
+                window.location.reload();
+            }
         }
     </script>
 </body>
