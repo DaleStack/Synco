@@ -57,7 +57,11 @@
         <!-- Header -->
         <div class="h-14 flex items-center justify-between px-4 pt-2 header-container">
             <h1 class="text-xl font-semibold tracking-tight text-[#ececec] flex items-center gap-2 cursor-pointer" onclick="toggleSidebar()">
-                <i class="ph-fill ph-infinity text-2xl text-[#d4d4d4] shrink-0"></i>
+                <!-- REPLACED INFINITY ICON WITH SYNCO SVG -->
+                <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-7 h-7 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
+                    <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+                    <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+                </svg>
                 <span class="sidebar-text">Synco</span>
             </h1>
             <button onclick="toggleSidebar()" class="text-[#9e9e9e] hover:text-[#ececec] transition-colors sidebar-extra">
