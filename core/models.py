@@ -9,10 +9,15 @@ class RoleEnum(str, enum.Enum):
     admin = "admin"
     staff = "staff"
 
+# Updated to match the 7 LCD HydroGym tiers
 class SubscriptionTier(str, enum.Enum):
-    drop_in = "Drop-in"
-    half_month = "15-Day"
-    monthly = "30-Day"
+    daily = "daily"
+    daily_treadmill = "daily-with treadmill"
+    half_month = "half-month"
+    half_month_treadmill = "half-month with treadmill"
+    monthly = "monthly"
+    monthly_treadmill = "monthly with treadmill"
+    treadmill_only = "treadmill only"
 
 class MemberStatus(str, enum.Enum):
     active = "Active"
@@ -37,7 +42,6 @@ class Member(Base):
     
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(100), index=True)
-    contact_info: Mapped[str] = mapped_column(String(100), nullable=True)
     status: Mapped[MemberStatus] = mapped_column(SQLEnum(MemberStatus), default=MemberStatus.expired)
     subscription_end_date: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 
@@ -49,8 +53,9 @@ class Transaction(Base):
     
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     member_id: Mapped[int] = mapped_column(ForeignKey("members.id"))
-    tier: Mapped[SubscriptionTier] = mapped_column(SQLEnum(SubscriptionTier))
+    tier_purchased: Mapped[SubscriptionTier] = mapped_column(SQLEnum(SubscriptionTier))
     amount: Mapped[float] = mapped_column(Float)
+    description: Mapped[str] = mapped_column(String(255), nullable=True)
     transaction_date: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     
     # Relationships
@@ -67,7 +72,6 @@ class ChatSession(Base):
 
     # Relationships
     user: Mapped["User"] = relationship(back_populates="sessions")
-    # Cascade delete ensures if a session is deleted, its messages are too
     messages: Mapped[list["ChatMessage"]] = relationship(back_populates="session", cascade="all, delete-orphan")
 
 class ChatMessage(Base):

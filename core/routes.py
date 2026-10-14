@@ -144,6 +144,7 @@ def send_chat_message(
     """Processes a chat message, triggers the agent, and saves the history."""
     
     # 1. Resolve the Chat Session
+    # 1. Resolve the Chat Session
     if payload.session_id:
         session = db.query(ChatSession).filter(
             ChatSession.id == payload.session_id, 
@@ -152,11 +153,12 @@ def send_chat_message(
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
     else:
-        # Create a new session if none was provided
-        # Use the first 30 chars of the message to dynamically generate the title
+        # Generate dynamic title from the first 30 characters of the prompt
+        session_title = payload.message[:30] + "..." if len(payload.message) > 30 else payload.message
+        
         session = ChatSession(
             user_id=current_user.id, 
-            title=payload.message[:30] + "..." if len(payload.message) > 30 else payload.message
+            title=session_title
         )
         db.add(session)
         db.commit()

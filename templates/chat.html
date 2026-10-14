@@ -190,6 +190,7 @@
         const text = chatInput.value.trim();
         if (!text) return;
         
+        // Trigger UI Animation on First Message
         if (inputWrapper.classList.contains('input-centered')) {
             inputWrapper.classList.remove('input-centered');
             inputWrapper.classList.add('input-bottom', 'input-container-shadow');
@@ -226,24 +227,41 @@
 
             const data = await response.json();
             
+            // --- BULLETPROOF SESSION & TITLE ANIMATION ---
             if (!currentSessionId && data.session_id) {
                 currentSessionId = data.session_id;
                 window.history.replaceState(null, '', `/chat?session_id=${currentSessionId}`);
                 
-                const tempChat = document.querySelector('.temp-chat');
-                if (tempChat) {
-                    tempChat.href = `/chat?session_id=${currentSessionId}`;
-                    tempChat.classList.remove('temp-chat');
+                let tempChat = document.querySelector('.temp-chat');
+                
+                // Edge Case: If user started typing without clicking '+', create the sidebar item now
+                if (!tempChat) {
+                    const folder = document.getElementById('agent-desk-folder');
+                    folder.style.display = 'flex';
+                    document.getElementById('agent-desk-folder-caret').style.transform = 'rotate(0deg)';
                     
-                    const titleSpan = tempChat.querySelector('.truncate');
-                    if (titleSpan) {
-                        titleSpan.style.transition = 'opacity 0.2s ease';
-                        titleSpan.style.opacity = '0';
-                        setTimeout(() => {
-                            titleSpan.innerText = data.title;
-                            titleSpan.style.opacity = '1';
-                        }, 200);
-                    }
+                    tempChat = document.createElement('a');
+                    tempChat.className = 'nav-item active w-full flex items-center gap-3 px-3 py-1.5 rounded-lg text-left text-xs';
+                    tempChat.innerHTML = `
+                        <i class="ph ph-chat-teardrop text-sm shrink-0"></i>
+                        <span class="truncate sidebar-text">New Chat</span>
+                    `;
+                    folder.insertBefore(tempChat, folder.firstChild);
+                } else {
+                    tempChat.classList.remove('temp-chat');
+                }
+
+                tempChat.href = `/chat?session_id=${currentSessionId}`;
+                
+                // Smoothly morph "New Chat" into the real dynamic title
+                const titleSpan = tempChat.querySelector('.truncate');
+                if (titleSpan) {
+                    titleSpan.style.transition = 'opacity 0.2s ease';
+                    titleSpan.style.opacity = '0';
+                    setTimeout(() => {
+                        titleSpan.innerText = data.title;
+                        titleSpan.style.opacity = '1';
+                    }, 200);
                 }
             }
 

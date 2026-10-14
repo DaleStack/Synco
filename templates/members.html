@@ -23,7 +23,7 @@
                 <thead>
                     <tr class="border-b text-[#9e9e9e] text-xs uppercase tracking-wider" style="border-color: var(--border-color); background-color: rgba(0,0,0,0.1);">
                         <th class="px-6 py-4 font-medium">Name</th>
-                        <th class="px-6 py-4 font-medium">Contact</th>
+                        <th class="px-6 py-4 font-medium">Tier</th>
                         <th class="px-6 py-4 font-medium">Status</th>
                         <th class="px-6 py-4 font-medium">Expiration Date</th>
                     </tr>
@@ -32,7 +32,13 @@
                     {% for member in members %}
                     <tr class="border-b transition-colors hover:bg-[rgba(255,255,255,0.02)]" style="border-color: var(--border-color);">
                         <td class="px-6 py-4 font-medium">{{ member.name }}</td>
-                        <td class="px-6 py-4 text-[#9e9e9e]">{{ member.contact_info }}</td>
+                        <td class="px-6 py-4 text-[#9e9e9e] capitalize">
+                            {% if member.transactions %}
+                                {{ member.transactions[-1].tier_purchased.value }}
+                            {% else %}
+                                Unknown
+                            {% endif %}
+                        </td>
                         <td class="px-6 py-4">
                             <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide 
                                 {% if member.status.value == 'Active' %}status-active{% else %}status-expired{% endif %}">

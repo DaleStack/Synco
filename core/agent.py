@@ -1,17 +1,17 @@
 import ollama
-from core.mcp_tools import check_in_member, renew_subscription
+from core.mcp_tools import check_in_member, renew_subscription, register_member
 
 # Define the model we are using
 MODEL_NAME = "gemma4:31b-cloud"
 
 # Ollama automatically parses type hints and docstrings into JSON Schema!
 # We just pass the actual functions in a list.
-available_tools = [check_in_member, renew_subscription]
+available_tools = [check_in_member, renew_subscription, register_member]
 
-# Create a dictionary to easily map the string name returned by the LLM to the actual function
 tool_map = {
     "check_in_member": check_in_member,
-    "renew_subscription": renew_subscription
+    "renew_subscription": renew_subscription,
+    "register_member": register_member
 }
 
 def process_chat_message(messages: list[dict]) -> str:
