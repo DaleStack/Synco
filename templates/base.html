@@ -46,6 +46,58 @@
         .sidebar.collapsed #agent-desk-folder { padding-left: 0; }
         .sidebar.collapsed .profile-container { padding: 1rem 0.5rem; }
         .sidebar.collapsed .profile-info { justify-content: center; padding: 0; margin-bottom: 0.5rem; }
+
+        /* --- Smooth Curved Tree-Line Styles --- */
+        #agent-desk-folder {
+            position: relative;
+            padding-left: 1.5rem; /* Creates clean space between lines and buttons */
+            margin-top: 0.25rem;
+        }
+
+        #agent-desk-folder .nav-item {
+            position: relative;
+        }
+
+        /* 1. The L-shape curve for every item */
+        #agent-desk-folder .nav-item::before {
+            content: '';
+            position: absolute;
+            left: -1rem;
+            top: -1rem; /* Overlap with previous item to create a seamless trunk */
+            height: calc(50% + 1rem); /* Stop exactly at the vertical middle */
+            width: 0.75rem; /* Branch out towards the item */
+            border-left: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            border-bottom-left-radius: 8px;
+            pointer-events: none; /* Prevents lines from blocking clicks */
+        }
+
+        /* Stop the very first item from shooting a line too high up */
+        #agent-desk-folder .nav-item:first-child::before {
+            top: -0.5rem;
+            height: calc(50% + 0.5rem);
+        }
+
+        /* 2. The straight vertical line dropping down to the next item */
+        #agent-desk-folder .nav-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: -1rem;
+            top: 50%; /* Start exactly where the curve ends */
+            height: calc(50% + 1rem); /* Reach down to meet the item below it */
+            border-left: 1px solid var(--border-color);
+            pointer-events: none;
+        }
+
+        /* Hide lines when the sidebar is collapsed */
+        .sidebar.collapsed #agent-desk-folder {
+            padding-left: 0;
+            margin-left: 0;
+        }
+        .sidebar.collapsed #agent-desk-folder .nav-item::before,
+        .sidebar.collapsed #agent-desk-folder .nav-item::after {
+            display: none;
+        }
         
         .prose strong { color: var(--text-primary); font-weight: 600; }
         .input-container { box-shadow: 0 -10px 40px var(--bg-main); }
@@ -57,7 +109,6 @@
         <!-- Header -->
         <div class="h-14 flex items-center justify-between px-4 pt-2 header-container">
             <h1 class="text-xl font-semibold tracking-tight text-[#ececec] flex items-center gap-2 cursor-pointer" onclick="toggleSidebar()">
-                <!-- REPLACED INFINITY ICON WITH SYNCO SVG -->
                 <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-7 h-7 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
                     <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                     <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
@@ -72,7 +123,7 @@
         <!-- Navigation Links -->
         <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto flex flex-col">
             
-            <!-- Agent Desk Folder (Dynamic Database Sessions) -->
+            <!-- Agent Desk Folder (Dynamic Database Sessions with Tree Lines) -->
             <div class="flex flex-col mb-1">
                 <div class="group flex items-center justify-between px-3 py-2 rounded-lg text-[#9e9e9e] hover:bg-[#3a3a3a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')">
                     <div class="flex items-center gap-3">
@@ -80,7 +131,6 @@
                         <span class="font-medium sidebar-text">Agent Desk</span>
                     </div>
                     <div class="flex items-center gap-1 sidebar-extra">
-                        <!-- THE PLUS BUTTON: Clears the session ID to start a new chat -->
                         <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-1 rounded hover:bg-[#4a4a4a] text-[#9e9e9e] hover:text-[#ececec] transition-colors" title="New Chat">
                             <i class="ph ph-plus"></i>
                         </a>
@@ -88,10 +138,10 @@
                     </div>
                 </div>
                 
-                <!-- Chat Sessions Container (Rendered dynamically from Database) -->
-                <div id="agent-desk-folder" class="flex flex-col gap-0.5 mt-1 pl-7 pr-1 overflow-hidden transition-all duration-300">
+                <!-- Chat Sessions Container with Tree Branch Connectors -->
+                <div id="agent-desk-folder" class="flex flex-col gap-1 mt-1 overflow-hidden transition-all duration-300">
                     {% for session in sessions %}
-                    <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-3 px-3 py-1.5 rounded-lg text-left text-xs {% if current_session and current_session.id == session.id %}active{% endif %}">
+                    <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-left text-xs {% if current_session and current_session.id == session.id %}active{% endif %}">
                         <i class="ph ph-chat-teardrop text-sm shrink-0"></i>
                         <span class="truncate sidebar-text">{{ session.title }}</span>
                     </a>

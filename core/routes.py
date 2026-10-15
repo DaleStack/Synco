@@ -8,6 +8,9 @@ from core.agent import process_chat_message
 from core.database import get_db
 from core.models import ChatMessage, ChatSession, User, Member
 from core.security import verify_password, get_current_staff, get_current_admin
+from datetime import datetime, timedelta, timezone
+from core.models import Transaction, MemberStatus
+from core.mcp_tools import TIER_MAP
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
@@ -15,6 +18,10 @@ templates = Jinja2Templates(directory="templates")
 class ChatRequest(BaseModel):
     message: str
     session_id: int | None = None
+
+class MemberCreate(BaseModel):
+    name: str
+    tier: str
 
 # --- Public & Landing Routes ---
 
@@ -194,3 +201,60 @@ def send_chat_message(
         "message": ai_response_text,
         "title": session.title
     }
+
+@router.post("/api/members")
+def create_member_manual(
+    payload: MemberCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff)
+):
+    """Manually registers a new member from the UI modal."""
+    tier_key = payload.tier.lower()
+    if tier_key not in TIER_MAP:
+        raise HTTPException(status_code=400, detail="Invalid subscription tier.")
+        
+    existing = db.query(Member).filter(Member.name.ilike(payload.name)).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Member '{payload.name}' already exists.")
+        
+    tier_data = TIER_MAP[tier_key]
+    end_date = datetime.now(timezone.utc) + timedelta(days=tier_data["days"])
+    
+    new_member = Member(
+        name=payload.name,
+        status=MemberStatus.active,
+        subscription_end_date=end_date
+    )
+    db.add(new_member)
+    db.flush() # Flush to get the new member's ID
+    
+    transaction = Transaction(
+        member_id=new_member.id,
+        tier_purchased=tier_key,
+        amount=tier_data["price"],
+        description=f"Manual registration: {tier_key}"
+    )
+    db.add(transaction)
+    db.commit()
+    
+    return {"status": "success", "message": "Member registered successfully."}
+
+@router.delete("/api/members/{member_id}")
+def delete_member(
+    member_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff)
+):
+    """Deletes a member and their transaction history."""
+    member = db.query(Member).filter(Member.id == member_id).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found.")
+        
+    # Delete transactions first to satisfy SQLite foreign key constraints
+    db.query(Transaction).filter(Transaction.member_id == member.id).delete()
+    
+    # Delete the member
+    db.delete(member)
+    db.commit()
+    
+    return {"status": "success", "message": "Member deleted."}
