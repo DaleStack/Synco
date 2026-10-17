@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Synco - Gym Management</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <style>
         :root {
@@ -17,16 +17,21 @@
             --text-primary: #ececec;
             --text-secondary: #9e9e9e;
             --accent: #d4d4d4;
+            
+            --font-sans: 'Inter', sans-serif;
+            --font-serif: 'Newsreader', serif;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: var(--font-sans);
             background-color: var(--bg-main);
             color: var(--text-primary);
             overflow: hidden;
             margin: 0;
             padding: 0;
         }
+
+        .font-editorial { font-family: var(--font-serif); }
 
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -37,66 +42,94 @@
         .nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
         .nav-item.active { background-color: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
 
-        .sidebar { width: 16rem; transition: width 0.3s ease; overflow-x: hidden; }
-        .sidebar.collapsed { width: 4.5rem; }
-        .sidebar.collapsed .sidebar-text, .sidebar.collapsed .sidebar-extra { display: none !important; }
-        .sidebar.collapsed .nav-item { justify-content: center; padding-left: 0; padding-right: 0; }
-        .sidebar.collapsed .folder-row { justify-content: center; padding-left: 0; padding-right: 0; }
-        .sidebar.collapsed .header-container { justify-content: center; }
-        .sidebar.collapsed #agent-desk-folder { padding-left: 0; }
-        .sidebar.collapsed .profile-container { padding: 1rem 0.5rem; }
-        .sidebar.collapsed .profile-info { justify-content: center; padding: 0; margin-bottom: 0.5rem; }
+        /* --- Base Sidebar Styles --- */
+        .sidebar { width: 15rem; transition: width 0.3s ease; overflow-x: hidden; }
+        
+        /* --- COLLAPSED STATE STRICT ALIGNMENT OVERRIDES --- */
+        body.sidebar-collapsed .sidebar { width: 4.5rem; }
+        
+        body.sidebar-collapsed .sidebar-text, 
+        body.sidebar-collapsed .sidebar-extra { display: none !important; }
+        
+        /* Strip all horizontal paddings, gaps, and force center alignment */
+        body.sidebar-collapsed .header-container,
+        body.sidebar-collapsed .folder-row,
+        body.sidebar-collapsed .nav-item,
+        body.sidebar-collapsed .profile-container {
+            justify-content: center !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+        
+        /* Neutralize internal wrappers pushing icons left/right */
+        body.sidebar-collapsed .header-container > div,
+        body.sidebar-collapsed .folder-row > div,
+        body.sidebar-collapsed .profile-info {
+            justify-content: center !important;
+            gap: 0 !important;
+        }
 
-        /* --- Smooth Curved Tree-Line Styles --- */
+        /* Completely reset the folder indentation */
+        body.sidebar-collapsed #agent-desk-folder {
+            padding-left: 0 !important;
+            margin-left: 0 !important;
+            margin-top: 0 !important;
+        }
+        
+        /* Kill tree-lines in collapsed mode */
+        body.sidebar-collapsed #agent-desk-folder .nav-item::before,
+        body.sidebar-collapsed #agent-desk-folder .nav-item::after { display: none !important; }
+
+        /* Floating Expand Button */
+        .expand-btn {
+            position: absolute;
+            top: 1.15rem;
+            left: 1rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 50;
+        }
+        body.sidebar-collapsed .expand-btn {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* --- Smooth Curved Tree-Line Styles (Expanded State) --- */
         #agent-desk-folder {
             position: relative;
-            padding-left: 1.5rem; /* Creates clean space between lines and buttons */
+            padding-left: 1.5rem;
             margin-top: 0.25rem;
         }
 
-        #agent-desk-folder .nav-item {
-            position: relative;
-        }
+        #agent-desk-folder .nav-item { position: relative; }
 
-        /* 1. The L-shape curve for every item */
         #agent-desk-folder .nav-item::before {
             content: '';
             position: absolute;
             left: -1rem;
-            top: -1rem; /* Overlap with previous item to create a seamless trunk */
-            height: calc(50% + 1rem); /* Stop exactly at the vertical middle */
-            width: 0.75rem; /* Branch out towards the item */
+            top: -1rem;
+            height: calc(50% + 1rem);
+            width: 0.75rem;
             border-left: 1px solid var(--border-color);
             border-bottom: 1px solid var(--border-color);
             border-bottom-left-radius: 8px;
-            pointer-events: none; /* Prevents lines from blocking clicks */
+            pointer-events: none;
         }
 
-        /* Stop the very first item from shooting a line too high up */
         #agent-desk-folder .nav-item:first-child::before {
             top: -0.5rem;
             height: calc(50% + 0.5rem);
         }
 
-        /* 2. The straight vertical line dropping down to the next item */
         #agent-desk-folder .nav-item:not(:last-child)::after {
             content: '';
             position: absolute;
             left: -1rem;
-            top: 50%; /* Start exactly where the curve ends */
-            height: calc(50% + 1rem); /* Reach down to meet the item below it */
+            top: 50%;
+            height: calc(50% + 1rem);
             border-left: 1px solid var(--border-color);
             pointer-events: none;
-        }
-
-        /* Hide lines when the sidebar is collapsed */
-        .sidebar.collapsed #agent-desk-folder {
-            padding-left: 0;
-            margin-left: 0;
-        }
-        .sidebar.collapsed #agent-desk-folder .nav-item::before,
-        .sidebar.collapsed #agent-desk-folder .nav-item::after {
-            display: none;
         }
         
         .prose strong { color: var(--text-primary); font-weight: 600; }
@@ -107,88 +140,93 @@
 
     <aside id="sidebar" class="sidebar flex-shrink-0 flex flex-col h-full border-r" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
         <!-- Header -->
-        <div class="h-14 flex items-center justify-between px-4 pt-2 header-container">
-            <h1 class="text-xl font-semibold tracking-tight text-[#ececec] flex items-center gap-2 cursor-pointer" onclick="toggleSidebar()">
-                <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-7 h-7 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
+        <div class="h-16 flex items-center justify-between px-4 header-container transition-all">
+            <div class="flex items-center gap-2">
+                <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
                     <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                     <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
                 </svg>
-                <span class="sidebar-text">Synco</span>
-            </h1>
-            <button onclick="toggleSidebar()" class="text-[#9e9e9e] hover:text-[#ececec] transition-colors sidebar-extra">
-                <i class="ph ph-sidebar-simple text-xl"></i>
+                
+                <h1 class="text-[18px] font-medium tracking-tight text-[#ececec] sidebar-text flex items-center gap-1 font-editorial">
+                    Synco <i class="ph ph-caret-down text-[10px] text-[#9e9e9e] ml-1 mt-0.5"></i>
+                </h1>
+            </div>
+            
+            <button onclick="toggleSidebar()" class="text-[#9e9e9e] hover:text-[#ececec] transition-colors sidebar-extra" title="Close sidebar">
+                <i class="ph ph-sidebar-simple text-[20px]"></i>
             </button>
         </div>
 
         <!-- Navigation Links -->
-        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto flex flex-col">
-            
-            <!-- Agent Desk Folder (Dynamic Database Sessions with Tree Lines) -->
+        <nav class="flex-1 px-2 py-2 space-y-1 overflow-y-auto flex flex-col">
+
+            <!-- Agent Desk Folder -->
             <div class="flex flex-col mb-1">
                 <div class="group flex items-center justify-between px-3 py-2 rounded-lg text-[#9e9e9e] hover:bg-[#3a3a3a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')">
                     <div class="flex items-center gap-3">
-                        <i class="ph ph-folder text-lg shrink-0"></i>
-                        <span class="font-medium sidebar-text">Agent Desk</span>
+                        <i class="ph ph-folder text-[16px] shrink-0"></i>
+                        <span class="sidebar-text text-[15px] font-editorial tracking-wide">Agent Desk</span>
                     </div>
                     <div class="flex items-center gap-1 sidebar-extra">
                         <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-1 rounded hover:bg-[#4a4a4a] text-[#9e9e9e] hover:text-[#ececec] transition-colors" title="New Chat">
-                            <i class="ph ph-plus"></i>
+                            <i class="ph-bold ph-plus text-[12px]"></i>
                         </a>
-                        <i id="agent-desk-folder-caret" class="ph ph-caret-down transition-transform duration-200"></i>
+                        <i id="agent-desk-folder-caret" class="ph ph-caret-down text-[10px] transition-transform duration-200"></i>
                     </div>
                 </div>
                 
-                <!-- Chat Sessions Container with Tree Branch Connectors -->
-                <div id="agent-desk-folder" class="flex flex-col gap-1 mt-1 overflow-hidden transition-all duration-300">
+                <div id="agent-desk-folder" class="flex flex-col mt-0.5 overflow-hidden transition-all duration-300">
                     {% for session in sessions %}
-                    <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-left text-xs {% if current_session and current_session.id == session.id %}active{% endif %}">
-                        <i class="ph ph-chat-teardrop text-sm shrink-0"></i>
+                    <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] font-editorial {% if current_session and current_session.id == session.id %}active{% endif %}">
+                        <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
                         <span class="truncate sidebar-text">{{ session.title }}</span>
                     </a>
                     {% endfor %}
                 </div>
             </div>
 
-            <div class="h-px bg-[#3b3b3b] mx-2 my-3"></div> <!-- Separator -->
-
-            <a href="/members" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left {% if request.url.path == '/members' %}active{% endif %}">
-                <i class="ph ph-users text-lg shrink-0"></i>
-                <span class="sidebar-text">Members</span>
+            <a href="/members" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[15px] font-editorial mt-2 {% if request.url.path == '/members' %}active{% endif %}">
+                <i class="ph ph-users text-[16px] shrink-0"></i>
+                <span class="sidebar-text tracking-wide">Members</span>
             </a>
 
-            <!-- Dashboard only for Admins -->
             {% if user.role.value == 'admin' %}
-            <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left {% if request.url.path == '/admin/dashboard' %}active{% endif %}">
-                <i class="ph ph-chart-bar text-lg shrink-0"></i>
-                <span class="sidebar-text">Dashboard</span>
+            <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[15px] font-editorial {% if request.url.path == '/admin/dashboard' %}active{% endif %}">
+                <i class="ph ph-chart-bar text-[16px] shrink-0"></i>
+                <span class="sidebar-text tracking-wide">Dashboard</span>
             </a>
             {% endif %}
         </nav>
 
         <!-- Profile & Logout -->
-        <div class="p-4 border-t profile-container flex justify-between items-center" style="border-color: var(--border-color);">
-            <div class="flex items-center gap-3 px-2 profile-info">
-                <div class="w-8 h-8 rounded-full bg-[#3a3a3a] flex items-center justify-center text-[#ececec] font-medium shrink-0 uppercase">
+        <div class="p-4 profile-container flex justify-between items-center mb-2">
+            <div class="flex items-center gap-3 px-1 profile-info">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[#ececec] font-medium shrink-0 uppercase border" style="background-color: var(--bg-main); border-color: var(--border-color);">
                     {{ user.username[0] }}
                 </div>
                 <div class="flex flex-col sidebar-text">
-                    <span class="font-medium text-[#ececec] capitalize">{{ user.username }}</span>
-                    <span class="text-xs text-[#9e9e9e] capitalize">{{ user.role.value }}</span>
+                    <span class="font-medium text-[#ececec] text-[13px] capitalize leading-tight">{{ user.username }}</span>
+                    <span class="text-[11px] text-[#9e9e9e] capitalize leading-tight">{{ user.role.value }}</span>
                 </div>
             </div>
             <a href="/logout" class="sidebar-text text-[#9e9e9e] hover:text-red-400 transition-colors" title="Logout">
-                <i class="ph-bold ph-sign-out text-lg"></i>
+                <i class="ph-bold ph-sign-out text-[16px]"></i>
             </a>
         </div>
     </aside>
 
     <main class="flex-1 relative flex flex-col h-full" style="background-color: var(--bg-main);">
+        
+        <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors" title="Expand sidebar">
+            <i class="ph ph-sidebar-simple text-[20px]"></i>
+        </button>
+
         {% block content %}{% endblock %}
     </main>
 
     <script>
         function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('collapsed');
+            document.body.classList.toggle('sidebar-collapsed');
         }
 
         function toggleFolder(folderId) {
