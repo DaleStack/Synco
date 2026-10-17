@@ -168,6 +168,7 @@ def api_members_list(
     search: str = "",
     tab: str = "All",
     status_filter: str = "All",
+    tier_filter: str = "All", # <--- Added the new parameter here
     sort_col: str = "name",
     sort_asc: str = "true",
     db: Session = Depends(get_db),
@@ -191,7 +192,12 @@ def api_members_list(
         tier = m.transactions[-1].tier_purchased.value if m.transactions else 'unknown'
         tier_group = 'Daily' if 'daily' in tier or 'treadmill only' == tier else 'Subscription'
         
+        # 1. Broad Group Filter (Tabs)
         if tab != 'All' and tier_group != tab:
+            continue
+            
+        # 2. Precise Tier Filter (Dropdown)
+        if tier_filter != 'All' and tier != tier_filter:
             continue
             
         data.append({
