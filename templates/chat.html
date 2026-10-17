@@ -5,14 +5,22 @@
     .prose strong { color: var(--text-primary); font-weight: 600; }
     .input-container-shadow { box-shadow: 0 -10px 40px var(--bg-main); }
     
-    /* --- Dynamic Chat Header Padding --- */
+    /* --- Dynamic Chat Header Padding (Responsive) --- */
     #chat-header {
-        padding-left: 1.5rem;
+        /* On mobile, the expand button is always visible, so we default to a wide padding */
+        padding-left: 3.5rem;
         transition: padding-left 0.3s ease, opacity 0.3s ease;
     }
-    /* Shifts the title right to clear the floating expand button */
-    body.sidebar-collapsed #chat-header {
-        padding-left: 3.5rem; 
+    
+    @media (min-width: 768px) {
+        /* On desktop, default to standard padding when sidebar is open */
+        #chat-header {
+            padding-left: 1.5rem; 
+        }
+        /* Shift right to clear the expand button only when sidebar is collapsed */
+        body.sidebar-collapsed #chat-header {
+            padding-left: 3.5rem; 
+        }
     }
 
     /* --- Smooth Centered-to-Bottom Animation --- */
@@ -39,9 +47,12 @@
     .input-bottom {
         bottom: 0;
         transform: translateY(0);
-        padding-bottom: 2rem;
+        padding-bottom: 1.5rem; /* Slightly tighter on mobile */
         padding-top: 2rem;
         background: linear-gradient(to top, var(--bg-main) 70%, transparent);
+    }
+    @media (min-width: 768px) {
+        .input-bottom { padding-bottom: 2rem; }
     }
     
     /* --- Greeting Text Animation --- */
@@ -53,8 +64,14 @@
     .greeting-visible {
         opacity: 1;
         transform: translateY(0);
-        height: 60px;
-        margin-bottom: 2.5rem;
+        height: 50px;
+        margin-bottom: 2rem;
+    }
+    @media (min-width: 768px) {
+        .greeting-visible {
+            height: 60px;
+            margin-bottom: 2.5rem;
+        }
     }
     
     .greeting-hidden {
@@ -73,9 +90,10 @@
 <section class="flex flex-col h-full relative w-full overflow-hidden">
 
     <!-- Top Left Chat Title Header -->
-    <div id="chat-header" class="absolute top-0 left-0 w-full h-14 flex items-center z-10 bg-transparent {% if not current_session %}opacity-0 pointer-events-none{% endif %}">
+    <div id="chat-header" class="absolute top-0 left-0 w-full h-16 flex items-center z-10 bg-transparent {% if not current_session %}opacity-0 pointer-events-none{% endif %}">
+        <!-- Slight top margin to align perfectly with the floating expand button -->
         <div class="flex items-center gap-1.5 cursor-pointer hover:bg-[rgba(255,255,255,0.04)] px-2 py-1.5 rounded-md transition-colors mt-1">
-            <span id="header-chat-title" class="text-[13px] text-[#ececec] font-medium truncate max-w-sm font-sans">
+            <span id="header-chat-title" class="text-[13px] text-[#ececec] font-medium truncate max-w-[200px] md:max-w-sm font-sans">
                 {{ current_session.title if current_session else '' }}
             </span>
             <i class="ph ph-caret-down text-[10px] text-[#9e9e9e]"></i>
@@ -83,22 +101,23 @@
     </div>
 
     <!-- Chat History -->
-    <div id="chat-container" class="flex-1 overflow-y-auto px-4 pb-32 pt-16 flex flex-col items-center">
-        <div id="chat-messages" class="w-full max-w-3xl flex flex-col gap-8">
+    <div id="chat-container" class="flex-1 overflow-y-auto px-4 pb-32 pt-20 flex flex-col items-center">
+        <div id="chat-messages" class="w-full max-w-3xl flex flex-col gap-6 md:gap-8">
             
             {% if messages %}
                 {% for msg in messages %}
                     {% if msg.role == 'user' %}
                     <!-- User Message (Sans-Serif UI text) -->
                     <div class="flex w-full justify-end">
-                        <div class="bg-[#3a3a3a] text-[#ececec] px-5 py-2.5 rounded-3xl max-w-[75%] text-[15px] leading-relaxed">
+                        <!-- Wider bubbles on mobile, standard width on desktop -->
+                        <div class="bg-[#3a3a3a] text-[#ececec] px-4 md:px-5 py-2 md:py-2.5 rounded-3xl max-w-[90%] md:max-w-[75%] text-[14px] md:text-[15px] leading-relaxed">
                             {{ msg.content }}
                         </div>
                     </div>
                     {% elif msg.role == 'assistant' %}
                     <!-- AI Message (Editorial Serif text) -->
                     <div class="flex w-full justify-start">
-                        <div class="text-[#ececec] text-[16px] leading-relaxed max-w-[85%] ai-message font-editorial font-light tracking-wide">
+                        <div class="text-[#ececec] text-[15px] md:text-[16px] leading-relaxed max-w-[95%] md:max-w-[85%] ai-message font-editorial font-light tracking-wide">
                             {{ msg.content | replace('\n', '<br>') | safe }}
                         </div>
                     </div>
@@ -110,21 +129,21 @@
     </div>
 
     <!-- Chat Input Area -->
-    <div id="input-wrapper" class="px-4 {% if not messages %}input-centered{% else %}input-bottom input-container-shadow{% endif %}">
+    <div id="input-wrapper" class="px-3 md:px-4 {% if not messages %}input-centered{% else %}input-bottom input-container-shadow{% endif %}">
         
         <!-- Elegant Typography Greeting -->
         <div id="greeting-container" class="w-full max-w-3xl text-center flex flex-col items-center justify-center {% if not messages %}greeting-visible{% else %}greeting-hidden{% endif %}">
-            <h1 class="text-4xl text-[#ececec] font-editorial tracking-wide">
+            <h1 class="text-3xl md:text-4xl text-[#ececec] font-editorial tracking-wide">
                 Experience the <span class="italic text-[#9e9e9e]">frontier</span>
             </h1>
         </div>
 
-        <div class="w-full max-w-3xl rounded-[24px] flex items-end p-2 pb-2 pl-4 border shadow-sm transition-shadow focus-within:shadow-md" style="background-color: var(--bg-input); border-color: var(--border-color);">
-            <button class="w-8 h-8 flex items-center justify-center text-[#9e9e9e] hover:text-[#ececec] transition-colors mb-0.5 mr-2">
+        <div class="w-full max-w-3xl rounded-[20px] md:rounded-[24px] flex items-end p-2 pb-2 pl-3 md:pl-4 border shadow-sm transition-shadow focus-within:shadow-md" style="background-color: var(--bg-input); border-color: var(--border-color);">
+            <button class="w-8 h-8 flex items-center justify-center text-[#9e9e9e] hover:text-[#ececec] transition-colors mb-0.5 mr-1 md:mr-2 shrink-0">
                 <i class="ph ph-paperclip text-lg"></i>
             </button>
-            <textarea id="chat-input" rows="1" class="flex-1 bg-transparent border-none outline-none text-[#ececec] py-2 max-h-32 resize-none placeholder-[#7a7a7a]" placeholder="Message Synco..."></textarea>
-            <button id="chat-submit" class="w-8 h-8 flex items-center justify-center rounded-full bg-[#ececec] text-[#252525] hover:bg-white transition-colors mb-0.5 ml-2">
+            <textarea id="chat-input" rows="1" class="flex-1 bg-transparent border-none outline-none text-[#ececec] py-2 text-[14px] md:text-[15px] max-h-32 resize-none placeholder-[#7a7a7a]" placeholder="Message Synco..."></textarea>
+            <button id="chat-submit" class="w-8 h-8 flex items-center justify-center rounded-full bg-[#ececec] text-[#252525] hover:bg-white transition-colors mb-0.5 ml-1 md:ml-2 shrink-0">
                 <i class="ph-bold ph-arrow-up text-sm"></i>
             </button>
         </div>
@@ -177,13 +196,17 @@
         greetingContainer.classList.add('greeting-visible');
         greetingContainer.classList.remove('greeting-hidden');
         
-        // Hide the header title on new chat
         chatHeader.classList.add('opacity-0', 'pointer-events-none');
         headerTitle.innerText = '';
         
         chatInput.value = '';
         chatInput.style.height = 'auto';
         chatInput.focus();
+        
+        // Auto-close mobile sidebar if open
+        if (window.innerWidth < 768 && document.body.classList.contains('sidebar-mobile-open')) {
+            document.body.classList.remove('sidebar-mobile-open');
+        }
     };
 
     function appendMessage(text, sender = 'user') {
@@ -193,14 +216,14 @@
         if (sender === 'user') {
             div.classList.add('justify-end');
             div.innerHTML = `
-                <div class="bg-[#3a3a3a] text-[#ececec] px-5 py-2.5 rounded-3xl max-w-[75%] text-[15px] leading-relaxed">
+                <div class="bg-[#3a3a3a] text-[#ececec] px-4 md:px-5 py-2 md:py-2.5 rounded-3xl max-w-[90%] md:max-w-[75%] text-[14px] md:text-[15px] leading-relaxed">
                     ${text}
                 </div>
             `;
         } else {
             div.classList.add('justify-start');
             div.innerHTML = `
-                <div class="text-[#ececec] text-[16px] leading-relaxed max-w-[85%] ai-message font-editorial font-light tracking-wide">
+                <div class="text-[#ececec] text-[15px] md:text-[16px] leading-relaxed max-w-[95%] md:max-w-[85%] ai-message font-editorial font-light tracking-wide">
                     ${text}
                 </div>
             `;
@@ -236,7 +259,7 @@
         const loadingId = 'loading-' + Date.now();
         
         const loadingHtml = `
-            <div class="flex items-center gap-3 text-[#9e9e9e] font-medium font-sans text-sm">
+            <div class="flex items-center gap-3 text-[#9e9e9e] font-medium font-sans text-[13px] md:text-sm">
                 <svg viewBox="-200 -200 400 400" class="w-5 h-5 animate-spin shrink-0" style="fill: none; stroke: currentColor; stroke-width: 24; stroke-linecap: round; stroke-linejoin: round;">
                     <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                     <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
@@ -280,7 +303,6 @@
 
                 tempChat.href = `/chat?session_id=${currentSessionId}`;
                 
-                // Update sidebar title
                 const titleSpan = tempChat.querySelector('.truncate');
                 if (titleSpan) {
                     titleSpan.style.transition = 'opacity 0.2s ease';
@@ -291,7 +313,6 @@
                     }, 200);
                 }
                 
-                // Update and reveal the new top-left header title
                 headerTitle.innerText = data.title;
                 chatHeader.classList.remove('opacity-0', 'pointer-events-none');
             }

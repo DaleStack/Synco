@@ -10,12 +10,17 @@
     .modal-overlay { transition: opacity 0.2s ease-in-out; }
     .modal-content-box { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
     
-    /* Dynamic Header Padding to clear the expand button */
-    #members-header {
-        transition: padding-left 0.3s ease;
+    /* --- Dynamic Title Shift (Fixed Alignment) --- */
+    #members-title-block {
+        transition: margin-left 0.3s ease;
+        /* On mobile, expand button is visible, push title only */
+        margin-left: 2.5rem; 
     }
-    body.sidebar-collapsed #members-header {
-        padding-left: 3.5rem; 
+    @media (min-width: 768px) {
+        /* On desktop, default to flush left */
+        #members-title-block { margin-left: 0; }
+        /* Shift title only when sidebar is collapsed */
+        body.sidebar-collapsed #members-title-block { margin-left: 2.5rem; }
     }
 
     /* Sleek Table Styling */
@@ -32,81 +37,81 @@
 
 <section class="flex flex-col h-full w-full relative">
     
-    <!-- Top Action Bar & Tabs -->
-    <div id="members-header" class="px-8 pt-6 pb-4 border-b flex flex-col gap-5 shrink-0 z-10 w-full" style="border-color: var(--border-color); background-color: var(--bg-main);">
+    <!-- 2-Tier Header Action Area -->
+    <!-- Notice the padding is now fixed to px-4 md:px-8 to stay flush with the table below -->
+    <div class="px-4 md:px-8 pt-5 md:pt-6 pb-4 border-b flex flex-col gap-4 shrink-0 z-10 w-full" style="border-color: var(--border-color); background-color: var(--bg-main);">
         
-        <div>
-            <h2 class="text-2xl font-semibold mb-1">Member Database</h2>
-            <p class="text-[#9e9e9e]">Manage subscriptions, drop-ins, and manual overrides.</p>
+        <!-- Title Block (This is the only element that shifts) -->
+        <div id="members-title-block">
+            <h2 class="text-xl md:text-2xl font-semibold mb-1">Member Database</h2>
+            <p class="text-[13px] md:text-sm text-[#9e9e9e]">Manage subscriptions, drop-ins, and manual overrides.</p>
         </div>
 
-        <div class="flex justify-between items-center w-full">
-            <!-- Tabs -->
-            <div class="flex items-center gap-1 bg-[#1e1e1e] p-1 rounded-lg border shadow-sm" style="border-color: var(--border-color);">
-                <button onclick="switchTab('All', this)" class="tab-btn px-4 py-1.5 rounded-md text-[13px] font-medium bg-[#3a3a3a] text-[#ececec] transition-colors flex items-center gap-2">
+        <!-- Tier 1: Tabs & Import/Export -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center w-full gap-4 mt-2">
+            
+            <!-- Tabs (Scrollable on mobile) -->
+            <div class="flex items-center gap-1 bg-[#1e1e1e] p-1 rounded-lg border shadow-sm max-w-full overflow-x-auto hide-scrollbar" style="border-color: var(--border-color);">
+                <button onclick="switchTab('All', this)" class="tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium bg-[#3a3a3a] text-[#ececec] transition-colors flex items-center gap-2">
                     <i class="ph ph-users"></i> All
                 </button>
-                <button onclick="switchTab('Subscription', this)" class="tab-btn px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2">
+                <button onclick="switchTab('Subscription', this)" class="tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2">
                     <i class="ph ph-identification-card"></i> Subscriptions
                 </button>
-                <button onclick="switchTab('Daily', this)" class="tab-btn px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2">
+                <button onclick="switchTab('Daily', this)" class="tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2">
                     <i class="ph ph-ticket"></i> Daily Passes
                 </button>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="flex items-center gap-2">
-                <!-- Search -->
-                <div class="relative mr-2">
+            <!-- Import / Export Actions -->
+            <div class="flex items-center gap-2 w-full md:w-auto">
+                <label class="cursor-pointer flex-1 md:flex-none flex items-center justify-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-main);">
+                    <i class="ph ph-upload-simple text-[15px]"></i> <span>Import</span>
+                    <input type="file" id="import-file" class="hidden" accept=".csv" onchange="importCSV(event)">
+                </label>
+                <button onclick="exportCSV()" class="flex-1 md:flex-none flex items-center justify-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-main);">
+                    <i class="ph ph-download-simple text-[15px]"></i> <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tier 2: Search, Filter & Add Member -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center w-full gap-3 mt-1">
+            
+            <!-- Search & Filter Controls -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
+                
+                <!-- Search Box -->
+                <div class="relative w-full sm:w-auto grow sm:grow-0">
                     <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[#9e9e9e]"></i>
-                    <input type="text" id="search-input" onkeyup="applyTransforms()" placeholder="Search..." class="pl-9 pr-3 py-1.5 rounded-md text-[13px] outline-none border transition-all w-48 focus:w-64" style="background-color: var(--bg-main); border-color: var(--border-color); color: var(--text-primary);">
+                    <input type="text" id="search-input" onkeyup="applyTransforms()" placeholder="Search members..." class="w-full pl-9 pr-3 py-1.5 rounded-md text-[13px] outline-none border transition-all sm:w-56 focus:sm:w-72" style="background-color: var(--bg-main); border-color: var(--border-color); color: var(--text-primary);">
                 </div>
 
                 <!-- Filter Dropdown -->
-                <div class="relative">
-                    <button id="filter-btn" onclick="document.getElementById('filter-dropdown').classList.toggle('hidden')" class="flex items-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-main);">
-                        <i class="ph ph-funnel text-[15px]"></i> <span id="filter-label">Filter</span>
+                <div class="relative w-full sm:w-auto">
+                    <button id="filter-btn" onclick="document.getElementById('filter-dropdown').classList.toggle('hidden')" class="flex justify-center items-center gap-2 w-full px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-main);">
+                        <i class="ph ph-funnel text-[15px]"></i> <span id="filter-label">Filter Status</span>
                     </button>
-                    <div id="filter-dropdown" class="hidden absolute top-full mt-1 right-0 w-36 bg-[#252525] border rounded-md shadow-lg z-50 py-1" style="border-color: var(--border-color);">
+                    <div id="filter-dropdown" class="hidden absolute top-full mt-1 right-0 sm:left-0 w-full sm:w-36 bg-[#252525] border rounded-md shadow-lg z-50 py-1" style="border-color: var(--border-color);">
                         <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setStatusFilter('All')">All Status</div>
                         <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setStatusFilter('Active')">Active Only</div>
                         <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setStatusFilter('Expired')">Expired Only</div>
                     </div>
                 </div>
-
-                <!-- Sort Dropdown -->
-                <div class="relative">
-                    <button id="sort-btn" onclick="document.getElementById('sort-dropdown').classList.toggle('hidden')" class="flex items-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-main);">
-                        <i class="ph ph-sort-ascending text-[15px]"></i> Sort
-                    </button>
-                    <div id="sort-dropdown" class="hidden absolute top-full mt-1 right-0 w-44 bg-[#252525] border rounded-md shadow-lg z-50 py-1" style="border-color: var(--border-color);">
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="handleSort('name')">Name (A-Z)</div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="handleSort('date')">Expiration Date</div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="handleSort('status')">Status</div>
-                    </div>
-                </div>
-                
-                <div class="w-px h-5 mx-1" style="background-color: var(--border-color);"></div>
-
-                <label class="cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-main);">
-                    <i class="ph ph-upload-simple text-[15px]"></i> Import
-                    <input type="file" id="import-file" class="hidden" accept=".csv" onchange="importCSV(event)">
-                </label>
-                <button onclick="exportCSV()" class="flex items-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-main);">
-                    <i class="ph ph-download-simple text-[15px]"></i> Export
-                </button>
-                
-                <button onclick="openModal()" class="flex items-center gap-2 px-4 py-1.5 ml-1 rounded-md text-[13px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors shadow-sm">
-                    <i class="ph-bold ph-plus"></i> Add Member
-                </button>
             </div>
+
+            <!-- Primary Action: Add Member -->
+            <button onclick="openModal()" class="flex items-center justify-center gap-2 w-full md:w-auto px-4 py-1.5 rounded-md text-[13px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors shadow-sm shrink-0">
+                <i class="ph-bold ph-plus"></i> <span>Add Member</span>
+            </button>
+
         </div>
     </div>
     
-    <!-- Unified Table Area -->
-    <div class="flex-1 overflow-y-auto px-8 pt-4 pb-24">
-        <div class="w-full">
-            <table class="w-full text-left border-collapse" id="members-table">
+    <!-- Unified Table Area (With Horizontal Mobile Scrolling) -->
+    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-4 pb-28 md:pb-24 w-full">
+        <div class="w-full overflow-x-auto pb-4 hide-scrollbar">
+            <table class="w-full text-left border-collapse min-w-[900px]" id="members-table">
                 <thead>
                     <tr class="border-b text-[#9e9e9e] text-[12px] uppercase tracking-wider" style="border-color: var(--border-color);">
                         <th class="py-3 px-4 w-12"><input type="checkbox" class="rounded bg-[#303030] border-[#3b3b3b] cursor-pointer"></th>
@@ -120,50 +125,7 @@
                 </thead>
                 <tbody class="text-[13.5px]" id="table-body">
                     {% for member in members %}
-                        {% set current_tier = member.transactions[-1].tier_purchased.value if member.transactions else 'unknown' %}
-                        {% set tier_group = 'Daily' if 'daily' in current_tier or 'treadmill only' == current_tier else 'Subscription' %}
-                        
-                        <tr id="member-row-{{ member.id }}" class="table-row border-b group" data-tier-group="{{ tier_group }}" style="border-color: var(--border-color);">
-                            <!-- Checkbox -->
-                            <td class="py-3.5 px-4"><input type="checkbox" class="rounded bg-[#303030] border-[#3b3b3b] cursor-pointer opacity-50 group-hover:opacity-100 transition-opacity"></td>
-                            
-                            <!-- Sequential Number -->
-                            <td class="py-3.5 px-4 text-[#9e9e9e] font-mono text-[12px] text-center row-number"></td>
-                            
-                            <!-- Member Name & Avatar -->
-                            <td class="py-3.5 px-4" data-col="name">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold uppercase tracking-wider avatar-{{ (member.id % 4) + 1 }}">
-                                        {{ member.name[:2] }}
-                                    </div>
-                                    <span class="font-medium text-[#ececec] member-name">{{ member.name }}</span>
-                                </div>
-                            </td>
-                            
-                            <!-- Tier -->
-                            <td class="py-3.5 px-4 text-[#9e9e9e] capitalize" data-col="tier">{{ current_tier }}</td>
-                            
-                            <!-- Status -->
-                            <td class="py-3.5 px-4" data-col="status" data-status-val="{{ member.status.value }}">
-                                <span class="px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide uppercase {% if member.status.value == 'Active' %}status-active{% else %}status-expired{% endif %}">
-                                    {{ member.status.value }}
-                                </span>
-                            </td>
-                            
-                            <!-- Expiration Date -->
-                            <td class="py-3.5 px-4 text-[#ececec]" data-col="date" data-date-val="{{ member.subscription_end_date.isoformat() if member.subscription_end_date else '0000-00-00' }}">
-                                {{ member.subscription_end_date.strftime('%d %b %Y') if member.subscription_end_date else 'N/A' }}
-                            </td>
-                            
-                            <!-- Actions (Only Delete) -->
-                            <td class="py-3.5 px-4 text-right">
-                                <div class="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button data-id="{{ member.id }}" data-name="{{ member.name }}" onclick="openDeleteModal(this.dataset.id, this.dataset.name)" class="p-1.5 rounded text-[#9e9e9e] hover:bg-red-500/10 hover:text-red-400 transition-colors" title="Delete">
-                                        <i class="ph ph-trash text-[16px]"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
+                        <!-- This Jinja will be replaced instantly by JS Server Pagination on load, kept as fallback -->
                     {% endfor %}
                 </tbody>
             </table>
@@ -177,24 +139,24 @@
     </div>
     
     <!-- Pagination Footer -->
-    <div class="absolute bottom-0 left-0 w-full px-8 py-3 border-t bg-[var(--bg-main)] flex justify-between items-center z-10 text-[13px]" style="border-color: var(--border-color);">
+    <div class="absolute bottom-0 left-0 w-full px-4 md:px-8 py-3 border-t bg-[var(--bg-main)] flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-0 z-10 text-[13px]" style="border-color: var(--border-color);">
         <span class="text-[#9e9e9e]">Showing <span class="text-[#ececec] font-medium" id="page-info">0</span> results</span>
         <div class="flex items-center gap-1">
-            <button id="prev-btn" onclick="changePage(-1)" class="px-3 py-1.5 text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
-                <i class="ph ph-arrow-left"></i> Previous
+            <button id="prev-btn" onclick="changePage(-1)" class="px-2 md:px-3 py-1.5 text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="ph ph-arrow-left"></i> <span class="hidden sm:inline">Previous</span>
             </button>
-            <div class="flex items-center gap-2 px-4" id="page-numbers">
+            <div class="flex items-center gap-2 px-2 md:px-4" id="page-numbers">
                 <!-- Injected via JS -->
             </div>
-            <button id="next-btn" onclick="changePage(1)" class="px-3 py-1.5 text-[#ececec] hover:text-[#ececec] transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
-                Next <i class="ph ph-arrow-right"></i>
+            <button id="next-btn" onclick="changePage(1)" class="px-2 md:px-3 py-1.5 text-[#ececec] hover:text-[#ececec] transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
+                <span class="hidden sm:inline">Next</span> <i class="ph ph-arrow-right"></i>
             </button>
         </div>
     </div>
 
     <!-- MODAL: Add New Member -->
-    <div id="add-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none">
-        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95" style="background-color: var(--bg-main); border-color: var(--border-color);">
+    <div id="add-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
+        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: var(--border-color);">
             <div class="flex justify-between items-center mb-6">
                 <h3 class="text-xl font-semibold">Manual Registration</h3>
                 <button onclick="closeModal()" class="text-[#9e9e9e] hover:text-white transition-colors">
@@ -236,8 +198,8 @@
     </div>
 
     <!-- MODAL: Confirm Delete -->
-    <div id="delete-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none">
-        <div class="modal-content-box w-full max-w-sm rounded-2xl p-6 border scale-95" style="background-color: var(--bg-main); border-color: var(--border-color);">
+    <div id="delete-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
+        <div class="modal-content-box w-full max-w-sm rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: var(--border-color);">
             <div class="flex flex-col items-center text-center mb-6 pt-4">
                 <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mb-4">
                     <i class="ph ph-warning-circle text-2xl"></i>
@@ -284,49 +246,41 @@
         }, 3000);
     }
 
-    // --- State Management for Sorting, Filtering & Pagination ---
+    // --- State Management for Server-Side Pagination ---
     let currentFilterTab = 'All';
     let currentStatusFilter = 'All';
-    let currentSortCol = null;
+    let currentSortCol = 'name';
     let sortAscending = true;
     let currentPage = 1;
     const rowsPerPage = 15;
-    
-    // Cache all rows on load
-    let allRows = Array.from(document.querySelectorAll('.table-row'));
 
-    // Initialize table on load
-    window.addEventListener('DOMContentLoaded', () => applyTransforms());
+    window.addEventListener('DOMContentLoaded', () => fetchMembers());
 
-    // Hide dropdowns on outside click
     document.addEventListener('click', (e) => {
         if (!e.target.closest('#filter-btn') && !e.target.closest('#filter-dropdown')) {
             document.getElementById('filter-dropdown').classList.add('hidden');
-        }
-        if (!e.target.closest('#sort-btn') && !e.target.closest('#sort-dropdown')) {
-            document.getElementById('sort-dropdown').classList.add('hidden');
         }
     });
 
     function switchTab(tabName, btnElement) {
         currentFilterTab = tabName;
         document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.className = 'tab-btn px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2';
+            btn.className = 'tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2';
         });
-        btnElement.className = 'tab-btn px-4 py-1.5 rounded-md text-[13px] font-medium bg-[#3a3a3a] text-[#ececec] transition-colors flex items-center gap-2';
+        btnElement.className = 'tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium bg-[#3a3a3a] text-[#ececec] transition-colors flex items-center gap-2';
         
-        currentPage = 1; // Reset to page 1 on filter
-        applyTransforms();
+        currentPage = 1; 
+        fetchMembers();
     }
 
     function setStatusFilter(status) {
         currentStatusFilter = status;
-        const label = status === 'All' ? 'Filter' : status;
+        const label = status === 'All' ? 'Filter Status' : status;
         document.getElementById('filter-label').innerText = label;
         document.getElementById('filter-dropdown').classList.add('hidden');
         
         currentPage = 1;
-        applyTransforms();
+        fetchMembers();
     }
 
     function handleSort(colName) {
@@ -336,105 +290,98 @@
             currentSortCol = colName;
             sortAscending = true;
         }
-        document.getElementById('sort-dropdown').classList.add('hidden');
-        applyTransforms();
+        fetchMembers();
     }
 
-    function applyTransforms() {
-        const query = document.getElementById('search-input').value.toLowerCase();
+    async function fetchMembers() {
+        const query = document.getElementById('search-input').value;
+        const url = `/api/members/list?page=${currentPage}&limit=${rowsPerPage}&search=${encodeURIComponent(query)}&tab=${currentFilterTab}&status_filter=${currentStatusFilter}&sort_col=${currentSortCol}&sort_asc=${sortAscending}`;
         
-        // 1. Filter
-        let filteredRows = allRows.filter(row => {
-            const name = row.querySelector('.member-name').textContent.toLowerCase();
-            const group = row.getAttribute('data-tier-group');
-            const statusVal = row.querySelector('[data-col="status"]').getAttribute('data-status-val');
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            renderTable(data);
+        } catch (error) {
+            showToast("Failed to fetch member data.", "error");
+        }
+    }
 
-            const matchesSearch = name.includes(query);
-            const matchesTab = (currentFilterTab === 'All') || (group === currentFilterTab);
-            const matchesStatus = (currentStatusFilter === 'All') || (statusVal === currentStatusFilter);
+    function renderTable(data) {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = ''; 
 
-            return matchesSearch && matchesTab && matchesStatus;
-        });
+        if (data.total === 0) {
+            document.getElementById('empty-state').style.display = 'flex';
+            document.getElementById('members-table').style.display = 'none';
+        } else {
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('members-table').style.display = 'table';
 
-        // 2. Sort
-        if (currentSortCol) {
-            filteredRows.sort((a, b) => {
-                let valA, valB;
+            data.items.forEach((member, index) => {
+                const globalIndex = ((data.page - 1) * data.limit) + index + 1;
+                const statusClass = member.status === 'Active' ? 'status-active' : 'status-expired';
+                const avatarClass = `avatar-${(member.id % 4) + 1}`;
+                const initials = member.name.substring(0, 2).toUpperCase();
+
+                const tr = document.createElement('tr');
+                tr.id = `member-row-${member.id}`;
+                tr.className = 'table-row border-b group';
+                tr.style.borderColor = 'var(--border-color)';
                 
-                if (currentSortCol === 'date') {
-                    valA = a.querySelector('[data-col="date"]').getAttribute('data-date-val');
-                    valB = b.querySelector('[data-col="date"]').getAttribute('data-date-val');
-                } else if (currentSortCol === 'status') {
-                    valA = a.querySelector('[data-col="status"]').getAttribute('data-status-val');
-                    valB = b.querySelector('[data-col="status"]').getAttribute('data-status-val');
-                } else {
-                    valA = a.querySelector(`[data-col="${currentSortCol}"]`).textContent.trim().toLowerCase();
-                    valB = b.querySelector(`[data-col="${currentSortCol}"]`).textContent.trim().toLowerCase();
-                }
-
-                if (valA < valB) return sortAscending ? -1 : 1;
-                if (valA > valB) return sortAscending ? 1 : -1;
-                return 0;
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4"><input type="checkbox" class="rounded bg-[#303030] border-[#3b3b3b] cursor-pointer opacity-50 group-hover:opacity-100 transition-opacity"></td>
+                    <td class="py-3.5 px-4 text-[#9e9e9e] font-mono text-[12px] text-center">${globalIndex}</td>
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold tracking-wider ${avatarClass}">${initials}</div>
+                            <span class="font-medium text-[#ececec] member-name whitespace-nowrap">${member.name}</span>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-[#9e9e9e] capitalize whitespace-nowrap">${member.tier}</td>
+                    <td class="py-3.5 px-4">
+                        <span class="px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide uppercase whitespace-nowrap ${statusClass}">${member.status}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-[#ececec] whitespace-nowrap">${member.date_str}</td>
+                    <td class="py-3.5 px-4 text-right">
+                        <div class="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button data-id="${member.id}" data-name="${member.name}" onclick="openDeleteModal(this.dataset.id, this.dataset.name)" class="p-1.5 rounded text-[#9e9e9e] hover:bg-red-500/10 hover:text-red-400 transition-colors" title="Delete">
+                                <i class="ph ph-trash text-[16px]"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
             });
         }
-
-        // 3. Reset display and sequential numbers
-        allRows.forEach(row => row.style.display = 'none');
         
-        filteredRows.forEach((row, index) => {
-            row.querySelector('.row-number').textContent = index + 1; // Pure sequential count
-        });
-
-        // 4. Paginate
-        const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
-        if (currentPage > totalPages) currentPage = totalPages;
-
-        const startIndex = (currentPage - 1) * rowsPerPage;
-        const endIndex = startIndex + rowsPerPage;
-
-        const paginatedRows = filteredRows.slice(startIndex, endIndex);
-        const tbody = document.getElementById('table-body');
-        
-        // Re-append to apply correct DOM sorting order and make visible
-        paginatedRows.forEach(row => {
-            tbody.appendChild(row);
-            row.style.display = '';
-        });
-
-        // Update UI
-        document.getElementById('empty-state').style.display = filteredRows.length === 0 ? 'flex' : 'none';
-        updatePaginationUI(filteredRows.length, totalPages);
+        updatePaginationUI(data.total, data.total_pages, data.page);
     }
 
-    function updatePaginationUI(totalItems, totalPages) {
-        // Text info
+    function updatePaginationUI(totalItems, totalPages, actualPage) {
+        currentPage = actualPage;
         const startText = totalItems === 0 ? 0 : ((currentPage - 1) * rowsPerPage) + 1;
         const endText = Math.min(currentPage * rowsPerPage, totalItems);
         document.getElementById('page-info').textContent = `${startText}-${endText} of ${totalItems}`;
 
-        // Buttons state
         const prevBtn = document.getElementById('prev-btn');
         const nextBtn = document.getElementById('next-btn');
         
         prevBtn.disabled = currentPage === 1;
         nextBtn.disabled = currentPage === totalPages || totalPages === 0;
 
-        // Number indicator
         document.getElementById('page-numbers').innerHTML = `
             <button class="w-7 h-7 rounded flex items-center justify-center bg-[#3a3a3a] text-[#ececec] font-medium shadow-sm border border-[#4a4a4a]">${currentPage}</button>
-            <span class="text-[#9e9e9e] text-[12px] px-1 font-medium">of ${totalPages}</span>
+            <span class="text-[#9e9e9e] text-[12px] px-1 font-medium whitespace-nowrap">of ${totalPages}</span>
         `;
     }
 
     function changePage(delta) {
         currentPage += delta;
-        applyTransforms();
+        fetchMembers(); 
     }
 
-    // --- Export / Import Client Logic ---
-    function exportCSV() {
-        window.location.href = "/api/members/export";
-    }
+    // --- Export / Import ---
+    function exportCSV() { window.location.href = "/api/members/export"; }
 
     async function importCSV(event) {
         const file = event.target.files[0];
@@ -461,7 +408,7 @@
         event.target.value = ''; 
     }
     
-    // --- Add/Delete Modal Handlers ---
+    // --- Modals ---
     const addModal = document.getElementById('add-modal');
     const addModalContent = addModal.querySelector('.modal-content-box');
 
@@ -500,7 +447,9 @@
             if (res.ok) {
                 closeModal();
                 showToast("Member successfully registered.", "success");
-                setTimeout(() => window.location.reload(), 1200);
+                setTimeout(() => fetchMembers(), 500);
+                btn.innerHTML = `Register Member`;
+                btn.disabled = false;
             } else {
                 showToast(data.detail || "Failed to add member.", "error");
                 btn.innerHTML = `Register Member`;
@@ -549,9 +498,13 @@
             if (res.ok) {
                 const rowToRemove = document.getElementById(`member-row-${memberToDeleteId}`);
                 if (rowToRemove) {
-                    rowToRemove.remove(); // Instantly remove from DOM
-                    allRows = allRows.filter(r => r !== rowToRemove); // Remove from JS Cache
-                    applyTransforms(); // Recalculate numbering and pagination smoothly!
+                    rowToRemove.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                    rowToRemove.style.opacity = '0';
+                    rowToRemove.style.transform = 'translateX(-10px)';
+                    setTimeout(() => {
+                        rowToRemove.remove();
+                        fetchMembers(); 
+                    }, 300);
                 }
                 
                 closeDeleteModal();
@@ -569,5 +522,13 @@
             btn.disabled = false;
         }
     }
+    
+    document.getElementById('search-input').addEventListener('keyup', (e) => {
+        clearTimeout(window.searchTimeout);
+        window.searchTimeout = setTimeout(() => {
+            currentPage = 1;
+            fetchMembers();
+        }, 300);
+    });
 </script>
 {% endblock %}

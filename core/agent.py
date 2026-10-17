@@ -1,11 +1,22 @@
-import ollama
+import os
+from dotenv import load_dotenv
+from ollama import Client
 from core.mcp_tools import check_in_member, renew_subscription, register_member
 
-# Define the model we are using
-MODEL_NAME = "gemma4:31b-cloud"
+# Load environment variables from .env file
+load_dotenv()
 
-# Ollama automatically parses type hints and docstrings into JSON Schema!
-# We just pass the actual functions in a list.
+MODEL_NAME = "gemma4:31b-cloud"
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", "https://ollama.com")
+OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "")
+
+# Initialize the official cloud client
+client_kwargs = {"host": OLLAMA_HOST}
+if OLLAMA_API_KEY:
+    client_kwargs["headers"] = {"Authorization": f"Bearer {OLLAMA_API_KEY}"}
+
+client = Client(**client_kwargs)
+
 available_tools = [check_in_member, renew_subscription, register_member]
 
 tool_map = {
@@ -16,11 +27,11 @@ tool_map = {
 
 def process_chat_message(messages: list[dict]) -> str:
     """
-    Sends the conversation to Ollama. If Ollama decides to call a tool,
-    this function intercepts it, executes the tool, and sends the result back.
+    Sends the conversation to Ollama Cloud. If the model calls a FastMCP tool,
+    this function intercepts it, executes the local tool, and sends the result back.
     """
-    # 1. Send conversation and tools to Ollama
-    response = ollama.chat(
+    # 1. Send conversation and tools using the cloud client
+    response = client.chat(
         model=MODEL_NAME,
         messages=messages,
         tools=available_tools
@@ -30,37 +41,31 @@ def process_chat_message(messages: list[dict]) -> str:
     if response.get("message", {}).get("tool_calls"):
         tool_calls = response["message"]["tool_calls"]
         
-        # Append the assistant's tool call request to the message history
         messages.append(response["message"])
         
-        # Execute each requested tool
         for tool_call in tool_calls:
             func_name = tool_call["function"]["name"]
             arguments = tool_call["function"]["arguments"]
             
-            # Execute the tool safely
             try:
                 if func_name in tool_map:
-                    # Execute the Python function directly with the parsed arguments
                     tool_result = tool_map[func_name](**arguments)
                 else:
                     tool_result = f"Error: Tool {func_name} is not available."
             except Exception as e:
                 tool_result = f"Tool execution failed: {str(e)}"
             
-            # Append the tool's output to the message history
             messages.append({
                 "role": "tool",
                 "content": str(tool_result),
                 "name": func_name
             })
         
-        # 3. Send the tool results back to Ollama to generate a final response
-        final_response = ollama.chat(
+        # 3. Send the local tool results back to the cloud to generate a final response
+        final_response = client.chat(
             model=MODEL_NAME,
             messages=messages
         )
         return final_response["message"]["content"]
     
-    # If no tools were called, just return the text response
     return response["message"]["content"]
