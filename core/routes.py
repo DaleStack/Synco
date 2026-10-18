@@ -312,3 +312,57 @@ def export_members_csv(db: Session = Depends(get_db), current_user: User = Depen
 async def import_members_csv(file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_staff)):
     if not file.filename.endswith('.csv'): raise HTTPException(status_code=400, detail="Only .csv files are supported.")
     return {"status": "success", "message": "File received for processing."}
+
+@router.get("/api/logs")
+def get_financial_logs(
+    log_type: str = "daily",
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff)
+):
+    """Returns aggregated revenue logs grouped by day or month."""
+    # SQLite date formatting
+    if log_type == "daily":
+        date_expr = func.strftime('%Y-%m-%d', Transaction.transaction_date)
+    else:
+        date_expr = func.strftime('%Y-%m', Transaction.transaction_date)
+
+    logs = db.query(
+        date_expr.label('period'),
+        func.count(Transaction.id).label('tx_count'),
+        func.sum(Transaction.amount).label('total_revenue')
+    ).group_by(date_expr).order_by(date_expr.desc()).all()
+
+    return [{"period": l.period, "tx_count": l.tx_count, "revenue": l.total_revenue or 0} for l in logs]
+
+@router.get("/api/logs/{period}/summary")
+def get_log_summary(
+    period: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff)
+):
+    """Returns a tier-by-tier breakdown of revenue for a specific period."""
+    # Fetch all transactions that start with the period string (e.g., "2026-10-18" or "2026-10")
+    transactions = db.query(Transaction).filter(
+        func.strftime('%Y-%m-%d', Transaction.transaction_date).startswith(period)
+    ).all()
+
+    breakdown = {}
+    total_revenue = 0
+
+    for t in transactions:
+        tier = t.tier_purchased.value.title()
+        if tier not in breakdown:
+            breakdown[tier] = {"count": 0, "revenue": 0}
+        
+        breakdown[tier]["count"] += 1
+        breakdown[tier]["revenue"] += t.amount
+        total_revenue += t.amount
+
+    # Convert dictionary to a sorted list for the frontend
+    breakdown_list = [
+        {"tier": k, "count": v["count"], "revenue": v["revenue"]} 
+        for k, v in breakdown.items()
+    ]
+    breakdown_list.sort(key=lambda x: x["revenue"], reverse=True)
+
+    return {"period": period, "breakdown": breakdown_list, "total_revenue": total_revenue}

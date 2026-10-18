@@ -31,6 +31,7 @@
             padding: 0;
         }
 
+        /* font-editorial definition kept just in case you use it for specific highlights later */
         .font-editorial { font-family: var(--font-serif); }
 
         ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -191,7 +192,7 @@
                     <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
                 </svg>
                 
-                <h1 class="text-[18px] font-medium tracking-tight text-[#ececec] sidebar-text flex items-center gap-1 font-editorial">
+                <h1 class="text-[18px] font-medium tracking-tight text-[#ececec] sidebar-text flex items-center gap-1">
                     Synco <i class="ph ph-caret-down text-[10px] text-[#9e9e9e] ml-1 mt-0.5"></i>
                 </h1>
             </div>
@@ -209,7 +210,7 @@
                 <div class="group flex items-center justify-between px-3 py-2 rounded-lg text-[#9e9e9e] hover:bg-[#3a3a3a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')">
                     <div class="flex items-center gap-3">
                         <i class="ph ph-folder text-[16px] shrink-0"></i>
-                        <span class="sidebar-text text-[15px] font-editorial tracking-wide">Agent Desk</span>
+                        <span class="sidebar-text text-[15px]">Agent Desk</span>
                     </div>
                     <div class="flex items-center gap-1 sidebar-extra">
                         <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-1 rounded hover:bg-[#4a4a4a] text-[#9e9e9e] hover:text-[#ececec] transition-colors" title="New Chat">
@@ -221,7 +222,7 @@
                 
                 <div id="agent-desk-folder" class="flex flex-col mt-0.5 overflow-hidden transition-all duration-300">
                     {% for session in sessions %}
-                    <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] font-editorial {% if current_session and current_session.id == session.id %}active{% endif %}">
+                    <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] {% if current_session and current_session.id == session.id %}active{% endif %}">
                         <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
                         <span class="truncate sidebar-text">{{ session.title }}</span>
                     </a>
@@ -229,15 +230,15 @@
                 </div>
             </div>
 
-            <a href="/members" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[15px] font-editorial mt-2 {% if request.url.path == '/members' %}active{% endif %}">
+            <a href="/members" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[15px] mt-2 {% if request.url.path == '/members' %}active{% endif %}">
                 <i class="ph ph-users text-[16px] shrink-0"></i>
-                <span class="sidebar-text tracking-wide">Members</span>
+                <span class="sidebar-text">Members</span>
             </a>
 
             {% if user.role.value == 'admin' %}
-            <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[15px] font-editorial {% if request.url.path == '/admin/dashboard' %}active{% endif %}">
+            <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[15px] {% if request.url.path == '/admin/dashboard' %}active{% endif %}">
                 <i class="ph ph-chart-bar text-[16px] shrink-0"></i>
-                <span class="sidebar-text tracking-wide">Dashboard</span>
+                <span class="sidebar-text">Dashboard</span>
             </a>
             {% endif %}
         </nav>

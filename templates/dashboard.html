@@ -1,115 +1,418 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="flex-col h-full overflow-y-auto flex w-full">
-    <div class="p-8 pb-4 border-b shrink-0 sticky top-0 z-10" style="border-color: var(--border-color); background-color: var(--bg-main);">
-        <h2 class="text-2xl font-semibold mb-1">Financial Analytics</h2>
-        <p class="text-[#9e9e9e]">Admin overview of revenue and system metrics.</p>
+<style>
+    .inner-scroll::-webkit-scrollbar { width: 4px; }
+    .inner-scroll::-webkit-scrollbar-track { background: transparent; }
+    .inner-scroll::-webkit-scrollbar-thumb { background: #3b3b3b; border-radius: 4px; }
+    
+    #dashboard-header { transition: padding-left 0.3s ease; }
+    @media (min-width: 768px) {
+        #dashboard-header { padding-left: 2rem; }
+        body.sidebar-collapsed #dashboard-header { padding-left: 3.5rem; }
+    }
+    
+    #dashboard-title-block { transition: margin-left 0.3s ease; margin-left: 2.5rem; }
+    @media (min-width: 768px) {
+        #dashboard-title-block { margin-left: 0; }
+        body.sidebar-collapsed #dashboard-title-block { margin-left: 2.5rem; }
+    }
+
+    .exec-card { background-color: #121212; border-color: #2a2a2a; }
+    .glow-cyan { background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.15) 0%, transparent 60%); }
+    .glow-purple { background: radial-gradient(circle at top right, rgba(168, 85, 247, 0.15) 0%, transparent 60%); }
+    .glow-green { background: radial-gradient(circle at top right, rgba(34, 197, 94, 0.15) 0%, transparent 60%); }
+    .glow-orange { background: radial-gradient(circle at top right, rgba(249, 115, 22, 0.15) 0%, transparent 60%); }
+
+    .avatar-red { background-color: rgba(239, 68, 68, 0.15); color: #ef4444; }
+    .avatar-green { background-color: rgba(34, 197, 94, 0.15); color: #22c55e; }
+    .avatar-orange { background-color: rgba(249, 115, 22, 0.15); color: #f97316; }
+    .avatar-blue { background-color: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+
+    .modal-overlay { transition: opacity 0.2s ease-in-out; }
+    .modal-content-box { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<section class="flex flex-col h-full w-full relative overflow-y-auto overflow-x-hidden" style="background-color: var(--bg-main);">
+    
+    <div id="dashboard-header" class="px-4 md:px-8 pt-5 md:pt-6 pb-4 border-b shrink-0 z-10 w-full" style="border-color: var(--border-color); background-color: var(--bg-main);">
+        <div id="dashboard-title-block" class="flex justify-between items-center">
+            <div>
+                <h2 class="text-xl md:text-2xl font-semibold mb-1 tracking-tight text-[#ececec]">Executive Overview</h2>
+                <p class="text-[13px] md:text-sm text-[#9e9e9e]">Financial analytics and active system metrics.</p>
+            </div>
+            <div class="hidden sm:flex items-center gap-3">
+                <button class="flex items-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-sidebar);">
+                    <span>Export All</span> <i class="ph ph-download-simple text-[15px]"></i>
+                </button>
+            </div>
+        </div>
     </div>
     
-    <div class="p-8 space-y-6">
+    <div class="p-4 md:p-8 space-y-6 max-w-[1600px] w-full mx-auto">
         
-        <!-- Top KPI Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
-            <!-- KPI 1: Revenue -->
-            <div class="p-6 rounded-xl border flex flex-col gap-2 shadow-sm" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
-                <div class="text-[#9e9e9e] text-sm font-medium flex justify-between items-center">
-                    Today's Revenue
-                    <i class="ph ph-currency-dollar text-lg"></i>
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+            <div class="exec-card p-5 rounded-2xl border flex flex-col justify-between h-[130px] shadow-sm relative overflow-hidden group">
+                <div class="absolute inset-0 glow-cyan pointer-events-none"></div>
+                <div class="flex flex-col z-10">
+                    <div class="w-7 h-7 rounded bg-[#252525] border border-[#3b3b3b] text-cyan-400 flex items-center justify-center mb-3"><i class="ph ph-currency-dollar text-sm"></i></div>
+                    <span class="text-[#9e9e9e] text-[12px] font-medium flex items-center gap-1">Today's Revenue <i class="ph ph-info text-[10px]"></i></span>
                 </div>
-                <div class="text-3xl font-semibold">₱{{ "%.2f"|format(today_rev) }}</div>
-                <div class="text-xs flex items-center gap-1 mt-1 font-medium {% if growth >= 0 %}text-[#4ade80]{% else %}text-[#f87171]{% endif %}">
-                    {% if growth >= 0 %}
-                        <i class="ph-bold ph-trend-up"></i> +{{ "%.1f"|format(growth) }}% from yesterday
-                    {% else %}
-                        <i class="ph-bold ph-trend-down"></i> {{ "%.1f"|format(growth) }}% from yesterday
-                    {% endif %}
+                <div class="flex justify-between items-end z-10">
+                    <span class="text-2xl font-semibold text-[#ececec] leading-none">₱{{ "%.0f"|format(today_rev) }}</span>
+                    <span class="text-[11px] font-medium flex items-center gap-1 {% if growth >= 0 %}text-cyan-400{% else %}text-red-400{% endif %}">
+                        {% if growth >= 0 %}<i class="ph-bold ph-trend-up"></i> +{{ "%.1f"|format(growth) }}%{% else %}<i class="ph-bold ph-trend-down"></i> {{ "%.1f"|format(growth) }}%{% endif %}
+                    </span>
                 </div>
             </div>
 
-            <!-- KPI 2: Transactions -->
-            <div class="p-6 rounded-xl border flex flex-col gap-2 shadow-sm" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
-                <div class="text-[#9e9e9e] text-sm font-medium flex justify-between items-center">
-                    Daily Transactions
-                    <i class="ph ph-users text-lg"></i>
+            <div class="exec-card p-5 rounded-2xl border flex flex-col justify-between h-[130px] shadow-sm relative overflow-hidden group">
+                <div class="absolute inset-0 glow-purple pointer-events-none"></div>
+                <div class="flex flex-col z-10">
+                    <div class="w-7 h-7 rounded bg-[#252525] border border-[#3b3b3b] text-purple-400 flex items-center justify-center mb-3"><i class="ph ph-arrows-left-right text-sm"></i></div>
+                    <span class="text-[#9e9e9e] text-[12px] font-medium flex items-center gap-1">Daily Transactions <i class="ph ph-info text-[10px]"></i></span>
                 </div>
-                <div class="text-3xl font-semibold">{{ today_transactions }}</div>
-                <div class="text-xs text-[#9e9e9e] mt-1">
-                    Processed today
-                </div>
-            </div>
-
-            <!-- KPI 3: Memberships -->
-            <div class="p-6 rounded-xl border flex flex-col gap-2 shadow-sm" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
-                <div class="text-[#9e9e9e] text-sm font-medium flex justify-between items-center">
-                    Active Memberships
-                    <i class="ph ph-identification-card text-lg"></i>
-                </div>
-                <div class="text-3xl font-semibold">{{ active_count }}</div>
-                <div class="text-xs text-[#eab308] mt-1 font-medium">
-                    {{ expiring_count }} expiring this week
+                <div class="flex justify-between items-end z-10">
+                    <span class="text-2xl font-semibold text-[#ececec] leading-none">{{ today_transactions }}</span>
+                    <span class="text-[11px] font-medium flex items-center gap-1 text-purple-400"><i class="ph-bold ph-activity"></i> Active</span>
                 </div>
             </div>
 
+            <div class="exec-card p-5 rounded-2xl border flex flex-col justify-between h-[130px] shadow-sm relative overflow-hidden group">
+                <div class="absolute inset-0 glow-green pointer-events-none"></div>
+                <div class="flex flex-col z-10">
+                    <div class="w-7 h-7 rounded bg-[#252525] border border-[#3b3b3b] text-green-400 flex items-center justify-center mb-3"><i class="ph ph-users text-sm"></i></div>
+                    <span class="text-[#9e9e9e] text-[12px] font-medium flex items-center gap-1">Active Memberships <i class="ph ph-info text-[10px]"></i></span>
+                </div>
+                <div class="flex justify-between items-end z-10">
+                    <span class="text-2xl font-semibold text-[#ececec] leading-none">{{ active_count }}</span>
+                    <span class="text-[11px] font-medium flex items-center gap-1 text-green-400"><i class="ph-bold ph-check-circle"></i> Subscribed</span>
+                </div>
+            </div>
+
+            <div class="exec-card p-5 rounded-2xl border flex flex-col justify-between h-[130px] shadow-sm relative overflow-hidden group">
+                <div class="absolute inset-0 glow-orange pointer-events-none"></div>
+                <div class="flex flex-col z-10">
+                    <div class="w-7 h-7 rounded bg-[#252525] border border-[#3b3b3b] text-orange-400 flex items-center justify-center mb-3"><i class="ph ph-clock-countdown text-sm"></i></div>
+                    <span class="text-[#9e9e9e] text-[12px] font-medium flex items-center gap-1">Expiring This Week <i class="ph ph-info text-[10px]"></i></span>
+                </div>
+                <div class="flex justify-between items-end z-10">
+                    <span class="text-2xl font-semibold text-[#ececec] leading-none">{{ expiring_count }}</span>
+                    <span class="text-[11px] font-medium flex items-center gap-1 text-orange-400"><i class="ph-bold ph-warning-circle"></i> Attention</span>
+                </div>
+            </div>
         </div>
 
-        <!-- Charts & Expired List -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
-            <!-- 7-Day Revenue Trend Chart -->
-            <div class="col-span-2 p-6 rounded-xl border flex flex-col shadow-sm" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
-                <h3 class="font-medium mb-6 text-sm">Revenue Trend (Last 7 Days)</h3>
-                
-                <div class="flex-1 flex items-end gap-2 sm:gap-4 px-2 min-h-[200px]">
-                    {% for bar in trend_data %}
-                    <div class="flex-1 flex flex-col justify-end h-full relative group">
-                        <!-- Tooltip -->
-                        <div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#252525] border px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10" style="border-color: var(--border-color);">
-                            ₱{{ "%.0f"|format(bar.amount) }}
-                        </div>
-                        <!-- Bar -->
-                        <div class="w-full bg-[#3a3a3a] rounded-t-md transition-colors group-hover:bg-[#d4d4d4]" style="height: {{ bar.height }}%;"></div>
+        <!-- Charts & Expirations -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+            <div class="lg:col-span-2 p-5 md:p-6 rounded-2xl border flex flex-col shadow-sm min-h-[350px] exec-card">
+                <div class="flex justify-between items-start mb-4 z-10">
+                    <div>
+                        <h3 class="font-medium text-[15px] text-[#ececec]">Revenue Curve</h3>
+                        <span class="text-[12px] text-[#9e9e9e]">Last 7 days progression</span>
                     </div>
-                    {% endfor %}
+                    <div class="relative">
+                        <select id="chartTypeToggle" onchange="updateChartType(this.value)" class="appearance-none bg-[#252525] border border-[#3b3b3b] text-[#ececec] text-[12px] rounded-md px-3 py-1.5 pr-8 outline-none cursor-pointer hover:bg-[#3a3a3a] transition-colors shadow-sm">
+                            <option value="line">Line Chart</option>
+                            <option value="bar">Bar Chart</option>
+                        </select>
+                        <i class="ph ph-caret-down absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-[#9e9e9e] pointer-events-none"></i>
+                    </div>
                 </div>
-                
-                <div class="flex justify-between mt-4 text-[11px] text-[#9e9e9e] px-2 font-mono uppercase tracking-wider">
-                    {% for bar in trend_data %}
-                        <span class="flex-1 text-center">{{ bar.day }}</span>
-                    {% endfor %}
-                </div>
+                <div class="flex-1 relative w-full mt-2"><canvas id="revenueChart"></canvas></div>
             </div>
 
-            <!-- Requires Action Panel -->
-            <div class="col-span-1 p-6 rounded-xl border flex flex-col shadow-sm" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
-                <div class="flex justify-between items-center mb-6">
-                    <h3 class="font-medium text-sm">Requires Action</h3>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/10 text-red-500 border border-red-500/20 uppercase tracking-wide">Expired</span>
+            <div class="lg:col-span-1 p-5 md:p-6 rounded-2xl border flex flex-col shadow-sm max-h-[400px] exec-card">
+                <div class="flex justify-between items-center mb-5 shrink-0">
+                    <div>
+                        <h3 class="font-medium text-[15px] text-[#ececec]">Recent Expirations</h3>
+                        <span class="text-[12px] text-[#9e9e9e]">Requires system action</span>
+                    </div>
+                    <a href="/members" class="text-[12px] text-[#ececec] hover:text-cyan-400 transition-colors flex items-center gap-1">View all <i class="ph ph-caret-right text-[10px]"></i></a>
                 </div>
-                
-                <div class="flex flex-col gap-4 overflow-y-auto">
+                <div class="flex flex-col gap-1 overflow-y-auto inner-scroll pr-1">
+                    <div class="flex items-center justify-between px-2 mb-2">
+                        <span class="text-[10px] uppercase tracking-wider font-semibold text-[#7a7a7a]">Member</span>
+                        <span class="text-[10px] uppercase tracking-wider font-semibold text-[#7a7a7a]">Status</span>
+                    </div>
                     {% for member in expired_members %}
-                    <div class="flex items-center justify-between group">
-                        <div class="flex flex-col">
-                            <span class="font-medium text-[13px] text-[#ececec]">{{ member.name }}</span>
-                            <span class="text-[11px] text-[#9e9e9e]">
-                                Expired: {{ member.subscription_end_date.strftime('%b %d') if member.subscription_end_date else 'Unknown' }}
-                            </span>
+                        {% set initial = member.name[:1]|upper %}
+                        {% set color_class = ['avatar-red', 'avatar-green', 'avatar-orange', 'avatar-blue'] | random %}
+                        <div class="flex items-center justify-between p-2 rounded-lg hover:bg-[rgba(255,255,255,0.02)] transition-colors group">
+                            <div class="flex items-center gap-3">
+                                <div class="w-7 h-7 rounded flex items-center justify-center text-[11px] font-bold shrink-0 {{ color_class }}">{{ initial }}</div>
+                                <div class="flex flex-col">
+                                    <span class="font-medium text-[13px] text-[#ececec]">{{ member.name }}</span>
+                                    <span class="text-[11px] text-[#7a7a7a]">{{ member.subscription_end_date.strftime('%b %d, %Y') if member.subscription_end_date else 'Unknown' }}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-medium text-red-500 flex items-center gap-1"><i class="ph ph-trend-down"></i> Expired</span>
+                            </div>
                         </div>
-                        <a href="/members" class="p-1.5 rounded-md text-[#9e9e9e] hover:bg-[#3a3a3a] hover:text-[#ececec] transition-colors opacity-0 group-hover:opacity-100">
-                            <i class="ph ph-arrow-right"></i>
-                        </a>
-                    </div>
                     {% else %}
-                    <div class="text-center text-sm text-[#9e9e9e] py-8">
-                        No expired memberships requiring action.
-                    </div>
+                        <div class="flex flex-col items-center justify-center h-full text-[#7a7a7a] py-10 gap-2">
+                            <i class="ph ph-check-circle text-3xl opacity-50"></i>
+                            <span class="text-[13px]">All memberships are up to date.</span>
+                        </div>
                     {% endfor %}
                 </div>
             </div>
+        </div>
+
+        <!-- NEW: Revenue Logs Table -->
+        <div class="p-5 md:p-6 rounded-2xl border flex flex-col shadow-sm exec-card min-h-[300px]">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="font-medium text-[15px] text-[#ececec]">Financial Logs</h3>
+                    <span class="text-[12px] text-[#9e9e9e]">Historical record of system revenue</span>
+                </div>
+                <!-- Log Type Toggle -->
+                <div class="flex bg-[#1e1e1e] p-1 rounded-lg border border-[#2a2a2a]">
+                    <button id="tab-daily" onclick="loadLogs('daily')" class="px-4 py-1.5 rounded-md text-[12px] font-medium bg-[#3a3a3a] text-[#ececec] transition-colors">Daily</button>
+                    <button id="tab-monthly" onclick="loadLogs('monthly')" class="px-4 py-1.5 rounded-md text-[12px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors">Monthly</button>
+                </div>
+            </div>
             
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[600px]">
+                    <thead>
+                        <tr class="border-b text-[#7a7a7a] text-[11px] uppercase tracking-wider" style="border-color: var(--border-color);">
+                            <th class="py-3 px-4 font-medium">Period</th>
+                            <th class="py-3 px-4 font-medium text-center">Transactions</th>
+                            <th class="py-3 px-4 font-medium text-right">Total Revenue</th>
+                            <th class="py-3 px-4 font-medium text-center w-24">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logs-tbody" class="text-[13px] text-[#ececec]">
+                        <tr><td colspan="4" class="text-center py-8 text-[#7a7a7a]"><i class="ph ph-spinner animate-spin text-xl"></i> Loading logs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SUMMARY MODAL -->
+    <div id="summary-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
+        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border shadow-xl exec-card scale-95" style="border-color: var(--border-color);">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-lg font-semibold text-[#ececec]">Sales Summary</h3>
+                    <p id="summary-period-title" class="text-[13px] text-[#9e9e9e]"></p>
+                </div>
+                <button onclick="closeSummaryModal()" class="text-[#9e9e9e] hover:text-white transition-colors"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            
+            <div class="bg-[#1a1a1a] rounded-xl border border-[#2a2a2a] p-4 mb-4">
+                <div class="text-[11px] text-[#9e9e9e] uppercase tracking-wider mb-1">Total Revenue</div>
+                <div id="summary-total" class="text-3xl font-semibold text-cyan-400">₱0</div>
+            </div>
+
+            <div class="mb-2 text-[12px] font-medium text-[#7a7a7a] uppercase tracking-wider">Breakdown by Tier</div>
+            <div id="summary-breakdown" class="flex flex-col gap-2 max-h-[250px] overflow-y-auto inner-scroll pr-2">
+                <!-- Injected via JS -->
+            </div>
+
+            <div class="pt-6 flex gap-3">
+                <button onclick="exportSummaryCSV()" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium border border-[#3b3b3b] text-[#ececec] hover:bg-[#3a3a3a] transition-colors flex justify-center items-center gap-2">
+                    <i class="ph ph-download-simple"></i> Export CSV
+                </button>
+                <button onclick="closeSummaryModal()" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors">
+                    Close
+                </button>
+            </div>
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // --- Chart Logic ---
+    const rawTrendData = {{ trend_data | tojson | safe }};
+    const chartLabels = rawTrendData.map(item => item.day);
+    const chartValues = rawTrendData.map(item => item.amount);
+
+    let revenueChartInstance = null;
+    const ctx = document.getElementById('revenueChart').getContext('2d');
+
+    const gradientFill = ctx.createLinearGradient(0, 0, 0, 300);
+    gradientFill.addColorStop(0, 'rgba(6, 182, 212, 0.3)');
+    gradientFill.addColorStop(1, 'rgba(6, 182, 212, 0.0)');
+
+    function renderChart(type) {
+        if (revenueChartInstance) revenueChartInstance.destroy();
+
+        const commonOptions = {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#252525', titleColor: '#ececec', bodyColor: '#06b6d4',
+                    borderColor: '#3b3b3b', borderWidth: 1, padding: 10, displayColors: false,
+                    callbacks: { label: (context) => '₱' + context.parsed.y.toLocaleString() }
+                }
+            },
+            scales: {
+                x: { grid: { display: false, drawBorder: false }, ticks: { color: '#7a7a7a', font: { size: 11, family: 'Inter' } } },
+                y: { grid: { color: '#2a2a2a', drawBorder: false }, ticks: { color: '#7a7a7a', font: { size: 11, family: 'Inter' }, callback: (val) => val >= 1000 ? (val / 1000) + 'k' : val }, beginAtZero: true }
+            }
+        };
+
+        revenueChartInstance = new Chart(ctx, {
+            type: type,
+            data: {
+                labels: chartLabels,
+                datasets: [{
+                    label: 'Revenue', data: chartValues,
+                    backgroundColor: type === 'line' ? gradientFill : 'rgba(6, 182, 212, 0.8)',
+                    borderColor: '#06b6d4', borderWidth: type === 'line' ? 2 : 0,
+                    borderRadius: type === 'bar' ? 4 : 0, pointBackgroundColor: '#121212',
+                    pointBorderColor: '#06b6d4', pointBorderWidth: 2, pointRadius: 4,
+                    pointHoverRadius: 6, fill: type === 'line', tension: 0.4
+                }]
+            },
+            options: commonOptions
+        });
+    }
+
+    renderChart('line');
+    function updateChartType(newType) { renderChart(newType); }
+
+    // --- Logs Logic ---
+    let currentLogType = 'daily';
+    let activeSummaryPeriod = '';
+    let activeSummaryData = [];
+
+    async function loadLogs(type) {
+        currentLogType = type;
+        
+        // Update Tabs
+        document.getElementById('tab-daily').className = `px-4 py-1.5 rounded-md text-[12px] font-medium transition-colors ${type === 'daily' ? 'bg-[#3a3a3a] text-[#ececec]' : 'text-[#9e9e9e] hover:text-[#ececec]'}`;
+        document.getElementById('tab-monthly').className = `px-4 py-1.5 rounded-md text-[12px] font-medium transition-colors ${type === 'monthly' ? 'bg-[#3a3a3a] text-[#ececec]' : 'text-[#9e9e9e] hover:text-[#ececec]'}`;
+
+        const tbody = document.getElementById('logs-tbody');
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-[#7a7a7a]"><i class="ph ph-spinner animate-spin text-xl"></i> Loading...</td></tr>';
+
+        try {
+            const res = await fetch(`/api/logs?log_type=${type}`);
+            const data = await res.json();
+            
+            tbody.innerHTML = '';
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-[#7a7a7a]">No revenue logs found.</td></tr>';
+                return;
+            }
+
+            data.forEach(log => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-[#2a2a2a] hover:bg-[#1a1a1a] transition-colors';
+                
+                // Format the date label cleanly
+                let displayPeriod = log.period;
+                if (type === 'daily') {
+                    const d = new Date(log.period);
+                    displayPeriod = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+                } else {
+                    const [y, m] = log.period.split('-');
+                    const d = new Date(y, m - 1);
+                    displayPeriod = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                }
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-medium">${displayPeriod}</td>
+                    <td class="py-3 px-4 text-center text-[#9e9e9e]">${log.tx_count}</td>
+                    <td class="py-3 px-4 text-right font-medium text-cyan-400">₱${log.revenue.toLocaleString()}</td>
+                    <td class="py-3 px-4 text-center">
+                        <button onclick="openSummaryModal('${log.period}', '${displayPeriod}')" class="px-3 py-1 rounded text-[11px] font-medium bg-[#252525] border border-[#3b3b3b] text-[#ececec] hover:bg-[#3a3a3a] transition-colors">Details</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-red-400">Failed to load logs.</td></tr>';
+        }
+    }
+
+    // Modal Logic
+    const summaryModal = document.getElementById('summary-modal');
+    const summaryContent = summaryModal.querySelector('.modal-content-box');
+
+    async function openSummaryModal(rawPeriod, displayPeriod) {
+        activeSummaryPeriod = displayPeriod;
+        document.getElementById('summary-period-title').innerText = displayPeriod;
+        document.getElementById('summary-total').innerText = 'Loading...';
+        const breakdownContainer = document.getElementById('summary-breakdown');
+        breakdownContainer.innerHTML = '<div class="text-center py-4 text-[#7a7a7a]"><i class="ph ph-spinner animate-spin"></i> Fetching breakdown...</div>';
+        
+        summaryModal.classList.remove('opacity-0', 'pointer-events-none');
+        summaryContent.classList.remove('scale-95');
+        summaryContent.classList.add('scale-100');
+
+        try {
+            const res = await fetch(`/api/logs/${rawPeriod}/summary`);
+            const data = await res.json();
+            
+            document.getElementById('summary-total').innerText = '₱' + data.total_revenue.toLocaleString();
+            
+            breakdownContainer.innerHTML = '';
+            activeSummaryData = data.breakdown;
+
+            if (data.breakdown.length === 0) {
+                breakdownContainer.innerHTML = '<div class="text-[#7a7a7a] text-sm">No specific tier data found.</div>';
+                return;
+            }
+
+            data.breakdown.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'flex justify-between items-center p-3 rounded-lg border border-[#2a2a2a] bg-[#1a1a1a]';
+                div.innerHTML = `
+                    <div class="flex flex-col">
+                        <span class="text-[13px] text-[#ececec] font-medium">${item.tier}</span>
+                        <span class="text-[11px] text-[#9e9e9e]">${item.count} purchase${item.count !== 1 ? 's' : ''}</span>
+                    </div>
+                    <span class="text-[14px] font-medium text-cyan-400">₱${item.revenue.toLocaleString()}</span>
+                `;
+                breakdownContainer.appendChild(div);
+            });
+        } catch (e) {
+            breakdownContainer.innerHTML = '<div class="text-red-400 text-sm">Failed to load breakdown.</div>';
+        }
+    }
+
+    function closeSummaryModal() {
+        summaryModal.classList.add('opacity-0', 'pointer-events-none');
+        summaryContent.classList.remove('scale-100');
+        summaryContent.classList.add('scale-95');
+    }
+
+    summaryModal.addEventListener('click', (e) => { if (e.target === summaryModal) closeSummaryModal(); });
+
+    function exportSummaryCSV() {
+        if (!activeSummaryData || activeSummaryData.length === 0) return;
+        
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += `Sales Summary: ${activeSummaryPeriod}\r\n\r\n`;
+        csvContent += "Tier,Transactions,Revenue\r\n";
+        
+        activeSummaryData.forEach(row => {
+            csvContent += `"${row.tier}",${row.count},${row.revenue}\r\n`;
+        });
+        
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `synco_summary_${activeSummaryPeriod.replace(/ /g, '_')}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // Load daily logs on init
+    window.addEventListener('DOMContentLoaded', () => loadLogs('daily'));
+</script>
 {% endblock %}
