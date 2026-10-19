@@ -9,7 +9,6 @@ class RoleEnum(str, enum.Enum):
     admin = "admin"
     staff = "staff"
 
-# Updated to match the 7 LCD HydroGym tiers
 class SubscriptionTier(str, enum.Enum):
     daily = "daily"
     daily_treadmill = "daily-with treadmill"
@@ -79,9 +78,19 @@ class ChatMessage(Base):
     
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     session_id: Mapped[int] = mapped_column(ForeignKey("chat_sessions.id"))
-    role: Mapped[str] = mapped_column(String(20)) # Will store: "user", "assistant", or "tool"
+    role: Mapped[str] = mapped_column(String(20))
     content: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     # Relationships
     session: Mapped["ChatSession"] = relationship(back_populates="messages")
+
+# --- System Configuration (NEW) ---
+class SystemConfig(Base):
+    __tablename__ = "system_config"
+    
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    key: Mapped[str] = mapped_column(String(50), unique=True, index=True)
+    value: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(String(255), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))

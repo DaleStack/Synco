@@ -10,8 +10,9 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from core.agent import process_chat_message
 from core.database import get_db
-from core.models import ChatMessage, ChatSession, User, Member
-from core.security import verify_password, get_current_staff, get_current_admin
+from core.models import ChatMessage, ChatSession, RoleEnum, User, Member, SystemConfig
+from core.schemas import UserCreate, UserUpdate, UserPasswordUpdate, SystemConfigUpdate
+from core.security import verify_password, hash_password, get_current_staff, get_current_admin
 from datetime import datetime, timedelta, timezone
 from core.models import Transaction, MemberStatus
 from core.mcp_tools import TIER_MAP
@@ -366,3 +367,196 @@ def get_log_summary(
     breakdown_list.sort(key=lambda x: x["revenue"], reverse=True)
 
     return {"period": period, "breakdown": breakdown_list, "total_revenue": total_revenue}
+
+# --- Settings & Configuration Routes (NEW) ---
+
+@router.get("/settings/users")
+async def settings_users_view(
+    request: Request, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    sessions = db.query(ChatSession).filter(ChatSession.user_id == current_user.id).order_by(ChatSession.created_at.desc()).all()
+    # Fetch all system users to populate the management table
+    all_users = db.query(User).order_by(User.id.asc()).all()
+    
+    return templates.TemplateResponse(
+        request=request, name="settings_users.html", 
+        context={"user": current_user, "sessions": sessions, "system_users": all_users}
+    )
+
+@router.get("/settings/profile")
+async def settings_profile_view(
+    request: Request, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff)
+):
+    sessions = db.query(ChatSession).filter(ChatSession.user_id == current_user.id).order_by(ChatSession.created_at.desc()).all()
+    
+    return templates.TemplateResponse(
+        request=request, name="settings_profile.html", 
+        context={"user": current_user, "sessions": sessions}
+    )
+
+# --- User Management API Endpoints ---
+
+@router.get("/api/users/list")
+def api_users_list(
+    page: int = 1,
+    limit: int = 15,
+    search: str = "",
+    sort_col: str = "id",
+    sort_asc: str = "true",
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    """Server-side filtering, sorting, and pagination for the Users table."""
+    query = db.query(User)
+
+    if search:
+        query = query.filter(User.username.ilike(f"%{search}%"))
+
+    all_users = query.all()
+    
+    data = [
+        {
+            "id": u.id,
+            "username": u.username,
+            "role": u.role.value
+        } for u in all_users
+    ]
+
+    # Execute dynamic sort
+    is_asc = sort_asc.lower() == "true"
+    if sort_col == "username":
+        data.sort(key=lambda x: x["username"].lower(), reverse=not is_asc)
+    elif sort_col == "role":
+        data.sort(key=lambda x: x["role"].lower(), reverse=not is_asc)
+    else:
+        data.sort(key=lambda x: x["id"], reverse=not is_asc)
+
+    # Slice for strict server pagination
+    total_items = len(data)
+    total_pages = max(1, (total_items + limit - 1) // limit)
+    page = min(max(1, page), total_pages)
+    
+    start_idx = (page - 1) * limit
+    paginated_data = data[start_idx : start_idx + limit]
+
+    return {
+        "items": paginated_data,
+        "total": total_items,
+        "page": page,
+        "total_pages": total_pages,
+        "limit": limit
+    }
+
+@router.post("/api/users")
+def create_system_user(
+    payload: UserCreate, 
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_admin)
+):
+    """Creates a new staff or admin account."""
+    if db.query(User).filter(User.username.ilike(payload.username)).first():
+        raise HTTPException(status_code=400, detail=f"Username '{payload.username}' is already taken.")
+        
+    role_enum = RoleEnum.admin if payload.role.lower() == "admin" else RoleEnum.staff
+    
+    new_user = User(
+        username=payload.username,
+        password_hash=hash_password(payload.password),
+        role=role_enum
+    )
+    
+    db.add(new_user)
+    db.commit()
+    return {"status": "success", "message": "Account created successfully."}
+
+@router.put("/api/users/{user_id}")
+def update_system_user(
+    user_id: int,
+    payload: UserUpdate, 
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_admin)
+):
+    """Updates an existing user's username, role, and optionally their password."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+        
+    # Check for username collision if they are changing their username
+    if payload.username.lower() != user.username.lower():
+        if db.query(User).filter(User.username.ilike(payload.username)).first():
+            raise HTTPException(status_code=400, detail="Username is already taken.")
+            
+    user.username = payload.username
+    user.role = RoleEnum.admin if payload.role.lower() == "admin" else RoleEnum.staff
+    
+    # Only update the password hash if a new password was typed in the edit form
+    if payload.password and payload.password.strip():
+        user.password_hash = hash_password(payload.password)
+        
+    db.commit()
+    return {"status": "success", "message": "Account updated."}
+
+@router.delete("/api/users/{user_id}")
+def delete_system_user(
+    user_id: int, 
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_admin)
+):
+    """Deletes a user account. Prevents an admin from deleting their own account."""
+    if user_id == current_user.id:
+        raise HTTPException(status_code=400, detail="You cannot delete your own active session account.")
+        
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+        
+    db.delete(user)
+    db.commit()
+    return {"status": "success", "message": "Account deleted."}
+
+# --- Profile & System Settings Endpoints ---
+
+@router.put("/api/users/me/password")
+def update_own_password(
+    payload: UserPasswordUpdate, 
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_staff)
+):
+    """Allows a logged-in user to change their own password."""
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Incorrect current password.")
+        
+    current_user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return {"status": "success", "message": "Password updated successfully."}
+
+@router.get("/api/system/config")
+def get_system_config(
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_admin)
+):
+    """Retrieves all global system configurations as a key-value dictionary."""
+    configs = db.query(SystemConfig).all()
+    return {c.key: c.value for c in configs}
+
+@router.put("/api/system/config")
+def update_system_config(
+    payload: SystemConfigUpdate, 
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_admin)
+):
+    """Upserts global system configurations."""
+    for item in payload.configs:
+        config = db.query(SystemConfig).filter(SystemConfig.key == item.key).first()
+        if config:
+            config.value = item.value
+        else:
+            new_config = SystemConfig(key=item.key, value=item.value)
+            db.add(new_config)
+            
+    db.commit()
+    return {"status": "success", "message": "System configuration updated."}

@@ -31,7 +31,6 @@
             padding: 0;
         }
 
-        /* font-editorial definition kept just in case you use it for specific highlights later */
         .font-editorial { font-family: var(--font-serif); }
 
         ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -127,26 +126,29 @@
                 gap: 0 !important;
             }
 
-            body.sidebar-collapsed #agent-desk-folder {
+            body.sidebar-collapsed #agent-desk-folder,
+            body.sidebar-collapsed #settings-folder {
                 padding-left: 0 !important;
                 margin-left: 0 !important;
                 margin-top: 0 !important;
             }
             
             body.sidebar-collapsed #agent-desk-folder .nav-item::before,
-            body.sidebar-collapsed #agent-desk-folder .nav-item::after { display: none !important; }
+            body.sidebar-collapsed #agent-desk-folder .nav-item::after,
+            body.sidebar-collapsed #settings-folder .nav-item::before,
+            body.sidebar-collapsed #settings-folder .nav-item::after { display: none !important; }
         }
 
-        /* --- Smooth Curved Tree-Line Styles --- */
-        #agent-desk-folder {
+        /* --- Smooth Curved Tree-Line Styles (Applied to both folders) --- */
+        #agent-desk-folder, #settings-folder {
             position: relative;
             padding-left: 1.5rem;
             margin-top: 0.25rem;
         }
 
-        #agent-desk-folder .nav-item { position: relative; }
+        #agent-desk-folder .nav-item, #settings-folder .nav-item { position: relative; }
 
-        #agent-desk-folder .nav-item::before {
+        #agent-desk-folder .nav-item::before, #settings-folder .nav-item::before {
             content: '';
             position: absolute;
             left: -1rem;
@@ -159,12 +161,12 @@
             pointer-events: none;
         }
 
-        #agent-desk-folder .nav-item:first-child::before {
+        #agent-desk-folder .nav-item:first-child::before, #settings-folder .nav-item:first-child::before {
             top: -0.5rem;
             height: calc(50% + 0.5rem);
         }
 
-        #agent-desk-folder .nav-item:not(:last-child)::after {
+        #agent-desk-folder .nav-item:not(:last-child)::after, #settings-folder .nav-item:not(:last-child)::after {
             content: '';
             position: absolute;
             left: -1rem;
@@ -186,15 +188,20 @@
     <aside id="sidebar" class="sidebar flex-shrink-0 flex flex-col h-full border-r" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
         <!-- Header -->
         <div class="h-16 flex items-center justify-between px-4 header-container transition-all">
-            <div class="flex items-center gap-2">
-                <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
+            <div class="flex items-center gap-2.5">
+                <!-- Application Logo -->
+                <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-7 h-7 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
                     <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                     <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
                 </svg>
                 
-                <h1 class="text-[18px] font-medium tracking-tight text-[#ececec] sidebar-text flex items-center gap-1">
-                    Synco <i class="ph ph-caret-down text-[10px] text-[#9e9e9e] ml-1 mt-0.5"></i>
-                </h1>
+                <!-- Custom Gym Name + Attribution -->
+                <div class="flex flex-col sidebar-text justify-center">
+                    <h1 id="global-gym-name" class="text-[15px] font-semibold tracking-tight text-[#ececec] leading-tight truncate max-w-[130px]">
+                        Synco
+                    </h1>
+                    <span id="global-gym-attribution" class="hidden text-[9px] text-[#7a7a7a] font-medium uppercase tracking-widest leading-tight mt-0.5">Powered by Synco</span>
+                </div>
             </div>
             
             <button onclick="toggleSidebar()" class="text-[#9e9e9e] hover:text-[#ececec] transition-colors sidebar-extra" title="Close sidebar">
@@ -241,6 +248,39 @@
                 <span class="sidebar-text">Dashboard</span>
             </a>
             {% endif %}
+
+            <!-- Settings Folder (NEW) -->
+            <div class="flex flex-col mt-2 mb-1">
+                <div class="group flex items-center justify-between px-3 py-2 rounded-lg text-[#9e9e9e] hover:bg-[#3a3a3a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('settings-folder')">
+                    <div class="flex items-center gap-3">
+                        <i class="ph ph-gear text-[16px] shrink-0"></i>
+                        <span class="sidebar-text text-[15px]">Settings</span>
+                    </div>
+                    <div class="flex items-center gap-1 sidebar-extra">
+                        <!-- Default rotated pointing left, indicating collapsed -->
+                        <i id="settings-folder-caret" class="ph ph-caret-down text-[10px] transition-transform duration-200" style="transform: rotate(-90deg);"></i>
+                    </div>
+                </div>
+                
+                <!-- Hidden by default -->
+                <div id="settings-folder" class="flex-col mt-0.5 overflow-hidden transition-all duration-300" style="display: none;">
+                    {% if user.role.value == 'admin' %}
+                    <a href="/settings/users" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] {% if request.url.path == '/settings/users' %}active{% endif %}">
+                        <i class="ph ph-user-gear text-[14px] shrink-0"></i>
+                        <span class="truncate sidebar-text">User Management</span>
+                    </a>
+                    {% endif %}
+                    <a href="/settings/profile" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] {% if request.url.path == '/settings/profile' %}active{% endif %}">
+                        <i class="ph ph-user-circle text-[14px] shrink-0"></i>
+                        <span class="truncate sidebar-text">Profile System</span>
+                    </a>
+                    <button class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px]">
+                        <i class="ph ph-text-aa text-[14px] shrink-0"></i>
+                        <span class="truncate sidebar-text">Accessibility</span>
+                    </button>
+                </div>
+            </div>
+
         </nav>
 
         <!-- Profile & Logout -->
@@ -270,6 +310,44 @@
     </main>
 
     <script>
+
+        // Fetch and cache the custom Gym Name for the sidebar
+        window.addEventListener('DOMContentLoaded', async () => {
+            const titleEl = document.getElementById('global-gym-name');
+            const attrEl = document.getElementById('global-gym-attribution');
+            if (!titleEl) return;
+
+            const updateSidebarBranding = (name) => {
+                const cleanName = (name || '').trim() || 'Synco';
+                titleEl.innerText = cleanName;
+                
+                if (attrEl) {
+                    if (cleanName.toLowerCase() !== 'synco') {
+                        attrEl.classList.remove('hidden');
+                    } else {
+                        attrEl.classList.add('hidden');
+                    }
+                }
+            };
+
+            // Load instantly from cache if available
+            const cachedName = sessionStorage.getItem('gym_name');
+            if (cachedName) updateSidebarBranding(cachedName);
+
+            try {
+                const res = await fetch('/api/system/config');
+                if (res.ok) {
+                    const config = await res.json();
+                    if (config['gym_name']) {
+                        updateSidebarBranding(config['gym_name']);
+                        sessionStorage.setItem('gym_name', config['gym_name']);
+                    }
+                }
+            } catch (e) {
+                console.error("Could not load system config.");
+            }
+        });
+
         function toggleSidebar() {
             // Check if window is mobile/tablet size
             if (window.innerWidth < 768) {

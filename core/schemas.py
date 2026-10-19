@@ -11,6 +11,23 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     password: str  # Plain text here, will be hashed before saving to DB
 
+class UserUpdate(BaseModel):
+    username: str
+    role: str
+    password: Optional[str] = None  # Optional because they might not change it
+
+# --- Profile & System Config Schemas ---
+class UserPasswordUpdate(BaseModel):
+    current_password: str
+    new_password: str
+
+class SystemConfigItem(BaseModel):
+    key: str
+    value: str
+
+class SystemConfigUpdate(BaseModel):
+    configs: List[SystemConfigItem]
+
 class UserResponse(UserBase):
     id: int
     
