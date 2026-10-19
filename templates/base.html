@@ -269,7 +269,14 @@
                         <i class="ph ph-user-gear text-[14px] shrink-0"></i>
                         <span class="truncate sidebar-text">User Management</span>
                     </a>
+                    
+                    <!-- NEW: Subscription Management Link -->
+                    <a href="/settings/subscriptions" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] {% if request.url.path == '/settings/subscriptions' %}active{% endif %}">
+                        <i class="ph ph-tags text-[14px] shrink-0"></i>
+                        <span class="truncate sidebar-text">Subscription Plans</span>
+                    </a>
                     {% endif %}
+                    
                     <a href="/settings/profile" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] {% if request.url.path == '/settings/profile' %}active{% endif %}">
                         <i class="ph ph-user-circle text-[14px] shrink-0"></i>
                         <span class="truncate sidebar-text">Profile System</span>

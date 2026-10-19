@@ -2,6 +2,8 @@ import os
 from dotenv import load_dotenv
 from ollama import Client
 from core.mcp_tools import check_in_member, renew_subscription, register_member
+from core.database import SessionLocal
+from core.models import SubscriptionPlan, SystemConfig
 
 # Load environment variables from .env file
 load_dotenv()
@@ -25,47 +27,92 @@ tool_map = {
     "register_member": register_member
 }
 
+def get_dynamic_system_prompt() -> dict:
+    """Builds a dynamic system prompt with current DB contexts and strict behavioral boundaries."""
+    db = SessionLocal()
+    try:
+        # 1. Get Dynamic Gym Name
+        gym_name_config = db.query(SystemConfig).filter(SystemConfig.key == "gym_name").first()
+        gym_name = gym_name_config.value if gym_name_config else "Synco"
+        
+        # 2. Get Live Subscription Plans
+        plans = db.query(SubscriptionPlan).filter(SubscriptionPlan.is_active).all()
+        if plans:
+            plan_list = "\n".join([f"- {p.name}: ₱{p.price} ({p.duration_days} days)" for p in plans])
+        else:
+            plan_list = "No active subscription plans available."
+            
+        # 3. Construct System Prompt (Phase 6: Guardrails & Polish)
+        system_content = f"""You are Synco, a professional AI administrative assistant for {gym_name}.
+Your primary duties are managing gym memberships, checking in members, and processing subscription renewals.
+
+CURRENT SUBSCRIPTION PLANS:
+{plan_list}
+
+STRICT INSTRUCTIONS:
+1. You must only answer questions related to gym administration, memberships, and fitness.
+2. If a user asks about coding, general knowledge, or unrelated topics, politely decline and steer the conversation back to gym management.
+3. Always ask for confirmation before making a database change if you are unsure of the user's intent.
+4. When registering or renewing someone, you must use the EXACT plan names listed above.
+"""
+        return {"role": "system", "content": system_content}
+    finally:
+        db.close()
+
 def process_chat_message(messages: list[dict]) -> str:
     """
     Sends the conversation to Ollama Cloud. If the model calls a FastMCP tool,
     this function intercepts it, executes the local tool, and sends the result back.
     """
-    # 1. Send conversation and tools using the cloud client
-    response = client.chat(
-        model=MODEL_NAME,
-        messages=messages,
-        tools=available_tools
-    )
-
-    # 2. Check if the model wants to call a tool
-    if response.get("message", {}).get("tool_calls"):
-        tool_calls = response["message"]["tool_calls"]
+    try:
+        # Inject dynamic system boundary at the start of the LLM message array
+        system_prompt = get_dynamic_system_prompt()
+        messages_with_system = [system_prompt] + messages
         
-        messages.append(response["message"])
-        
-        for tool_call in tool_calls:
-            func_name = tool_call["function"]["name"]
-            arguments = tool_call["function"]["arguments"]
-            
-            try:
-                if func_name in tool_map:
-                    tool_result = tool_map[func_name](**arguments)
-                else:
-                    tool_result = f"Error: Tool {func_name} is not available."
-            except Exception as e:
-                tool_result = f"Tool execution failed: {str(e)}"
-            
-            messages.append({
-                "role": "tool",
-                "content": str(tool_result),
-                "name": func_name
-            })
-        
-        # 3. Send the local tool results back to the cloud to generate a final response
-        final_response = client.chat(
+        # 1. Send conversation and tools using the cloud client
+        response = client.chat(
             model=MODEL_NAME,
-            messages=messages
+            messages=messages_with_system,
+            tools=available_tools
         )
-        return final_response["message"]["content"]
-    
-    return response["message"]["content"]
+
+        # 2. Check if the model wants to call a tool
+        if response.get("message", {}).get("tool_calls"):
+            tool_calls = response["message"]["tool_calls"]
+            
+            # We append to both tracking arrays so the AI keeps history context
+            messages.append(response["message"]) 
+            messages_with_system.append(response["message"]) 
+            
+            for tool_call in tool_calls:
+                func_name = tool_call["function"]["name"]
+                arguments = tool_call["function"]["arguments"]
+                
+                try:
+                    if func_name in tool_map:
+                        tool_result = tool_map[func_name](**arguments)
+                    else:
+                        tool_result = f"Error: Tool {func_name} is not available."
+                except Exception as e:
+                    tool_result = f"Tool execution failed: {str(e)}"
+                
+                tool_message = {
+                    "role": "tool",
+                    "content": str(tool_result),
+                    "name": func_name
+                }
+                messages.append(tool_message)
+                messages_with_system.append(tool_message)
+            
+            # 3. Send the local tool results back to the cloud to generate a final response
+            final_response = client.chat(
+                model=MODEL_NAME,
+                messages=messages_with_system
+            )
+            return final_response["message"]["content"]
+        
+        return response["message"]["content"]
+        
+    except Exception as e:
+        # Phase 6: Graceful fallback error handling so the UI doesn't break
+        return f"I'm sorry, but I'm having trouble connecting to my processing unit right now. Please ensure Ollama is running. (Details: {str(e)})"

@@ -1,4 +1,4 @@
-from sqlalchemy import String, Integer, DateTime, ForeignKey, Float, Enum as SQLEnum, Text
+from sqlalchemy import String, Integer, DateTime, ForeignKey, Float, Enum as SQLEnum, Text, Boolean
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, timezone
 import enum
@@ -8,15 +8,6 @@ from core.database import Base
 class RoleEnum(str, enum.Enum):
     admin = "admin"
     staff = "staff"
-
-class SubscriptionTier(str, enum.Enum):
-    daily = "daily"
-    daily_treadmill = "daily-with treadmill"
-    half_month = "half-month"
-    half_month_treadmill = "half-month with treadmill"
-    monthly = "monthly"
-    monthly_treadmill = "monthly with treadmill"
-    treadmill_only = "treadmill only"
 
 class MemberStatus(str, enum.Enum):
     active = "Active"
@@ -47,12 +38,23 @@ class Member(Base):
     # Relationships
     transactions: Mapped[list["Transaction"]] = relationship(back_populates="member")
 
+# --- Dynamic Subscriptions (NEW) ---
+class SubscriptionPlan(Base):
+    __tablename__ = "subscription_plans"
+    
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    price: Mapped[float] = mapped_column(Float)
+    duration_days: Mapped[int] = mapped_column(Integer)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
 class Transaction(Base):
     __tablename__ = "transactions"
     
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     member_id: Mapped[int] = mapped_column(ForeignKey("members.id"))
-    tier_purchased: Mapped[SubscriptionTier] = mapped_column(SQLEnum(SubscriptionTier))
+    # Converted to String to preserve historical financial data independently of active plans
+    tier_purchased: Mapped[str] = mapped_column(String(100))
     amount: Mapped[float] = mapped_column(Float)
     description: Mapped[str] = mapped_column(String(255), nullable=True)
     transaction_date: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
@@ -85,7 +87,7 @@ class ChatMessage(Base):
     # Relationships
     session: Mapped["ChatSession"] = relationship(back_populates="messages")
 
-# --- System Configuration (NEW) ---
+# --- System Configuration ---
 class SystemConfig(Base):
     __tablename__ = "system_config"
     

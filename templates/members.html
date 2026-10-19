@@ -200,19 +200,13 @@
                 
                 <div>
                     <label class="block text-xs font-medium text-[#9e9e9e] mb-1.5">SUBSCRIPTION TIER</label>
-                    <select id="member-tier" required class="w-full rounded-lg px-3 py-2 text-sm outline-none border focus:border-[#9e9e9e] transition-colors appearance-none" style="background-color: var(--bg-input); border-color: var(--border-color); color: var(--text-primary);">
-                        <optgroup label="Drop-ins">
-                            <option value="daily">Daily Pass (₱80)</option>
-                            <option value="daily-with treadmill">Daily + Treadmill (₱120)</option>
-                            <option value="treadmill only">Treadmill Only (₱50)</option>
-                        </optgroup>
-                        <optgroup label="Subscriptions">
-                            <option value="half-month">15-Day Half (₱500)</option>
-                            <option value="half-month with treadmill">15-Day + Treadmill (₱700)</option>
-                            <option value="monthly">30-Day Monthly (₱900)</option>
-                            <option value="monthly with treadmill">30-Day + Treadmill (₱1200)</option>
-                        </optgroup>
-                    </select>
+                    <div class="relative">
+                        <select id="member-tier" required class="w-full rounded-lg px-3 py-2 pr-8 text-sm outline-none border focus:border-[#9e9e9e] transition-colors appearance-none cursor-pointer" style="background-color: var(--bg-input); border-color: var(--border-color); color: var(--text-primary);">
+                            <option value="" disabled selected>Loading active plans...</option>
+                            <!-- Injected via JS -->
+                        </select>
+                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#9e9e9e] pointer-events-none"></i>
+                    </div>
                 </div>
 
                 <div class="pt-4 flex gap-3">
@@ -610,13 +604,37 @@
             btn.disabled = false;
         }
     }
+
+    // --- Dynamic Subscription Dropdown ---
+    async function loadActivePlans() {
+        try {
+            const res = await fetch('/api/subscriptions');
+            const plans = await res.json();
+            const select = document.getElementById('member-tier');
+            select.innerHTML = ''; 
+
+            const activePlans = plans.filter(p => p.is_active);
+
+            if (activePlans.length === 0) {
+                select.innerHTML = '<option value="" disabled>No active plans available</option>';
+                return;
+            }
+
+            activePlans.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.name; // Use the exact name for the backend logic
+                opt.textContent = `${p.name} (₱${p.price.toLocaleString(undefined, {minimumFractionDigits: 2})})`;
+                select.appendChild(opt);
+            });
+        } catch (e) {
+            console.error("Failed to load subscription plans.");
+        }
+    }
     
-    document.getElementById('search-input').addEventListener('keyup', (e) => {
-        clearTimeout(window.searchTimeout);
-        window.searchTimeout = setTimeout(() => {
-            currentPage = 1;
-            fetchMembers();
-        }, 300);
+    // Update your existing DOMContentLoaded listener to call both functions
+    window.addEventListener('DOMContentLoaded', () => {
+        fetchMembers();
+        loadActivePlans();
     });
 </script>
 {% endblock %}

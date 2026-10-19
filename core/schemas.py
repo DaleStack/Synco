@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional
 from datetime import datetime
-from core.models import RoleEnum, SubscriptionTier, MemberStatus
+from core.models import RoleEnum, MemberStatus
 
 # --- User Schemas ---
 class UserBase(BaseModel):
@@ -16,6 +16,10 @@ class UserUpdate(BaseModel):
     role: str
     password: Optional[str] = None  # Optional because they might not change it
 
+class UserResponse(UserBase):
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+
 # --- Profile & System Config Schemas ---
 class UserPasswordUpdate(BaseModel):
     current_password: str
@@ -28,10 +32,24 @@ class SystemConfigItem(BaseModel):
 class SystemConfigUpdate(BaseModel):
     configs: List[SystemConfigItem]
 
-class UserResponse(UserBase):
+# --- Dynamic Subscription Plan Schemas (NEW) ---
+class SubscriptionPlanBase(BaseModel):
+    name: str
+    price: float
+    duration_days: int
+    is_active: bool = True
+
+class SubscriptionPlanCreate(SubscriptionPlanBase):
+    pass
+
+class SubscriptionPlanUpdate(BaseModel):
+    name: Optional[str] = None
+    price: Optional[float] = None
+    duration_days: Optional[int] = None
+    is_active: Optional[bool] = None
+
+class SubscriptionPlanResponse(SubscriptionPlanBase):
     id: int
-    
-    # This tells Pydantic to read data even if it's an SQLAlchemy object
     model_config = ConfigDict(from_attributes=True)
 
 # --- Member Schemas ---
@@ -43,6 +61,8 @@ class MemberCreate(MemberBase):
     # Defaulting to expired upon creation until they make a payment
     status: MemberStatus = MemberStatus.expired
     subscription_end_date: Optional[datetime] = None
+    # We accept the plan ID or name when adding a member, typically passed dynamically now
+    tier: str
 
 class MemberUpdate(BaseModel):
     # Everything is optional for partial updates (PATCH)
@@ -55,13 +75,12 @@ class MemberResponse(MemberBase):
     id: int
     status: MemberStatus
     subscription_end_date: Optional[datetime]
-
     model_config = ConfigDict(from_attributes=True)
 
 # --- Transaction Schemas ---
 class TransactionBase(BaseModel):
     member_id: int
-    tier: SubscriptionTier
+    tier: str  # Changed from strict Enum to String to preserve historical data
     amount: float
 
 class TransactionCreate(TransactionBase):
@@ -70,7 +89,6 @@ class TransactionCreate(TransactionBase):
 class TransactionResponse(TransactionBase):
     id: int
     transaction_date: datetime
-
     model_config = ConfigDict(from_attributes=True)
 
 # --- Chat Schemas ---
@@ -85,7 +103,6 @@ class ChatMessageResponse(ChatMessageBase):
     id: int
     session_id: int
     created_at: datetime
-
     model_config = ConfigDict(from_attributes=True)
 
 class ChatSessionBase(BaseModel):
@@ -100,5 +117,4 @@ class ChatSessionResponse(ChatSessionBase):
     created_at: datetime
     # Nested messages to load the full chat history at once
     messages: List[ChatMessageResponse] = []
-
     model_config = ConfigDict(from_attributes=True)

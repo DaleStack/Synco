@@ -10,12 +10,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from core.agent import process_chat_message
 from core.database import get_db
-from core.models import ChatMessage, ChatSession, RoleEnum, User, Member, SystemConfig
-from core.schemas import UserCreate, UserUpdate, UserPasswordUpdate, SystemConfigUpdate
+from core.models import ChatMessage, ChatSession, RoleEnum, User, Member, SystemConfig, SubscriptionPlan
+from core.schemas import UserCreate, UserUpdate, UserPasswordUpdate, SystemConfigUpdate, SubscriptionPlanCreate, SubscriptionPlanUpdate
 from core.security import verify_password, hash_password, get_current_staff, get_current_admin
 from datetime import datetime, timedelta, timezone
 from core.models import Transaction, MemberStatus
-from core.mcp_tools import TIER_MAP
 from sqlalchemy import func
 
 router = APIRouter()
@@ -169,7 +168,7 @@ def api_members_list(
     search: str = "",
     tab: str = "All",
     status_filter: str = "All",
-    tier_filter: str = "All", # <--- Added the new parameter here
+    tier_filter: str = "All",
     sort_col: str = "name",
     sort_asc: str = "true",
     db: Session = Depends(get_db),
@@ -190,15 +189,16 @@ def api_members_list(
     # Map necessary data and evaluate Tiers efficiently in Python
     data = []
     for m in all_members:
-        tier = m.transactions[-1].tier_purchased.value if m.transactions else 'unknown'
-        tier_group = 'Daily' if 'daily' in tier or 'treadmill only' == tier else 'Subscription'
+        # REMOVED .value HERE
+        tier = m.transactions[-1].tier_purchased if m.transactions else 'unknown'
+        tier_group = 'Daily' if 'daily' in tier.lower() or 'treadmill only' in tier.lower() else 'Subscription'
         
         # 1. Broad Group Filter (Tabs)
         if tab != 'All' and tier_group != tab:
             continue
             
         # 2. Precise Tier Filter (Dropdown)
-        if tier_filter != 'All' and tier != tier_filter:
+        if tier_filter != 'All' and tier.lower() != tier_filter.lower():
             continue
             
         data.append({
@@ -269,18 +269,30 @@ def send_chat_message(
 def create_member_manual(
     payload: MemberCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_staff)
 ):
-    tier_key = payload.tier.lower()
-    if tier_key not in TIER_MAP: raise HTTPException(status_code=400, detail="Invalid subscription tier.")
-    if db.query(Member).filter(Member.name.ilike(payload.name)).first(): raise HTTPException(status_code=400, detail=f"Member '{payload.name}' already exists.")
+    # Dynamically fetch the plan from the database instead of the hardcoded TIER_MAP
+    plan = db.query(SubscriptionPlan).filter(
+        SubscriptionPlan.name.ilike(payload.tier), 
+        SubscriptionPlan.is_active == True
+    ).first()
+    
+    if not plan: 
+        raise HTTPException(status_code=400, detail="Invalid or inactive subscription plan.")
         
-    tier_data = TIER_MAP[tier_key]
-    end_date = datetime.now(timezone.utc) + timedelta(days=tier_data["days"])
+    if db.query(Member).filter(Member.name.ilike(payload.name)).first(): 
+        raise HTTPException(status_code=400, detail=f"Member '{payload.name}' already exists.")
+        
+    end_date = datetime.now(timezone.utc) + timedelta(days=plan.duration_days)
     
     new_member = Member(name=payload.name, status=MemberStatus.active, subscription_end_date=end_date)
     db.add(new_member)
     db.flush()
     
-    db.add(Transaction(member_id=new_member.id, tier_purchased=tier_key, amount=tier_data["price"], description=f"Manual registration: {tier_key}"))
+    db.add(Transaction(
+        member_id=new_member.id, 
+        tier_purchased=plan.name, 
+        amount=plan.price, 
+        description=f"Manual registration: {plan.name}"
+    ))
     db.commit()
     return {"status": "success", "message": "Member registered successfully."}
 
@@ -301,7 +313,8 @@ def export_members_csv(db: Session = Depends(get_db), current_user: User = Depen
     writer.writerow(["ID", "Name", "Status", "Expiration Date", "Latest Tier"])
     
     for m in members:
-        tier = m.transactions[-1].tier_purchased.value if m.transactions else 'Unknown'
+        # REMOVED .value HERE
+        tier = m.transactions[-1].tier_purchased if m.transactions else 'Unknown'
         exp_date = m.subscription_end_date.strftime('%Y-%m-%d') if m.subscription_end_date else 'N/A'
         writer.writerow([m.id, m.name, m.status.value, exp_date, tier])
     
@@ -342,7 +355,6 @@ def get_log_summary(
     current_user: User = Depends(get_current_staff)
 ):
     """Returns a tier-by-tier breakdown of revenue for a specific period."""
-    # Fetch all transactions that start with the period string (e.g., "2026-10-18" or "2026-10")
     transactions = db.query(Transaction).filter(
         func.strftime('%Y-%m-%d', Transaction.transaction_date).startswith(period)
     ).all()
@@ -351,7 +363,8 @@ def get_log_summary(
     total_revenue = 0
 
     for t in transactions:
-        tier = t.tier_purchased.value.title()
+        # REMOVED .value HERE
+        tier = t.tier_purchased.title()
         if tier not in breakdown:
             breakdown[tier] = {"count": 0, "revenue": 0}
         
@@ -359,7 +372,6 @@ def get_log_summary(
         breakdown[tier]["revenue"] += t.amount
         total_revenue += t.amount
 
-    # Convert dictionary to a sorted list for the frontend
     breakdown_list = [
         {"tier": k, "count": v["count"], "revenue": v["revenue"]} 
         for k, v in breakdown.items()
@@ -560,3 +572,80 @@ def update_system_config(
             
     db.commit()
     return {"status": "success", "message": "System configuration updated."}
+
+# --- Subscription Management Routes (NEW) ---
+
+@router.get("/settings/subscriptions")
+async def settings_subscriptions_view(
+    request: Request, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    sessions = db.query(ChatSession).filter(ChatSession.user_id == current_user.id).order_by(ChatSession.created_at.desc()).all()
+    return templates.TemplateResponse(
+        request=request, name="settings_subscriptions.html", 
+        context={"user": current_user, "sessions": sessions}
+    )
+
+@router.get("/api/subscriptions")
+def list_subscriptions(db: Session = Depends(get_db), current_user: User = Depends(get_current_staff)):
+    """Returns all plans. Used to populate settings tables and add-member dropdowns."""
+    plans = db.query(SubscriptionPlan).order_by(SubscriptionPlan.price.asc()).all()
+    return [{
+        "id": p.id, 
+        "name": p.name, 
+        "price": p.price, 
+        "duration_days": p.duration_days, 
+        "is_active": p.is_active
+    } for p in plans]
+
+@router.post("/api/subscriptions")
+def create_subscription(
+    payload: SubscriptionPlanCreate, 
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_admin)
+):
+    if db.query(SubscriptionPlan).filter(SubscriptionPlan.name.ilike(payload.name)).first():
+        raise HTTPException(status_code=400, detail="A plan with this name already exists.")
+        
+    new_plan = SubscriptionPlan(**payload.model_dump())
+    db.add(new_plan)
+    db.commit()
+    return {"status": "success", "message": "Subscription plan created."}
+
+@router.put("/api/subscriptions/{plan_id}")
+def update_subscription(
+    plan_id: int, 
+    payload: SubscriptionPlanUpdate, 
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_admin)
+):
+    plan = db.query(SubscriptionPlan).filter(SubscriptionPlan.id == plan_id).first()
+    if not plan: 
+        raise HTTPException(status_code=404, detail="Plan not found.")
+        
+    update_data = payload.model_dump(exclude_unset=True)
+    
+    if 'name' in update_data and update_data['name'].lower() != plan.name.lower():
+        if db.query(SubscriptionPlan).filter(SubscriptionPlan.name.ilike(update_data['name'])).first():
+            raise HTTPException(status_code=400, detail="Plan name already exists.")
+            
+    for key, value in update_data.items():
+        setattr(plan, key, value)
+        
+    db.commit()
+    return {"status": "success", "message": "Subscription plan updated."}
+    
+@router.delete("/api/subscriptions/{plan_id}")
+def delete_subscription(
+    plan_id: int, 
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_admin)
+):
+    plan = db.query(SubscriptionPlan).filter(SubscriptionPlan.id == plan_id).first()
+    if not plan: 
+        raise HTTPException(status_code=404, detail="Plan not found.")
+        
+    db.delete(plan)
+    db.commit()
+    return {"status": "success", "message": "Subscription plan deleted."}
