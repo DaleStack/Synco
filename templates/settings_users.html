@@ -2,12 +2,12 @@
 
 {% block content %}
 <style>
-    /* Executive Card Aesthetics */
-    .exec-card { background-color: #121212; border-color: #2a2a2a; }
+    /* Executive Card Aesthetics - Tighter & Sleeker */
+    .exec-card { background-color: transparent; }
 
-    /* Role Badges */
-    .role-admin { background-color: rgba(168, 85, 247, 0.1); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.2); }
-    .role-staff { background-color: rgba(6, 182, 212, 0.1); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.2); }
+    /* Role Badges - Compact & Modern */
+    .role-admin { background-color: rgba(168, 85, 247, 0.08); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.15); }
+    .role-staff { background-color: rgba(6, 182, 212, 0.08); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.15); }
 
     /* Layout Transitions */
     .modal-overlay { transition: opacity 0.2s ease-in-out; }
@@ -29,25 +29,25 @@
     .table-row:hover { background-color: rgba(255,255,255,0.02); }
     
     /* Avatar Colors */
-    .avatar-1 { background-color: rgba(99, 102, 241, 0.15); color: #818cf8; }
-    .avatar-2 { background-color: rgba(16, 185, 129, 0.15); color: #34d399; }
-    .avatar-3 { background-color: rgba(245, 158, 11, 0.15); color: #fbbf24; }
-    .avatar-4 { background-color: rgba(236, 72, 153, 0.15); color: #f472b6; }
+    .avatar-1 { background-color: rgba(99, 102, 241, 0.1); color: #818cf8; }
+    .avatar-2 { background-color: rgba(16, 185, 129, 0.1); color: #34d399; }
+    .avatar-3 { background-color: rgba(245, 158, 11, 0.1); color: #fbbf24; }
+    .avatar-4 { background-color: rgba(236, 72, 153, 0.1); color: #f472b6; }
 </style>
 
 <section class="flex flex-col h-full w-full relative" style="background-color: var(--bg-main);">
     
     <!-- Header Action Area -->
-    <div class="px-4 md:px-8 pt-5 md:pt-6 pb-4 border-b flex flex-col gap-4 shrink-0 z-10 w-full" style="border-color: var(--border-color); background-color: var(--bg-main);">
+    <div class="px-4 md:px-8 pt-4 md:pt-5 pb-3 border-b flex flex-col gap-3 shrink-0 z-10 w-full" style="border-color: #2a2a2a; background-color: var(--bg-main);">
         
         <!-- Title Block -->
         <div id="users-title-block" class="flex items-center justify-between">
             <div>
-                <div class="flex items-center gap-3 mb-1">
-                    <h2 class="text-xl md:text-2xl font-semibold tracking-tight text-[#ececec]">User Management</h2>
-                    <span id="total-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#1e1e1e] text-[#9e9e9e] border border-[#3b3b3b]">0 accounts</span>
+                <div class="flex items-center gap-2.5 mb-0.5">
+                    <h2 class="text-lg md:text-xl font-medium tracking-tight text-[#ececec]">User Management</h2>
+                    <span id="total-count-badge" class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1a1a1a] text-[#7a7a7a] border border-[#2a2a2a]">0 accounts</span>
                 </div>
-                <p class="text-[13px] md:text-sm text-[#9e9e9e]">Manage system access, staff credentials, and admin roles.</p>
+                <p class="text-[12.5px] text-[#7a7a7a]">Manage system access, staff credentials, and admin roles.</p>
             </div>
         </div>
 
@@ -56,62 +56,60 @@
             
             <!-- Search Box -->
             <div class="relative w-full md:w-auto grow sm:grow-0">
-                <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[#9e9e9e]"></i>
-                <input type="text" id="search-input" placeholder="Search usernames..." class="w-full pl-9 pr-3 py-1.5 rounded-md text-[13px] outline-none border transition-all sm:w-64 focus:sm:w-80 focus:border-[#7a7a7a]" style="background-color: #1e1e1e; border-color: var(--border-color); color: var(--text-primary);">
+                <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[#7a7a7a] text-[13px]"></i>
+                <input type="text" id="search-input" placeholder="Search usernames..." class="w-full pl-8 pr-3 py-1 rounded-md text-[12.5px] outline-none border transition-all sm:w-56 focus:sm:w-72 focus:border-[#7a7a7a]" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
             </div>
 
             <!-- Primary Action: Add User -->
-            <button onclick="openAddModal()" class="flex items-center justify-center gap-2 w-full md:w-auto px-4 py-1.5 rounded-md text-[12.5px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors shadow-sm shrink-0">
-                <i class="ph-bold ph-plus"></i> <span>Add Account</span>
+            <button onclick="openAddModal()" class="flex items-center justify-center gap-1.5 w-full md:w-auto px-4 py-1 rounded-md text-[12px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors shadow-sm shrink-0">
+                <i class="ph-bold ph-plus text-[12px]"></i> <span>Add Account</span>
             </button>
         </div>
     </div>
     
-    <!-- Unified Table Area inside Executive Card -->
-    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-5 pb-28 md:pb-24 w-full">
-        <div class="exec-card rounded-2xl border shadow-sm overflow-hidden max-w-[1600px] mx-auto">
-            <div class="w-full overflow-x-auto hide-scrollbar">
-                <table class="w-full text-left border-collapse min-w-[700px]" id="users-table">
-                    <thead>
-                        <tr class="border-b border-[#2a2a2a] bg-[#161616] text-[#7a7a7a] text-[11px] uppercase tracking-wider">
-                            <th class="py-3.5 px-4 w-12"><input type="checkbox" class="rounded bg-[#252525] border-[#3b3b3b] cursor-pointer"></th>
-                            <th class="py-3.5 px-4 font-medium text-center w-12">ID</th>
-                            <th class="py-3.5 px-4 font-medium cursor-pointer hover:text-[#ececec] transition-colors" onclick="handleSort('username')">Username <i class="ph ph-arrows-down-up text-[10px] ml-1 inline"></i></th>
-                            <th class="py-3.5 px-4 font-medium cursor-pointer hover:text-[#ececec] transition-colors" onclick="handleSort('role')">System Role <i class="ph ph-arrows-down-up text-[10px] ml-1 inline"></i></th>
-                            <th class="py-3.5 px-4 font-medium text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="text-[13px] text-[#ececec]" id="table-body">
-                        <tr>
-                            <td colspan="5" class="text-center py-12 text-[#7a7a7a]">
-                                <i class="ph ph-spinner animate-spin text-xl"></i> Loading user directory...
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                
-                <div id="empty-state" class="hidden py-16 flex flex-col items-center justify-center text-[#7a7a7a]">
-                    <div class="w-12 h-12 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center mb-3">
-                        <i class="ph ph-users text-2xl opacity-60"></i>
-                    </div>
-                    <p class="text-[13.5px] font-medium text-[#ececec] mb-1">No matching accounts found</p>
-                    <p class="text-[12px] text-[#7a7a7a]">Try adjusting your search query.</p>
+    <!-- Unified Table Area -->
+    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-3 pb-24 w-full">
+        <div class="w-full overflow-x-auto pb-4 hide-scrollbar">
+            <table class="w-full text-left border-collapse min-w-[700px]" id="users-table">
+                <thead>
+                    <tr class="border-b text-[#7a7a7a] text-[10.5px] uppercase tracking-wider" style="border-color: #2a2a2a;">
+                        <th class="py-2.5 px-3 w-10"><input type="checkbox" class="rounded bg-[#1a1a1a] border-[#2a2a2a] cursor-pointer"></th>
+                        <th class="py-2.5 px-3 font-medium text-center w-10">ID</th>
+                        <th class="py-2.5 px-3 font-medium cursor-pointer hover:text-[#ececec] transition-colors" onclick="handleSort('username')">Username <i class="ph ph-arrows-down-up text-[9px] ml-1 inline"></i></th>
+                        <th class="py-2.5 px-3 font-medium cursor-pointer hover:text-[#ececec] transition-colors" onclick="handleSort('role')">System Role <i class="ph ph-arrows-down-up text-[9px] ml-1 inline"></i></th>
+                        <th class="py-2.5 px-3 font-medium text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="text-[12.5px] text-[#ececec]" id="table-body">
+                    <tr>
+                        <td colspan="5" class="text-center py-12 text-[#7a7a7a]">
+                            <i class="ph ph-spinner animate-spin text-xl"></i> Loading user directory...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <div id="empty-state" class="hidden py-12 flex flex-col items-center justify-center text-[#7a7a7a]">
+                <div class="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center mb-2.5">
+                    <i class="ph ph-users-three text-lg opacity-60"></i>
                 </div>
+                <p class="text-[12.5px] font-medium text-[#ececec] mb-0.5">No matching accounts found</p>
+                <p class="text-[11.5px] text-[#7a7a7a]">Try adjusting your search query.</p>
             </div>
         </div>
     </div>
     
     <!-- Pagination Footer -->
-    <div class="absolute bottom-0 left-0 w-full px-4 md:px-8 py-3 border-t bg-[var(--bg-main)] flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-0 z-10 text-[12.5px]" style="border-color: var(--border-color);">
-        <span class="text-[#9e9e9e]">Showing <span class="text-[#ececec] font-medium" id="page-info">0</span> results</span>
+    <div class="absolute bottom-0 left-0 w-full px-4 md:px-8 py-2.5 border-t bg-[var(--bg-main)] flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-0 z-10 text-[12px]" style="border-color: #2a2a2a;">
+        <span class="text-[#7a7a7a]">Showing <span class="text-[#ececec] font-medium" id="page-info">0</span> results</span>
         <div class="flex items-center gap-1">
-            <button id="prev-btn" onclick="changePage(-1)" class="px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:text-[#ececec] hover:bg-[#303030] transition-colors flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none">
+            <button id="prev-btn" onclick="changePage(-1)" class="px-2 md:px-2.5 py-1 rounded-md text-[#7a7a7a] hover:text-[#ececec] hover:bg-[#1a1a1a] transition-colors flex items-center gap-1 disabled:opacity-30 disabled:pointer-events-none">
                 <i class="ph ph-caret-left text-[12px]"></i> <span class="hidden sm:inline">Previous</span>
             </button>
             <div class="flex items-center gap-1.5 px-2" id="page-numbers">
                 <!-- Injected via JS -->
             </div>
-            <button id="next-btn" onclick="changePage(1)" class="px-2.5 py-1.5 rounded-md text-[#ececec] hover:bg-[#303030] transition-colors flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none">
+            <button id="next-btn" onclick="changePage(1)" class="px-2 md:px-2.5 py-1 rounded-md text-[#ececec] hover:bg-[#1a1a1a] transition-colors flex items-center gap-1 disabled:opacity-30 disabled:pointer-events-none">
                 <span class="hidden sm:inline">Next</span> <i class="ph ph-caret-right text-[12px]"></i>
             </button>
         </div>
@@ -119,42 +117,42 @@
 
     <!-- MODAL: Add User -->
     <div id="add-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
-        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl exec-card" style="border-color: var(--border-color);">
-            <div class="flex justify-between items-center mb-6">
+        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: #2a2a2a;">
+            <div class="flex justify-between items-center mb-5">
                 <div>
-                    <h3 class="text-lg font-semibold text-[#ececec]">Create Account</h3>
-                    <p class="text-[12px] text-[#9e9e9e]">Provision access for a new staff member.</p>
+                    <h3 class="text-[15px] font-medium text-[#ececec]">Create Account</h3>
+                    <p class="text-[11.5px] text-[#7a7a7a]">Provision access for a new staff member.</p>
                 </div>
-                <button onclick="closeAddModal()" class="text-[#9e9e9e] hover:text-white transition-colors">
-                    <i class="ph ph-x text-xl"></i>
+                <button onclick="closeAddModal()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors">
+                    <i class="ph ph-x text-lg"></i>
                 </button>
             </div>
             
             <form id="add-user-form" onsubmit="submitNewUser(event)" class="space-y-4">
                 <div>
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Username</label>
-                    <input type="text" id="add-username" required autocomplete="off" class="w-full rounded-lg px-3.5 py-2 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="e.g. jsmith">
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Username</label>
+                    <input type="text" id="add-username" required autocomplete="off" class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="e.g. jsmith">
                 </div>
                 
                 <div>
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Password</label>
-                    <input type="password" id="add-password" required autocomplete="new-password" class="w-full rounded-lg px-3.5 py-2 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="••••••••">
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Password</label>
+                    <input type="password" id="add-password" required autocomplete="new-password" class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="••••••••">
                 </div>
                 
                 <div>
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">System Role</label>
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">System Role</label>
                     <div class="relative">
-                        <select id="add-role" required class="w-full rounded-lg px-3.5 py-2 pr-8 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors appearance-none cursor-pointer" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
+                        <select id="add-role" required class="w-full rounded-md px-3 py-1.5 pr-8 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors appearance-none cursor-pointer" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
                             <option value="staff">Staff (Limited Access)</option>
                             <option value="admin">Administrator (Full Access)</option>
                         </select>
-                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#9e9e9e] pointer-events-none"></i>
+                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#7a7a7a] pointer-events-none"></i>
                     </div>
                 </div>
 
-                <div class="pt-4 flex gap-3">
-                    <button type="button" onclick="closeAddModal()" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium border border-[#3b3b3b] text-[#ececec] hover:bg-[#2a2a2a] transition-colors">Cancel</button>
-                    <button type="submit" id="submit-add-btn" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors flex justify-center items-center gap-2">
+                <div class="pt-3 flex gap-2.5">
+                    <button type="button" onclick="closeAddModal()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium border hover:bg-[#1a1a1a] text-[#ececec] transition-colors" style="border-color: #2a2a2a;">Cancel</button>
+                    <button type="submit" id="submit-add-btn" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors flex justify-center items-center gap-1.5">
                         Create User
                     </button>
                 </div>
@@ -164,14 +162,14 @@
 
     <!-- MODAL: Edit User -->
     <div id="edit-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
-        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl exec-card" style="border-color: var(--border-color);">
-            <div class="flex justify-between items-center mb-6">
+        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: #2a2a2a;">
+            <div class="flex justify-between items-center mb-5">
                 <div>
-                    <h3 class="text-lg font-semibold text-[#ececec]">Edit Account</h3>
-                    <p class="text-[12px] text-[#9e9e9e]">Update credentials or modify access level.</p>
+                    <h3 class="text-[15px] font-medium text-[#ececec]">Edit Account</h3>
+                    <p class="text-[11.5px] text-[#7a7a7a]">Update credentials or modify access level.</p>
                 </div>
-                <button onclick="closeEditModal()" class="text-[#9e9e9e] hover:text-white transition-colors">
-                    <i class="ph ph-x text-xl"></i>
+                <button onclick="closeEditModal()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors">
+                    <i class="ph ph-x text-lg"></i>
                 </button>
             </div>
             
@@ -179,29 +177,29 @@
                 <input type="hidden" id="edit-user-id">
                 
                 <div>
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Username</label>
-                    <input type="text" id="edit-username" required class="w-full rounded-lg px-3.5 py-2 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Username</label>
+                    <input type="text" id="edit-username" required class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
                 </div>
                 
                 <div>
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">New Password <span class="text-[#7a7a7a] lowercase">(optional)</span></label>
-                    <input type="password" id="edit-password" autocomplete="new-password" class="w-full rounded-lg px-3.5 py-2 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="Leave blank to keep current">
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">New Password <span class="text-[#5a5a5a] lowercase">(optional)</span></label>
+                    <input type="password" id="edit-password" autocomplete="new-password" class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="Leave blank to keep current">
                 </div>
                 
                 <div>
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">System Role</label>
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">System Role</label>
                     <div class="relative">
-                        <select id="edit-role" required class="w-full rounded-lg px-3.5 py-2 pr-8 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors appearance-none cursor-pointer" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
+                        <select id="edit-role" required class="w-full rounded-md px-3 py-1.5 pr-8 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors appearance-none cursor-pointer" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
                             <option value="staff">Staff (Limited Access)</option>
                             <option value="admin">Administrator (Full Access)</option>
                         </select>
-                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#9e9e9e] pointer-events-none"></i>
+                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#7a7a7a] pointer-events-none"></i>
                     </div>
                 </div>
 
-                <div class="pt-4 flex gap-3">
-                    <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium border border-[#3b3b3b] text-[#ececec] hover:bg-[#2a2a2a] transition-colors">Cancel</button>
-                    <button type="submit" id="submit-edit-btn" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors flex justify-center items-center gap-2">
+                <div class="pt-3 flex gap-2.5">
+                    <button type="button" onclick="closeEditModal()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium border hover:bg-[#1a1a1a] text-[#ececec] transition-colors" style="border-color: #2a2a2a;">Cancel</button>
+                    <button type="submit" id="submit-edit-btn" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors flex justify-center items-center gap-1.5">
                         Save Changes
                     </button>
                 </div>
@@ -211,18 +209,18 @@
 
     <!-- MODAL: Confirm Delete -->
     <div id="delete-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
-        <div class="modal-content-box w-full max-w-sm rounded-2xl p-6 border scale-95 shadow-xl exec-card" style="border-color: var(--border-color);">
-            <div class="flex flex-col items-center text-center mb-6 pt-2">
-                <div class="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center mb-4">
-                    <i class="ph ph-warning-circle text-2xl"></i>
+        <div class="modal-content-box w-full max-w-sm rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: #2a2a2a;">
+            <div class="flex flex-col items-center text-center mb-5 pt-2">
+                <div class="w-10 h-10 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center mb-3">
+                    <i class="ph ph-warning-circle text-xl"></i>
                 </div>
-                <h3 class="text-lg font-semibold text-[#ececec] mb-1.5">Delete Account?</h3>
-                <p class="text-[#9e9e9e] text-[13px]">Are you sure you want to permanently delete the <strong id="delete-username-label" class="text-[#ececec]"></strong> account? This action cannot be undone.</p>
+                <h3 class="text-[15px] font-medium text-[#ececec] mb-1">Delete Account?</h3>
+                <p class="text-[#7a7a7a] text-[12px]">Are you sure you want to permanently delete <strong id="delete-username-label" class="text-[#ececec] font-medium"></strong>? This cannot be undone.</p>
             </div>
             
-            <div class="flex gap-3">
-                <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium border border-[#3b3b3b] text-[#ececec] hover:bg-[#2a2a2a] transition-colors">Cancel</button>
-                <button type="button" id="confirm-delete-btn" onclick="confirmDelete()" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white border border-red-500/20 transition-colors flex justify-center items-center gap-2">
+            <div class="flex gap-2.5">
+                <button type="button" onclick="closeDeleteModal()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium border hover:bg-[#1a1a1a] text-[#ececec] transition-colors" style="border-color: #2a2a2a;">Cancel</button>
+                <button type="button" id="confirm-delete-btn" onclick="confirmDelete()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white border border-red-500/20 transition-colors flex justify-center items-center gap-1.5">
                     Delete
                 </button>
             </div>
@@ -247,8 +245,8 @@
         const textColor = isError ? 'text-red-400' : 'text-green-400';
         const icon = isError ? 'ph-warning-circle' : 'ph-check-circle';
 
-        toast.className = `flex items-center gap-3 px-4 py-3 rounded-lg border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
-        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-xl shrink-0"></i><p class="text-[13px] font-medium ${textColor}">${message}</p>`;
+        toast.className = `flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
+        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-lg shrink-0"></i><p class="text-[12.5px] font-medium ${textColor}">${message}</p>`;
         
         container.appendChild(toast);
         requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
@@ -283,9 +281,9 @@
     function formatRoleBadge(role) {
         const lower = role.toLowerCase();
         if (lower === 'admin') {
-            return `<span class="px-2.5 py-1 rounded-md text-[10.5px] font-semibold tracking-wide uppercase whitespace-nowrap role-admin inline-flex items-center gap-1.5"><i class="ph-bold ph-shield-check"></i>Admin</span>`;
+            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide uppercase whitespace-nowrap role-admin inline-flex items-center gap-1"><i class="ph-bold ph-shield-check"></i>Admin</span>`;
         } else {
-            return `<span class="px-2.5 py-1 rounded-md text-[10.5px] font-semibold tracking-wide uppercase whitespace-nowrap role-staff inline-flex items-center gap-1.5"><i class="ph-bold ph-user"></i>Staff</span>`;
+            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide uppercase whitespace-nowrap role-staff inline-flex items-center gap-1"><i class="ph-bold ph-user"></i>Staff</span>`;
         }
     }
 
@@ -322,29 +320,30 @@
 
                 const tr = document.createElement('tr');
                 tr.id = `user-row-${u.id}`;
-                tr.className = 'table-row border-b border-[#2a2a2a] last:border-b-0 group';
+                tr.className = 'table-row border-b group';
+                tr.style.borderColor = '#2a2a2a';
                 
                 tr.innerHTML = `
-                    <td class="py-3.5 px-4"><input type="checkbox" class="rounded bg-[#252525] border-[#3b3b3b] cursor-pointer opacity-50 group-hover:opacity-100 transition-opacity" ${isCurrentUser ? 'disabled' : ''}></td>
-                    <td class="py-3.5 px-4 text-[#7a7a7a] font-mono text-[12px] text-center">${u.id}</td>
-                    <td class="py-3.5 px-4">
-                        <div class="flex items-center gap-3">
-                            <div class="w-7 h-7 rounded-md flex items-center justify-center text-[10.5px] font-bold tracking-wider shrink-0 ${avatarClass}">${initials}</div>
-                            <span class="font-medium text-[#ececec] whitespace-nowrap">${u.username} ${isCurrentUser ? '<span class="text-[10px] text-[#7a7a7a] ml-1">(You)</span>' : ''}</span>
+                    <td class="py-2 px-3"><input type="checkbox" class="rounded bg-[#1a1a1a] border-[#2a2a2a] cursor-pointer opacity-50 group-hover:opacity-100 transition-opacity" ${isCurrentUser ? 'disabled' : ''}></td>
+                    <td class="py-2 px-3 text-[#7a7a7a] font-mono text-[11px] text-center">${u.id}</td>
+                    <td class="py-2 px-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-6 h-6 rounded-md flex items-center justify-center text-[9px] font-bold tracking-wider shrink-0 ${avatarClass}">${initials}</div>
+                            <span class="font-medium text-[#ececec] text-[12.5px] whitespace-nowrap">${u.username} ${isCurrentUser ? '<span class="text-[9.5px] text-[#7a7a7a] ml-1.5 uppercase tracking-widest font-semibold">(You)</span>' : ''}</span>
                         </div>
                     </td>
-                    <td class="py-3.5 px-4">${formatRoleBadge(u.role)}</td>
-                    <td class="py-3.5 px-4 text-right">
-                        <div class="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity gap-1">
+                    <td class="py-2 px-3">${formatRoleBadge(u.role)}</td>
+                    <td class="py-2 px-3 text-right">
+                        <div class="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity gap-1.5">
                             ${!isCurrentUser ? `
-                            <button onclick="openEditModal(${u.id}, '${u.username}', '${u.role}')" class="p-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] transition-colors" title="Edit User">
-                                <i class="ph ph-pencil-simple text-[15px]"></i>
+                            <button onclick="openEditModal(${u.id}, '${u.username}', '${u.role}')" class="p-1 rounded-md text-[#7a7a7a] hover:bg-[#252525] hover:text-[#ececec] transition-colors" title="Edit User">
+                                <i class="ph ph-pencil-simple text-[14px]"></i>
                             </button>
-                            <button onclick="openDeleteModal(${u.id}, '${u.username}')" class="p-1.5 rounded-md text-[#9e9e9e] hover:bg-red-500/10 hover:text-red-400 transition-colors" title="Delete User">
-                                <i class="ph ph-trash text-[15px]"></i>
+                            <button onclick="openDeleteModal(${u.id}, '${u.username}')" class="p-1 rounded-md text-[#7a7a7a] hover:bg-red-500/10 hover:text-red-400 transition-colors" title="Delete User">
+                                <i class="ph ph-trash text-[14px]"></i>
                             </button>
                             ` : `
-                            <a href="/settings/profile" class="px-2.5 py-1 rounded bg-[#1e1e1e] border border-[#3b3b3b] text-[#7a7a7a] text-[10px] font-medium uppercase tracking-wider hover:text-[#ececec] hover:border-[#7a7a7a] transition-all">Edit in Profile</a>
+                            <a href="/settings/profile" class="px-2 py-0.5 rounded-md bg-[#1a1a1a] border border-[#2a2a2a] text-[#7a7a7a] text-[9px] uppercase tracking-wider font-semibold hover:text-[#ececec] hover:bg-[#252525] transition-all">Edit in Profile</a>
                             `}
                         </div>
                     </td>
@@ -369,8 +368,8 @@
         nextBtn.disabled = currentPage === totalPages || totalPages === 0;
 
         document.getElementById('page-numbers').innerHTML = `
-            <span class="w-7 h-7 rounded-md flex items-center justify-center bg-[#1e1e1e] text-[#ececec] text-[12px] font-medium border border-[#3b3b3b]">${currentPage}</span>
-            <span class="text-[#7a7a7a] text-[12px] px-1">of ${totalPages || 1}</span>
+            <span class="w-6 h-6 rounded-md flex items-center justify-center bg-[#2a2a2a] text-[#ececec] text-[11.5px] font-medium border border-[#3b3b3b]">${currentPage}</span>
+            <span class="text-[#7a7a7a] text-[11.5px] px-1">of ${totalPages || 1}</span>
         `;
     }
 
@@ -439,7 +438,7 @@
     function openEditModal(id, username, role) {
         document.getElementById('edit-user-id').value = id;
         document.getElementById('edit-username').value = username;
-        document.getElementById('edit-password').value = ""; // Always blank out password
+        document.getElementById('edit-password').value = ""; 
         document.getElementById('edit-role').value = role;
         
         editModal.classList.remove('opacity-0', 'pointer-events-none');
