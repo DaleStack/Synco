@@ -278,9 +278,11 @@
                         <span class="truncate sidebar-text">User Management</span>
                     </a>
                     
-                    <!-- NEW: Subscription Management Link -->
+                    <!-- Subscription Management Link -->
                     <a href="/settings/subscriptions" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/subscriptions' %}active{% endif %}">
-                        <i class="ph ph-tags text-[14px] shrink-0"></i>
+                        <!-- CHANGE THE ICON CLASS HERE -->
+                        <i class="ph ph-ticket text-[14px] shrink-0"></i> 
+                        
                         <span class="truncate sidebar-text">Subscription Plans</span>
                     </a>
                     {% endif %}
