@@ -80,12 +80,12 @@
         opacity: 1;
         transform: translateY(0);
         height: 50px;
-        margin-bottom: 2rem;
+        margin-bottom: 1.5rem;
     }
     @media (min-width: 768px) {
         .greeting-visible {
             height: 60px;
-            margin-bottom: 2.5rem;
+            margin-bottom: 2rem;
         }
     }
     
@@ -105,32 +105,32 @@
 <section class="flex flex-col h-full relative w-full overflow-hidden">
 
     <!-- Top Left Chat Title Header -->
-    <div id="chat-header" class="absolute top-0 left-0 w-full h-16 flex items-center z-10 bg-transparent {% if not current_session %}opacity-0 pointer-events-none{% endif %}">
+    <div id="chat-header" class="absolute top-0 left-0 w-full h-14 flex items-center z-10 bg-transparent {% if not current_session %}opacity-0 pointer-events-none{% endif %}">
         <div class="flex items-center gap-1.5 cursor-pointer hover:bg-[rgba(255,255,255,0.04)] px-2 py-1.5 rounded-md transition-colors mt-1">
-            <span id="header-chat-title" class="text-[13px] text-[#ececec] font-medium truncate max-w-[200px] md:max-w-sm font-sans">
+            <span id="header-chat-title" class="text-[12.5px] text-[#ececec] font-medium truncate max-w-[200px] md:max-w-sm font-sans tracking-tight">
                 {{ current_session.title if current_session else '' }}
             </span>
-            <i class="ph ph-caret-down text-[10px] text-[#9e9e9e]"></i>
+            <i class="ph ph-caret-down text-[10px] text-[#7a7a7a]"></i>
         </div>
     </div>
 
     <!-- Chat History -->
-    <div id="chat-container" class="flex-1 overflow-y-auto px-4 pb-36 pt-20 flex flex-col items-center">
-        <div id="chat-messages" class="w-full max-w-3xl flex flex-col gap-6 md:gap-8">
+    <div id="chat-container" class="flex-1 overflow-y-auto px-4 pb-36 pt-16 flex flex-col items-center">
+        <div id="chat-messages" class="w-full max-w-3xl flex flex-col gap-6 md:gap-7">
             
             {% if messages %}
                 {% for msg in messages %}
                     {% if msg.role == 'user' %}
                     <!-- User Message -->
                     <div class="flex w-full justify-end">
-                        <div class="bg-[#3a3a3a] text-[#ececec] px-4 md:px-5 py-2 md:py-2.5 rounded-3xl max-w-[90%] md:max-w-[75%] text-[14px] md:text-[15px] leading-relaxed font-sans">
+                        <div class="bg-[#2a2a2a] border border-[#3b3b3b] text-[#ececec] px-4 md:px-5 py-2.5 rounded-2xl rounded-tr-sm max-w-[90%] md:max-w-[75%] text-[13.5px] leading-relaxed shadow-sm font-sans">
                             {{ msg.content }}
                         </div>
                     </div>
                     {% elif msg.role == 'assistant' %}
                     <!-- AI Message -->
                     <div class="flex w-full justify-start">
-                        <div class="text-[#ececec] text-[15px] md:text-[16px] leading-relaxed max-w-[95%] md:max-w-[85%] ai-message font-sans">
+                        <div class="text-[#ececec] text-[13.5px] leading-relaxed max-w-[95%] md:max-w-[85%] ai-message font-sans">
                             {{ msg.content | replace('\n', '<br>') | safe }}
                         </div>
                     </div>
@@ -146,24 +146,24 @@
         
         <!-- Greeting -->
         <div id="greeting-container" class="w-full max-w-3xl text-center flex flex-col items-center justify-center {% if not messages %}greeting-visible{% else %}greeting-hidden{% endif %}">
-            <h1 class="text-3xl md:text-4xl text-[#ececec] font-sans font-medium">
-                Experience the <span class="italic text-[#9e9e9e]">frontier</span>
+            <h1 class="text-2xl md:text-3xl text-[#ececec] font-sans font-medium tracking-tight">
+                What's on the <span class="italic text-[#9e9e9e]">agenda?</span>
             </h1>
         </div>
 
-        <!-- Input Pill -->
-        <div class="w-full max-w-3xl rounded-[24px] md:rounded-[28px] flex items-end p-2 pb-2 pl-3 md:pl-4" style="background-color: var(--bg-input);">
-            <button class="w-8 h-8 flex items-center justify-center text-[#9e9e9e] hover:text-[#ececec] transition-colors mb-0.5 mr-1 md:mr-2 shrink-0">
-                <i class="ph ph-paperclip text-lg"></i>
+        <!-- Input Box -->
+        <div class="w-full max-w-3xl rounded-xl flex items-end p-2 pb-2 pl-3 md:pl-4 shadow-sm border transition-colors focus-within:border-[#7a7a7a]" style="background-color: #1a1a1a; border-color: #2a2a2a;">
+            <button class="w-7 h-7 flex items-center justify-center text-[#7a7a7a] hover:text-[#ececec] transition-colors mb-0.5 mr-1 md:mr-2 shrink-0">
+                <i class="ph ph-paperclip text-[17px]"></i>
             </button>
-            <textarea id="chat-input" rows="1" class="flex-1 bg-transparent border-0 focus:ring-0 outline-none text-[#ececec] py-2 text-[14px] md:text-[15px] max-h-32 resize-none placeholder-[#7a7a7a] font-sans" placeholder="Message Synco..."></textarea>
-            <button id="chat-submit" class="w-8 h-8 flex items-center justify-center rounded-full bg-[#ececec] text-[#252525] hover:bg-white transition-colors mb-0.5 ml-1 md:ml-2 shrink-0">
-                <i class="ph-bold ph-arrow-up text-sm"></i>
+            <textarea id="chat-input" rows="1" class="flex-1 bg-transparent border-0 focus:ring-0 outline-none text-[#ececec] py-1.5 text-[13.5px] max-h-32 resize-none placeholder-[#7a7a7a] font-sans" placeholder="Message Synco..."></textarea>
+            <button id="chat-submit" class="w-7 h-7 flex items-center justify-center rounded-md bg-[#ececec] text-[#252525] hover:bg-white transition-colors mb-0.5 ml-1 md:ml-2 shrink-0">
+                <i class="ph-bold ph-arrow-up text-[13px]"></i>
             </button>
         </div>
 
         <!-- AI Disclaimer -->
-        <p id="ai-disclaimer" class="text-[11px] md:text-[12px] text-[#9e9e9e] font-sans text-center select-none">
+        <p id="ai-disclaimer" class="text-[11px] text-[#7a7a7a] font-sans text-center select-none">
             Synco is AI and can make mistakes.
         </p>
     </div>
@@ -201,7 +201,7 @@
 
         const newBtn = document.createElement('a');
         newBtn.href = "#";
-        newBtn.className = 'nav-item active temp-chat w-full flex items-center gap-3 px-3 py-1.5 rounded-lg text-left text-[14.5px] font-sans';
+        newBtn.className = 'nav-item active temp-chat w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] font-sans';
         newBtn.innerHTML = `
             <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
             <span class="truncate sidebar-text">New Chat</span>
@@ -234,14 +234,14 @@
         if (sender === 'user') {
             div.classList.add('justify-end');
             div.innerHTML = `
-                <div class="bg-[#3a3a3a] text-[#ececec] px-4 md:px-5 py-2 md:py-2.5 rounded-3xl max-w-[90%] md:max-w-[75%] text-[14px] md:text-[15px] leading-relaxed font-sans">
+                <div class="bg-[#2a2a2a] border border-[#3b3b3b] text-[#ececec] px-4 md:px-5 py-2.5 rounded-2xl rounded-tr-sm max-w-[90%] md:max-w-[75%] text-[13.5px] leading-relaxed shadow-sm font-sans">
                     ${text}
                 </div>
             `;
         } else {
             div.classList.add('justify-start');
             div.innerHTML = `
-                <div class="text-[#ececec] text-[15px] md:text-[16px] leading-relaxed max-w-[95%] md:max-w-[85%] ai-message font-sans">
+                <div class="text-[#ececec] text-[13.5px] leading-relaxed max-w-[95%] md:max-w-[85%] ai-message font-sans">
                     ${text}
                 </div>
             `;
@@ -277,8 +277,8 @@
         const loadingId = 'loading-' + Date.now();
         
         const loadingHtml = `
-            <div class="flex items-center gap-3 text-[#9e9e9e] font-medium font-sans text-[13px] md:text-sm">
-                <svg viewBox="-200 -200 400 400" class="w-5 h-5 animate-spin shrink-0" style="fill: none; stroke: currentColor; stroke-width: 24; stroke-linecap: round; stroke-linejoin: round;">
+            <div class="flex items-center gap-2.5 text-[#7a7a7a] font-medium font-sans text-[12.5px]">
+                <svg viewBox="-200 -200 400 400" class="w-4 h-4 animate-spin shrink-0" style="fill: none; stroke: currentColor; stroke-width: 26; stroke-linecap: round; stroke-linejoin: round;">
                     <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                     <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
                 </svg>
@@ -309,7 +309,7 @@
                     document.getElementById('agent-desk-folder-caret').style.transform = 'rotate(0deg)';
                     
                     tempChat = document.createElement('a');
-                    tempChat.className = 'nav-item active w-full flex items-center gap-3 px-3 py-1.5 rounded-lg text-left text-[14.5px] font-sans';
+                    tempChat.className = 'nav-item active w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] font-sans';
                     tempChat.innerHTML = `
                         <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
                         <span class="truncate sidebar-text">New Chat</span>
