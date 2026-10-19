@@ -2,19 +2,18 @@
 
 {% block content %}
 <style>
-    /* Executive Card Aesthetics */
-    .exec-card { background-color: #121212; border-color: #2a2a2a; }
+    /* Executive Card Aesthetics - Tighter & Sleeker */
+    .exec-card { background-color: transparent; }
 
-    /* Status Badges */
-    .status-active { background-color: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.2); }
-    .status-expiring { background-color: rgba(249, 115, 22, 0.1); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.2); }
-    .status-expired { background-color: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); }
+    /* Status Badges - Compact */
+    .status-active { background-color: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.15); }
+    .status-expiring { background-color: rgba(249, 115, 22, 0.1); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.15); }
+    .status-expired { background-color: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.15); }
     
-    /* Tier Badges */
-    .tier-monthly { background-color: rgba(6, 182, 212, 0.1); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.2); }
-    .tier-half { background-color: rgba(168, 85, 247, 0.1); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.2); }
-    .tier-daily { background-color: rgba(255, 255, 255, 0.05); color: #d4d4d4; border: 1px solid rgba(255, 255, 255, 0.1); }
-    .addon-treadmill { background-color: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); }
+    /* Legacy Tier Badges (Dynamic fallback applied in JS) */
+    .tier-monthly { background-color: rgba(6, 182, 212, 0.08); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.15); }
+    .tier-half { background-color: rgba(168, 85, 247, 0.08); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.15); }
+    .tier-daily { background-color: rgba(255, 255, 255, 0.03); color: #d4d4d4; border: 1px solid rgba(255, 255, 255, 0.08); }
 
     /* Layout Transitions */
     .modal-overlay { transition: opacity 0.2s ease-in-out; }
@@ -36,69 +35,62 @@
     .table-row:hover { background-color: rgba(255,255,255,0.02); }
     
     /* Avatar Colors */
-    .avatar-1 { background-color: rgba(99, 102, 241, 0.15); color: #818cf8; }
-    .avatar-2 { background-color: rgba(16, 185, 129, 0.15); color: #34d399; }
-    .avatar-3 { background-color: rgba(245, 158, 11, 0.15); color: #fbbf24; }
-    .avatar-4 { background-color: rgba(236, 72, 153, 0.15); color: #f472b6; }
+    .avatar-1 { background-color: rgba(99, 102, 241, 0.1); color: #818cf8; }
+    .avatar-2 { background-color: rgba(16, 185, 129, 0.1); color: #34d399; }
+    .avatar-3 { background-color: rgba(245, 158, 11, 0.1); color: #fbbf24; }
+    .avatar-4 { background-color: rgba(236, 72, 153, 0.1); color: #f472b6; }
 </style>
 
-<section class="flex flex-col h-full w-full relative">
+<section class="flex flex-col h-full w-full relative" style="background-color: var(--bg-main);">
     
     <!-- 2-Tier Header Action Area -->
-    <div class="px-4 md:px-8 pt-5 md:pt-6 pb-4 border-b flex flex-col gap-4 shrink-0 z-10 w-full" style="border-color: var(--border-color); background-color: var(--bg-main);">
+    <div class="px-4 md:px-8 pt-4 md:pt-5 pb-3 border-b flex flex-col gap-3 shrink-0 z-10 w-full" style="border-color: #2a2a2a; background-color: var(--bg-main);">
         
         <!-- Title Block -->
         <div id="members-title-block" class="flex items-center justify-between">
             <div>
-                <div class="flex items-center gap-3 mb-1">
-                    <h2 class="text-xl md:text-2xl font-semibold">Member Database</h2>
-                    <span id="total-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#1e1e1e] text-[#9e9e9e] border border-[#3b3b3b]">0 records</span>
+                <div class="flex items-center gap-2.5 mb-0.5">
+                    <h2 class="text-lg md:text-xl font-medium tracking-tight text-[#ececec]">Member Database</h2>
+                    <span id="total-count-badge" class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1a1a1a] text-[#7a7a7a] border border-[#2a2a2a]">0 records</span>
                 </div>
-                <p class="text-[13px] md:text-sm text-[#9e9e9e]">Manage subscriptions, drop-ins, and manual overrides.</p>
+                <p class="text-[12.5px] text-[#7a7a7a]">Manage subscriptions, drop-ins, and manual overrides.</p>
             </div>
         </div>
 
         <!-- Tier 1: Tabs & Import/Export -->
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center w-full gap-4 mt-2">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center w-full gap-3 mt-1">
             
             <!-- Tabs (Flex-wrap to accommodate dropdowns naturally) -->
-            <div class="flex flex-wrap items-center gap-1 bg-[#1e1e1e] p-1 rounded-lg border shadow-sm w-full md:w-auto" style="border-color: var(--border-color);">
-                <button onclick="switchTab('All', this)" class="tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium bg-[#3a3a3a] text-[#ececec] transition-colors flex items-center gap-2">
-                    <i class="ph ph-users"></i> All
+            <div class="flex flex-wrap items-center gap-1 bg-[#1a1a1a] p-1 rounded-md border shadow-sm w-full md:w-auto" style="border-color: #2a2a2a;">
+                <button onclick="switchTab('All', this)" class="tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium bg-[#2a2a2a] text-[#ececec] transition-colors flex items-center gap-1.5">
+                    <i class="ph ph-users text-[14px]"></i> All
                 </button>
-                <button onclick="switchTab('Subscription', this)" class="tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2">
-                    <i class="ph ph-identification-card"></i> Subscriptions
+                <button onclick="switchTab('Subscription', this)" class="tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium text-[#7a7a7a] hover:text-[#ececec] transition-colors flex items-center gap-1.5">
+                    <i class="ph ph-identification-card text-[14px]"></i> Subscriptions
                 </button>
-                <button onclick="switchTab('Daily', this)" class="tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2">
-                    <i class="ph ph-ticket"></i> Daily Passes
+                <button onclick="switchTab('Daily', this)" class="tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium text-[#7a7a7a] hover:text-[#ececec] transition-colors flex items-center gap-1.5">
+                    <i class="ph ph-ticket text-[14px]"></i> Daily Passes
                 </button>
                 
-                <!-- More Dropdown for specific tiers -->
+                <!-- Dynamic More Dropdown for specific tiers -->
                 <div class="relative inline-block">
-                    <button id="more-tier-btn" onclick="document.getElementById('more-tier-dropdown').classList.toggle('hidden')" class="tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2">
+                    <button id="more-tier-btn" onclick="document.getElementById('more-tier-dropdown').classList.toggle('hidden')" class="tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium text-[#7a7a7a] hover:text-[#ececec] transition-colors flex items-center gap-1.5">
                         <span>More</span> <i class="ph ph-caret-down text-[10px]"></i>
                     </button>
-                    <div id="more-tier-dropdown" class="hidden absolute top-full mt-1 left-0 w-48 bg-[#252525] border rounded-md shadow-lg z-50 py-1" style="border-color: var(--border-color);">
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setTierFilter('daily', 'Daily Pass')">Daily Pass</div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setTierFilter('daily-with treadmill', 'Daily + Treadmill')">Daily + Treadmill</div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setTierFilter('treadmill only', 'Treadmill Only')">Treadmill Only</div>
-                        <div class="h-px bg-[#3b3b3b] my-1"></div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setTierFilter('half-month', '15-Day Half')">15-Day Half</div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setTierFilter('half-month with treadmill', '15-Day + Treadmill')">15-Day + Treadmill</div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setTierFilter('monthly', '30-Day Monthly')">30-Day Monthly</div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setTierFilter('monthly with treadmill', '30-Day + Treadmill')">30-Day + Treadmill</div>
+                    <div id="more-tier-dropdown" class="hidden absolute top-full mt-1 left-0 w-44 bg-[#1a1a1a] border rounded-md shadow-lg z-50 py-1" style="border-color: #2a2a2a;">
+                        <div class="px-3 py-1.5 text-[11.5px] text-[#7a7a7a] italic">Loading filters...</div>
                     </div>
                 </div>
             </div>
 
             <!-- Import / Export Actions -->
             <div class="flex items-center gap-2 w-full md:w-auto">
-                <label class="cursor-pointer flex-1 md:flex-none flex items-center justify-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-main);">
-                    <i class="ph ph-upload-simple text-[15px]"></i> <span>Import</span>
+                <label class="cursor-pointer flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-1 rounded-md text-[12px] font-medium border text-[#ececec] hover:bg-[#2a2a2a] transition-colors shadow-sm" style="border-color: #2a2a2a; background-color: #1a1a1a;">
+                    <i class="ph ph-upload-simple text-[14px]"></i> <span>Import</span>
                     <input type="file" id="import-file" class="hidden" accept=".csv" onchange="importCSV(event)">
                 </label>
-                <button onclick="exportCSV()" class="flex-1 md:flex-none flex items-center justify-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-main);">
-                    <i class="ph ph-download-simple text-[15px]"></i> <span>Export</span>
+                <button onclick="exportCSV()" class="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-1 rounded-md text-[12px] font-medium border text-[#ececec] hover:bg-[#2a2a2a] transition-colors shadow-sm" style="border-color: #2a2a2a; background-color: #1a1a1a;">
+                    <i class="ph ph-download-simple text-[14px]"></i> <span>Export</span>
                 </button>
             </div>
         </div>
@@ -111,107 +103,111 @@
                 
                 <!-- Search Box -->
                 <div class="relative w-full sm:w-auto grow sm:grow-0">
-                    <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[#9e9e9e]"></i>
-                    <input type="text" id="search-input" placeholder="Search members..." class="w-full pl-9 pr-3 py-1.5 rounded-md text-[13px] outline-none border transition-all sm:w-56 focus:sm:w-72" style="background-color: var(--bg-main); border-color: var(--border-color); color: var(--text-primary);">
+                    <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[#7a7a7a] text-[13px]"></i>
+                    <input type="text" id="search-input" placeholder="Search members..." class="w-full pl-8 pr-3 py-1 rounded-md text-[12.5px] outline-none border transition-all sm:w-56 focus:sm:w-72" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
                 </div>
 
                 <!-- Filter Dropdown -->
                 <div class="relative w-full sm:w-auto">
-                    <button id="filter-btn" onclick="document.getElementById('filter-dropdown').classList.toggle('hidden')" class="flex justify-center items-center gap-2 w-full px-3 py-1.5 rounded-md text-[13px] font-medium border text-[#ececec] hover:bg-[#3a3a3a] transition-colors shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-main);">
-                        <i class="ph ph-funnel text-[15px]"></i> <span id="filter-label">Filter Status</span>
+                    <button id="filter-btn" onclick="document.getElementById('filter-dropdown').classList.toggle('hidden')" class="flex justify-center items-center gap-1.5 w-full px-3 py-1 rounded-md text-[12px] font-medium border text-[#ececec] hover:bg-[#2a2a2a] transition-colors shadow-sm" style="border-color: #2a2a2a; background-color: #1a1a1a;">
+                        <i class="ph ph-funnel text-[13px]"></i> <span id="filter-label">Filter Status</span>
                     </button>
-                    <div id="filter-dropdown" class="hidden absolute top-full mt-1 right-0 sm:left-0 w-full sm:w-40 bg-[#252525] border rounded-md shadow-lg z-50 py-1" style="border-color: var(--border-color);">
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setStatusFilter('All')">All Status</div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setStatusFilter('Active')">Active Only</div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setStatusFilter('Expiring Soon')">Expiring Soon</div>
-                        <div class="px-4 py-2 hover:bg-[#3a3a3a] cursor-pointer text-[13px] text-[#ececec]" onclick="setStatusFilter('Expired')">Expired Only</div>
+                    <div id="filter-dropdown" class="hidden absolute top-full mt-1 right-0 sm:left-0 w-full sm:w-40 bg-[#1a1a1a] border rounded-md shadow-lg z-50 py-1" style="border-color: #2a2a2a;">
+                        <div class="px-3 py-1.5 hover:bg-[#2a2a2a] cursor-pointer text-[12px] text-[#ececec] transition-colors" onclick="setStatusFilter('All')">All Status</div>
+                        <div class="px-3 py-1.5 hover:bg-[#2a2a2a] cursor-pointer text-[12px] text-[#ececec] transition-colors" onclick="setStatusFilter('Active')">Active Only</div>
+                        <div class="px-3 py-1.5 hover:bg-[#2a2a2a] cursor-pointer text-[12px] text-[#ececec] transition-colors" onclick="setStatusFilter('Expiring Soon')">Expiring Soon</div>
+                        <div class="px-3 py-1.5 hover:bg-[#2a2a2a] cursor-pointer text-[12px] text-[#ececec] transition-colors" onclick="setStatusFilter('Expired')">Expired Only</div>
                     </div>
                 </div>
             </div>
 
             <!-- Primary Action: Add Member -->
-            <button onclick="openModal()" class="flex items-center justify-center gap-2 w-full md:w-auto px-4 py-1.5 rounded-md text-[13px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors shadow-sm shrink-0">
-                <i class="ph-bold ph-plus"></i> <span>Add Member</span>
+            <button onclick="openModal()" class="flex items-center justify-center gap-1.5 w-full md:w-auto px-4 py-1 rounded-md text-[12px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors shadow-sm shrink-0">
+                <i class="ph-bold ph-plus text-[12px]"></i> <span>Add Member</span>
             </button>
 
         </div>
     </div>
     
     <!-- Unified Table Area (With Horizontal Mobile Scrolling) -->
-    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-4 pb-28 md:pb-24 w-full">
+    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-3 pb-24 w-full">
         <div class="w-full overflow-x-auto pb-4 hide-scrollbar">
             <table class="w-full text-left border-collapse min-w-[900px]" id="members-table">
                 <thead>
-                    <tr class="border-b text-[#9e9e9e] text-[12px] uppercase tracking-wider" style="border-color: var(--border-color);">
-                        <th class="py-3 px-4 w-12"><input type="checkbox" class="rounded bg-[#303030] border-[#3b3b3b] cursor-pointer"></th>
-                        <th class="py-3 px-4 font-medium text-center w-12">#</th>
-                        <th class="py-3 px-4 font-medium cursor-pointer hover:text-[#ececec]" onclick="handleSort('name')">Member <i class="ph ph-arrows-down-up text-[10px] ml-1 inline"></i></th>
-                        <th class="py-3 px-4 font-medium">Plan & Add-ons</th>
-                        <th class="py-3 px-4 font-medium cursor-pointer hover:text-[#ececec]" onclick="handleSort('status')">Status <i class="ph ph-arrows-down-up text-[10px] ml-1 inline"></i></th>
-                        <th class="py-3 px-4 font-medium cursor-pointer hover:text-[#ececec]" onclick="handleSort('date')">Expiration Date <i class="ph ph-arrows-down-up text-[10px] ml-1 inline"></i></th>
-                        <th class="py-3 px-4 font-medium text-right">Actions</th>
+                    <tr class="border-b text-[#7a7a7a] text-[10.5px] uppercase tracking-wider" style="border-color: #2a2a2a;">
+                        <th class="py-2.5 px-3 w-10"><input type="checkbox" class="rounded bg-[#1a1a1a] border-[#2a2a2a] cursor-pointer"></th>
+                        <th class="py-2.5 px-3 font-medium text-center w-10">#</th>
+                        <th class="py-2.5 px-3 font-medium cursor-pointer hover:text-[#ececec] transition-colors" onclick="handleSort('name')">Member <i class="ph ph-arrows-down-up text-[9px] ml-1 inline"></i></th>
+                        <th class="py-2.5 px-3 font-medium">Plan & Add-ons</th>
+                        <th class="py-2.5 px-3 font-medium cursor-pointer hover:text-[#ececec] transition-colors" onclick="handleSort('status')">Status <i class="ph ph-arrows-down-up text-[9px] ml-1 inline"></i></th>
+                        <th class="py-2.5 px-3 font-medium cursor-pointer hover:text-[#ececec] transition-colors" onclick="handleSort('date')">Expiration Date <i class="ph ph-arrows-down-up text-[9px] ml-1 inline"></i></th>
+                        <th class="py-2.5 px-3 font-medium text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="text-[13.5px]" id="table-body">
-                    {% for member in members %}
-                        <!-- Jinja fallback -->
-                    {% endfor %}
+                <tbody class="text-[12.5px]" id="table-body">
+                    <!-- Filled dynamically by JS -->
                 </tbody>
             </table>
             
-            <div id="empty-state" class="hidden py-12 flex flex-col items-center justify-center text-[#9e9e9e]">
-                <i class="ph ph-magnifying-glass text-4xl mb-3 opacity-50"></i>
-                <p class="text-[13px]">No members found matching your criteria.</p>
+            <div id="empty-state" class="hidden py-12 flex flex-col items-center justify-center text-[#7a7a7a]">
+                <div class="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center mb-2.5">
+                    <i class="ph ph-magnifying-glass text-lg opacity-60"></i>
+                </div>
+                <p class="text-[12.5px] font-medium text-[#ececec] mb-0.5">No members found</p>
+                <p class="text-[11.5px] text-[#7a7a7a]">Adjust your search or filter criteria.</p>
             </div>
         </div>
     </div>
     
     <!-- Pagination Footer -->
-    <div class="absolute bottom-0 left-0 w-full px-4 md:px-8 py-3 border-t bg-[var(--bg-main)] flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-0 z-10 text-[13px]" style="border-color: var(--border-color);">
-        <span class="text-[#9e9e9e]">Showing <span class="text-[#ececec] font-medium" id="page-info">0</span> results</span>
+    <div class="absolute bottom-0 left-0 w-full px-4 md:px-8 py-2.5 border-t bg-[var(--bg-main)] flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-0 z-10 text-[12px]" style="border-color: #2a2a2a;">
+        <span class="text-[#7a7a7a]">Showing <span class="text-[#ececec] font-medium" id="page-info">0</span> results</span>
         <div class="flex items-center gap-1">
-            <button id="prev-btn" onclick="changePage(-1)" class="px-2 md:px-3 py-1.5 text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
-                <i class="ph ph-arrow-left"></i> <span class="hidden sm:inline">Previous</span>
+            <button id="prev-btn" onclick="changePage(-1)" class="px-2 md:px-2.5 py-1 rounded-md text-[#7a7a7a] hover:text-[#ececec] hover:bg-[#1a1a1a] transition-colors flex items-center gap-1 disabled:opacity-30 disabled:pointer-events-none">
+                <i class="ph ph-caret-left text-[12px]"></i> <span class="hidden sm:inline">Previous</span>
             </button>
-            <div class="flex items-center gap-2 px-2 md:px-4" id="page-numbers">
+            <div class="flex items-center gap-1.5 px-2" id="page-numbers">
                 <!-- Injected via JS -->
             </div>
-            <button id="next-btn" onclick="changePage(1)" class="px-2 md:px-3 py-1.5 text-[#ececec] hover:text-[#ececec] transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
-                <span class="hidden sm:inline">Next</span> <i class="ph ph-arrow-right"></i>
+            <button id="next-btn" onclick="changePage(1)" class="px-2 md:px-2.5 py-1 rounded-md text-[#ececec] hover:bg-[#1a1a1a] transition-colors flex items-center gap-1 disabled:opacity-30 disabled:pointer-events-none">
+                <span class="hidden sm:inline">Next</span> <i class="ph ph-caret-right text-[12px]"></i>
             </button>
         </div>
     </div>
 
     <!-- MODAL: Add New Member -->
     <div id="add-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
-        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: var(--border-color);">
-            <div class="flex justify-between items-center mb-6">
-                <h3 class="text-xl font-semibold">Manual Registration</h3>
-                <button onclick="closeModal()" class="text-[#9e9e9e] hover:text-white transition-colors">
-                    <i class="ph ph-x text-xl"></i>
+        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: #2a2a2a;">
+            <div class="flex justify-between items-center mb-5">
+                <div>
+                    <h3 class="text-[15px] font-medium text-[#ececec]">Manual Registration</h3>
+                    <p class="text-[11.5px] text-[#7a7a7a]">Register a new member explicitly.</p>
+                </div>
+                <button onclick="closeModal()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors">
+                    <i class="ph ph-x text-lg"></i>
                 </button>
             </div>
             
             <form id="add-member-form" onsubmit="submitNewMember(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-medium text-[#9e9e9e] mb-1.5">FULL NAME</label>
-                    <input type="text" id="member-name" required class="w-full rounded-lg px-3 py-2 text-sm outline-none border focus:border-[#9e9e9e] transition-colors" style="background-color: var(--bg-input); border-color: var(--border-color); color: var(--text-primary);" placeholder="e.g. Alex Mercer">
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Full Name</label>
+                    <input type="text" id="member-name" required class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="e.g. Alex Mercer">
                 </div>
                 
                 <div>
-                    <label class="block text-xs font-medium text-[#9e9e9e] mb-1.5">SUBSCRIPTION TIER</label>
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Subscription Plan</label>
                     <div class="relative">
-                        <select id="member-tier" required class="w-full rounded-lg px-3 py-2 pr-8 text-sm outline-none border focus:border-[#9e9e9e] transition-colors appearance-none cursor-pointer" style="background-color: var(--bg-input); border-color: var(--border-color); color: var(--text-primary);">
+                        <select id="member-tier" required class="w-full rounded-md px-3 py-1.5 pr-8 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors appearance-none cursor-pointer" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
                             <option value="" disabled selected>Loading active plans...</option>
                             <!-- Injected via JS -->
                         </select>
-                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#9e9e9e] pointer-events-none"></i>
+                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#7a7a7a] pointer-events-none"></i>
                     </div>
                 </div>
 
-                <div class="pt-4 flex gap-3">
-                    <button type="button" onclick="closeModal()" class="flex-1 py-2 rounded-lg text-sm font-medium border hover:bg-[#3a3a3a] transition-colors" style="border-color: var(--border-color);">Cancel</button>
-                    <button type="submit" id="submit-member-btn" class="flex-1 py-2 rounded-lg text-sm font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors flex justify-center items-center gap-2">
+                <div class="pt-3 flex gap-2.5">
+                    <button type="button" onclick="closeModal()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium border hover:bg-[#1a1a1a] text-[#ececec] transition-colors" style="border-color: #2a2a2a;">Cancel</button>
+                    <button type="submit" id="submit-member-btn" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors flex justify-center items-center gap-1.5">
                         Register Member
                     </button>
                 </div>
@@ -221,18 +217,18 @@
 
     <!-- MODAL: Confirm Delete -->
     <div id="delete-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
-        <div class="modal-content-box w-full max-w-sm rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: var(--border-color);">
-            <div class="flex flex-col items-center text-center mb-6 pt-4">
-                <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mb-4">
-                    <i class="ph ph-warning-circle text-2xl"></i>
+        <div class="modal-content-box w-full max-w-sm rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: #2a2a2a;">
+            <div class="flex flex-col items-center text-center mb-5 pt-2">
+                <div class="w-10 h-10 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center mb-3">
+                    <i class="ph ph-warning-circle text-xl"></i>
                 </div>
-                <h3 class="text-xl font-semibold mb-2">Delete Member?</h3>
-                <p class="text-[#9e9e9e] text-sm">Are you sure you want to permanently delete <strong id="delete-member-name" class="text-[#ececec]"></strong>?</p>
+                <h3 class="text-[15px] font-medium text-[#ececec] mb-1">Delete Member?</h3>
+                <p class="text-[#7a7a7a] text-[12px]">Are you sure you want to permanently delete <strong id="delete-member-name" class="text-[#ececec] font-medium"></strong>?</p>
             </div>
             
-            <div class="flex gap-3">
-                <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2 rounded-lg text-sm font-medium border hover:bg-[#3a3a3a] transition-colors" style="border-color: var(--border-color);">Cancel</button>
-                <button type="button" id="confirm-delete-btn" onclick="confirmDelete()" class="flex-1 py-2 rounded-lg text-sm font-medium bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white border border-red-500/20 transition-colors flex justify-center items-center gap-2">
+            <div class="flex gap-2.5">
+                <button type="button" onclick="closeDeleteModal()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium border hover:bg-[#1a1a1a] text-[#ececec] transition-colors" style="border-color: #2a2a2a;">Cancel</button>
+                <button type="button" id="confirm-delete-btn" onclick="confirmDelete()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white border border-red-500/20 transition-colors flex justify-center items-center gap-1.5">
                     Delete
                 </button>
             </div>
@@ -257,8 +253,8 @@
         const textColor = isError ? 'text-red-400' : 'text-green-400';
         const icon = isError ? 'ph-warning-circle' : 'ph-check-circle';
 
-        toast.className = `flex items-center gap-3 px-4 py-3 rounded-lg border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
-        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-xl shrink-0"></i><p class="text-sm font-medium ${textColor}">${message}</p>`;
+        toast.className = `flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
+        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-lg shrink-0"></i><p class="text-[12.5px] font-medium ${textColor}">${message}</p>`;
         
         container.appendChild(toast);
         requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
@@ -277,7 +273,10 @@
     let currentPage = 1;
     const rowsPerPage = 15;
 
-    window.addEventListener('DOMContentLoaded', () => fetchMembers());
+    window.addEventListener('DOMContentLoaded', () => {
+        fetchMembers();
+        loadActivePlans();
+    });
 
     document.addEventListener('click', (e) => {
         if (!e.target.closest('#filter-btn') && !e.target.closest('#filter-dropdown')) {
@@ -293,9 +292,9 @@
         currentTierFilter = 'All';
         
         document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.className = 'tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2';
+            btn.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium text-[#7a7a7a] hover:text-[#ececec] transition-colors flex items-center gap-1.5';
         });
-        btnElement.className = 'tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium bg-[#3a3a3a] text-[#ececec] transition-colors flex items-center gap-2';
+        btnElement.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium bg-[#2a2a2a] text-[#ececec] transition-colors flex items-center gap-1.5';
         
         document.getElementById('more-tier-btn').innerHTML = `<span>More</span> <i class="ph ph-caret-down text-[10px]"></i>`;
         
@@ -308,12 +307,12 @@
         currentFilterTab = 'All';
 
         document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.className = 'tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium text-[#9e9e9e] hover:text-[#ececec] transition-colors flex items-center gap-2';
+            btn.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium text-[#7a7a7a] hover:text-[#ececec] transition-colors flex items-center gap-1.5';
         });
         
         const moreBtn = document.getElementById('more-tier-btn');
-        moreBtn.className = 'tab-btn shrink-0 px-3 md:px-4 py-1.5 rounded-md text-[13px] font-medium bg-[#3a3a3a] text-[#ececec] transition-colors flex items-center gap-2';
-        moreBtn.innerHTML = `<span>${displayName}</span> <i class="ph ph-caret-down text-[10px]"></i>`;
+        moreBtn.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium bg-[#2a2a2a] text-[#ececec] transition-colors flex items-center gap-1.5';
+        moreBtn.innerHTML = `<span class="truncate max-w-[100px]">${displayName}</span> <i class="ph ph-caret-down text-[10px]"></i>`;
         
         document.getElementById('more-tier-dropdown').classList.add('hidden');
         
@@ -341,44 +340,28 @@
         fetchMembers();
     }
 
-    // Helper: Format raw tier strings into executive badges
+    // Helper: Dynamic Tier Formatting with sleek fallback for custom plans
     function formatTierBadges(rawTier) {
         const lower = (rawTier || '').toLowerCase();
-        const hasTreadmill = lower.includes('treadmill');
-        
         let mainLabel = rawTier;
-        let badgeStyle = 'tier-daily';
+        
+        let badgeStyle = 'bg-[#1a1a1a] text-[#d4d4d4] border border-[#2a2a2a]'; // Sleek minimal default
 
-        if (lower.startsWith('monthly')) {
-            mainLabel = '30-Day Monthly';
-            badgeStyle = 'tier-monthly';
-        } else if (lower.startsWith('half-month')) {
-            mainLabel = '15-Day Half';
-            badgeStyle = 'tier-half';
-        } else if (lower.startsWith('daily')) {
-            mainLabel = 'Daily Pass';
-            badgeStyle = 'tier-daily';
-        } else if (lower === 'treadmill only') {
-            return `<span class="px-2.5 py-1 rounded-md text-[11px] font-medium addon-treadmill inline-flex items-center gap-1"><i class="ph-bold ph-person-simple-run"></i> Treadmill Only</span>`;
-        }
+        if (lower.includes('monthly')) badgeStyle = 'tier-monthly';
+        else if (lower.includes('half')) badgeStyle = 'tier-half';
+        else if (lower.includes('daily') || lower.includes('treadmill')) badgeStyle = 'tier-daily';
 
-        let html = `<div class="flex items-center gap-1.5 flex-wrap">`;
-        html += `<span class="px-2.5 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap ${badgeStyle}">${mainLabel}</span>`;
-        if (hasTreadmill) {
-            html += `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium addon-treadmill inline-flex items-center gap-1 whitespace-nowrap"><i class="ph-bold ph-person-simple-run"></i> +Treadmill</span>`;
-        }
-        html += `</div>`;
-        return html;
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap inline-flex items-center ${badgeStyle}">${mainLabel}</span>`;
     }
 
     // Helper: Format status with glowing indicator dot
     function formatStatusBadge(status) {
         if (status === 'Active') {
-            return `<span class="px-2.5 py-1 rounded-md text-[10.5px] font-semibold tracking-wide uppercase whitespace-nowrap status-active inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-green-400"></span>Active</span>`;
+            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-active inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-green-400"></span>Active</span>`;
         } else if (status === 'Expiring Soon') {
-            return `<span class="px-2.5 py-1 rounded-md text-[10.5px] font-semibold tracking-wide uppercase whitespace-nowrap status-expiring inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse"></span>Expiring Soon</span>`;
+            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-expiring inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-orange-400 animate-pulse"></span>Expiring Soon</span>`;
         } else {
-            return `<span class="px-2.5 py-1 rounded-md text-[10.5px] font-semibold tracking-wide uppercase whitespace-nowrap status-expired inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>Expired</span>`;
+            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-expired inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-red-400"></span>Expired</span>`;
         }
     }
 
@@ -416,24 +399,24 @@
                 const tr = document.createElement('tr');
                 tr.id = `member-row-${member.id}`;
                 tr.className = 'table-row border-b group';
-                tr.style.borderColor = 'var(--border-color)';
+                tr.style.borderColor = '#2a2a2a';
                 
                 tr.innerHTML = `
-                    <td class="py-3.5 px-4"><input type="checkbox" class="rounded bg-[#303030] border-[#3b3b3b] cursor-pointer opacity-50 group-hover:opacity-100 transition-opacity"></td>
-                    <td class="py-3.5 px-4 text-[#9e9e9e] font-mono text-[12px] text-center">${globalIndex}</td>
-                    <td class="py-3.5 px-4">
-                        <div class="flex items-center gap-3">
-                            <div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold tracking-wider ${avatarClass}">${initials}</div>
-                            <span class="font-medium text-[#ececec] member-name whitespace-nowrap">${member.name}</span>
+                    <td class="py-2 px-3"><input type="checkbox" class="rounded bg-[#1a1a1a] border-[#2a2a2a] cursor-pointer opacity-50 group-hover:opacity-100 transition-opacity"></td>
+                    <td class="py-2 px-3 text-[#7a7a7a] font-mono text-[11px] text-center">${globalIndex}</td>
+                    <td class="py-2 px-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-6 h-6 rounded-md flex items-center justify-center text-[9px] font-bold tracking-wider shrink-0 ${avatarClass}">${initials}</div>
+                            <span class="font-medium text-[#ececec] member-name whitespace-nowrap text-[12.5px]">${member.name}</span>
                         </div>
                     </td>
-                    <td class="py-3.5 px-4">${formatTierBadges(member.tier)}</td>
-                    <td class="py-3.5 px-4">${formatStatusBadge(member.status)}</td>
-                    <td class="py-3.5 px-4 text-[#ececec] whitespace-nowrap">${member.date_str}</td>
-                    <td class="py-3.5 px-4 text-right">
+                    <td class="py-2 px-3">${formatTierBadges(member.tier)}</td>
+                    <td class="py-2 px-3">${formatStatusBadge(member.status)}</td>
+                    <td class="py-2 px-3 text-[#ececec] whitespace-nowrap text-[12.5px]">${member.date_str}</td>
+                    <td class="py-2 px-3 text-right">
                         <div class="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button data-id="${member.id}" data-name="${member.name}" onclick="openDeleteModal(this.dataset.id, this.dataset.name)" class="p-1.5 rounded text-[#9e9e9e] hover:bg-red-500/10 hover:text-red-400 transition-colors" title="Delete">
-                                <i class="ph ph-trash text-[16px]"></i>
+                            <button data-id="${member.id}" data-name="${member.name}" onclick="openDeleteModal(this.dataset.id, this.dataset.name)" class="p-1 rounded-md text-[#7a7a7a] hover:bg-red-500/10 hover:text-red-400 transition-colors" title="Delete">
+                                <i class="ph ph-trash text-[14px]"></i>
                             </button>
                         </div>
                     </td>
@@ -458,14 +441,58 @@
         nextBtn.disabled = currentPage === totalPages || totalPages === 0;
 
         document.getElementById('page-numbers').innerHTML = `
-            <button class="w-7 h-7 rounded flex items-center justify-center bg-[#3a3a3a] text-[#ececec] font-medium shadow-sm border border-[#4a4a4a]">${currentPage}</button>
-            <span class="text-[#9e9e9e] text-[12px] px-1 font-medium whitespace-nowrap">of ${totalPages || 1}</span>
+            <span class="w-6 h-6 rounded-md flex items-center justify-center bg-[#2a2a2a] text-[#ececec] text-[11.5px] font-medium border border-[#3b3b3b]">${currentPage}</span>
+            <span class="text-[#7a7a7a] text-[11.5px] px-1">of ${totalPages || 1}</span>
         `;
     }
 
     function changePage(delta) {
         currentPage += delta;
         fetchMembers(); 
+    }
+
+    // --- Dynamic Subscriptions Loading (Filters & Dropdowns) ---
+    async function loadActivePlans() {
+        try {
+            const res = await fetch('/api/subscriptions');
+            const plans = await res.json();
+            
+            // 1. Populate Registration Modal Dropdown (Active only)
+            const select = document.getElementById('member-tier');
+            select.innerHTML = ''; 
+            const activePlans = plans.filter(p => p.is_active);
+
+            if (activePlans.length === 0) {
+                select.innerHTML = '<option value="" disabled>No active plans available</option>';
+            } else {
+                select.innerHTML = '<option value="" disabled selected>Select a plan...</option>';
+                activePlans.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.name;
+                    opt.textContent = `${p.name} (₱${p.price.toLocaleString(undefined, {minimumFractionDigits: 2})})`;
+                    select.appendChild(opt);
+                });
+            }
+
+            // 2. Populate "More" Table Filter Dropdown (All plans, so we can filter historical)
+            const filterDropdown = document.getElementById('more-tier-dropdown');
+            filterDropdown.innerHTML = '';
+            
+            if (plans.length === 0) {
+                 filterDropdown.innerHTML = '<div class="px-3 py-1.5 text-[11.5px] text-[#7a7a7a]">No plans found</div>';
+            } else {
+                 plans.forEach(p => {
+                    const div = document.createElement('div');
+                    div.className = 'px-3 py-1.5 hover:bg-[#2a2a2a] cursor-pointer text-[12px] text-[#ececec] transition-colors';
+                    div.onclick = () => setTierFilter(p.name, p.name);
+                    div.textContent = p.name;
+                    filterDropdown.appendChild(div);
+                });
+            }
+            
+        } catch (e) {
+            console.error("Failed to load subscription plans.");
+        }
     }
 
     // --- Export / Import ---
@@ -604,37 +631,13 @@
             btn.disabled = false;
         }
     }
-
-    // --- Dynamic Subscription Dropdown ---
-    async function loadActivePlans() {
-        try {
-            const res = await fetch('/api/subscriptions');
-            const plans = await res.json();
-            const select = document.getElementById('member-tier');
-            select.innerHTML = ''; 
-
-            const activePlans = plans.filter(p => p.is_active);
-
-            if (activePlans.length === 0) {
-                select.innerHTML = '<option value="" disabled>No active plans available</option>';
-                return;
-            }
-
-            activePlans.forEach(p => {
-                const opt = document.createElement('option');
-                opt.value = p.name; // Use the exact name for the backend logic
-                opt.textContent = `${p.name} (₱${p.price.toLocaleString(undefined, {minimumFractionDigits: 2})})`;
-                select.appendChild(opt);
-            });
-        } catch (e) {
-            console.error("Failed to load subscription plans.");
-        }
-    }
     
-    // Update your existing DOMContentLoaded listener to call both functions
-    window.addEventListener('DOMContentLoaded', () => {
-        fetchMembers();
-        loadActivePlans();
+    document.getElementById('search-input').addEventListener('keyup', (e) => {
+        clearTimeout(window.searchTimeout);
+        window.searchTimeout = setTimeout(() => {
+            currentPage = 1;
+            fetchMembers();
+        }, 300);
     });
 </script>
 {% endblock %}
