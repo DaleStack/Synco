@@ -12,7 +12,7 @@
             --bg-sidebar: #1e1e1e;
             --bg-main: #252525;
             --bg-input: #303030;
-            --bg-hover: #3a3a3a;
+            --bg-hover: #2a2a2a; /* Slightly darker hover to match the clean aesthetic */
             --border-color: #3b3b3b;
             --text-primary: #ececec;
             --text-secondary: #9e9e9e;
@@ -38,9 +38,13 @@
         ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
 
-        .nav-item { color: var(--text-secondary); transition: all 0.2s; }
+        /* Sleek Nav Items */
+        .nav-item { color: var(--text-secondary); transition: all 0.15s ease; }
         .nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
-        .nav-item.active { background-color: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
+        .nav-item.active { background-color: #2a2a2a; color: var(--text-primary); font-weight: 500; }
+        
+        /* Green accent on active icon to match reference images */
+        .nav-item.active i.ph, .nav-item.active i.ph-fill { color: #10b981; }
 
         /* --- MOBILE-FIRST RESPONSIVE SIDEBAR --- */
         .sidebar { 
@@ -48,7 +52,7 @@
             top: 0;
             left: 0;
             z-index: 40;
-            width: 15rem; 
+            width: 14rem; /* Slimmer width */
             height: 100%;
             transform: translateX(-100%);
             transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s ease;
@@ -94,7 +98,7 @@
             .sidebar { 
                 position: relative;
                 transform: translateX(0);
-                width: 15rem; 
+                width: 14rem; /* Slimmer width */
             }
             
             #mobile-backdrop { display: none; }
@@ -139,11 +143,11 @@
             body.sidebar-collapsed #settings-folder .nav-item::after { display: none !important; }
         }
 
-        /* --- Smooth Curved Tree-Line Styles (Applied to both folders) --- */
+        /* --- Smooth Curved Tree-Line Styles --- */
         #agent-desk-folder, #settings-folder {
             position: relative;
-            padding-left: 1.5rem;
-            margin-top: 0.25rem;
+            padding-left: 1.25rem; /* Tighter padding */
+            margin-top: 0.15rem;
         }
 
         #agent-desk-folder .nav-item, #settings-folder .nav-item { position: relative; }
@@ -151,13 +155,13 @@
         #agent-desk-folder .nav-item::before, #settings-folder .nav-item::before {
             content: '';
             position: absolute;
-            left: -1rem;
+            left: -0.75rem; /* Adjusted for tighter padding */
             top: -1rem;
             height: calc(50% + 1rem);
-            width: 0.75rem;
+            width: 0.5rem;
             border-left: 1px solid var(--border-color);
             border-bottom: 1px solid var(--border-color);
-            border-bottom-left-radius: 8px;
+            border-bottom-left-radius: 6px;
             pointer-events: none;
         }
 
@@ -169,7 +173,7 @@
         #agent-desk-folder .nav-item:not(:last-child)::after, #settings-folder .nav-item:not(:last-child)::after {
             content: '';
             position: absolute;
-            left: -1rem;
+            left: -0.75rem;
             top: 50%;
             height: calc(50% + 1rem);
             border-left: 1px solid var(--border-color);
@@ -187,49 +191,65 @@
 
     <aside id="sidebar" class="sidebar flex-shrink-0 flex flex-col h-full border-r" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
         <!-- Header -->
-        <div class="h-16 flex items-center justify-between px-4 header-container transition-all">
+        <div class="h-14 flex items-center justify-between px-4 header-container transition-all">
             <div class="flex items-center gap-2.5">
                 <!-- Application Logo -->
-                <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-7 h-7 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
+                <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
                     <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                     <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
                 </svg>
                 
                 <!-- Custom Gym Name + Attribution -->
                 <div class="flex flex-col sidebar-text justify-center">
-                    <h1 id="global-gym-name" class="text-[15px] font-semibold tracking-tight text-[#ececec] leading-tight truncate max-w-[130px]">
+                    <h1 id="global-gym-name" class="text-[14px] font-medium tracking-tight text-[#ececec] leading-tight truncate max-w-[120px]">
                         Synco
                     </h1>
-                    <span id="global-gym-attribution" class="hidden text-[9px] text-[#7a7a7a] font-medium uppercase tracking-widest leading-tight mt-0.5">Powered by Synco</span>
+                    <span id="global-gym-attribution" class="hidden text-[8.5px] text-[#7a7a7a] font-medium uppercase tracking-widest leading-tight mt-0.5">Powered by Synco</span>
                 </div>
             </div>
             
-            <button onclick="toggleSidebar()" class="text-[#9e9e9e] hover:text-[#ececec] transition-colors sidebar-extra" title="Close sidebar">
-                <i class="ph ph-sidebar-simple text-[20px]"></i>
+            <button onclick="toggleSidebar()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors sidebar-extra" title="Close sidebar">
+                <i class="ph ph-sidebar-simple text-[18px]"></i>
             </button>
         </div>
 
         <!-- Navigation Links -->
-        <nav class="flex-1 px-2 py-2 space-y-1 overflow-y-auto flex flex-col">
+        <nav class="flex-1 px-2.5 py-2 space-y-0.5 overflow-y-auto flex flex-col">
+
+            <!-- Primary Navigation Links -->
+            <a href="/members" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/members' %}active{% endif %}">
+                <i class="ph ph-users text-[15px] shrink-0"></i>
+                <span class="sidebar-text">Members</span>
+            </a>
+
+            {% if user.role.value == 'admin' %}
+            <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/admin/dashboard' %}active{% endif %}">
+                <i class="ph ph-chart-bar text-[15px] shrink-0"></i>
+                <span class="sidebar-text">Dashboard</span>
+            </a>
+            {% endif %}
+
+            <!-- Horizontal Separator -->
+            <div class="h-px bg-[#2a2a2a] my-2 mx-1 rounded-full"></div>
 
             <!-- Agent Desk Folder -->
             <div class="flex flex-col mb-1">
-                <div class="group flex items-center justify-between px-3 py-2 rounded-lg text-[#9e9e9e] hover:bg-[#3a3a3a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')">
-                    <div class="flex items-center gap-3">
-                        <i class="ph ph-folder text-[16px] shrink-0"></i>
-                        <span class="sidebar-text text-[15px]">Agent Desk</span>
+                <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')">
+                    <div class="flex items-center gap-2.5">
+                        <i class="ph ph-robot text-[15px] shrink-0"></i>
+                        <span class="sidebar-text text-[13px]">Agent Desk</span>
                     </div>
                     <div class="flex items-center gap-1 sidebar-extra">
-                        <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-1 rounded hover:bg-[#4a4a4a] text-[#9e9e9e] hover:text-[#ececec] transition-colors" title="New Chat">
-                            <i class="ph-bold ph-plus text-[12px]"></i>
+                        <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-0.5 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] transition-colors" title="New Chat">
+                            <i class="ph-bold ph-plus text-[11px]"></i>
                         </a>
                         <i id="agent-desk-folder-caret" class="ph ph-caret-down text-[10px] transition-transform duration-200"></i>
                     </div>
                 </div>
                 
-                <div id="agent-desk-folder" class="flex flex-col mt-0.5 overflow-hidden transition-all duration-300">
+                <div id="agent-desk-folder" class="flex flex-col mt-0.5 overflow-hidden transition-all duration-300 space-y-0.5">
                     {% for session in sessions %}
-                    <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] {% if current_session and current_session.id == session.id %}active{% endif %}">
+                    <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if current_session and current_session.id == session.id %}active{% endif %}">
                         <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
                         <span class="truncate sidebar-text">{{ session.title }}</span>
                     </a>
@@ -237,24 +257,12 @@
                 </div>
             </div>
 
-            <a href="/members" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[15px] mt-2 {% if request.url.path == '/members' %}active{% endif %}">
-                <i class="ph ph-users text-[16px] shrink-0"></i>
-                <span class="sidebar-text">Members</span>
-            </a>
-
-            {% if user.role.value == 'admin' %}
-            <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[15px] {% if request.url.path == '/admin/dashboard' %}active{% endif %}">
-                <i class="ph ph-chart-bar text-[16px] shrink-0"></i>
-                <span class="sidebar-text">Dashboard</span>
-            </a>
-            {% endif %}
-
             <!-- Settings Folder (NEW) -->
-            <div class="flex flex-col mt-2 mb-1">
-                <div class="group flex items-center justify-between px-3 py-2 rounded-lg text-[#9e9e9e] hover:bg-[#3a3a3a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('settings-folder')">
-                    <div class="flex items-center gap-3">
-                        <i class="ph ph-gear text-[16px] shrink-0"></i>
-                        <span class="sidebar-text text-[15px]">Settings</span>
+            <div class="flex flex-col mt-1 mb-1">
+                <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('settings-folder')">
+                    <div class="flex items-center gap-2.5">
+                        <i class="ph ph-gear text-[15px] shrink-0"></i>
+                        <span class="sidebar-text text-[13px]">Settings</span>
                     </div>
                     <div class="flex items-center gap-1 sidebar-extra">
                         <!-- Default rotated pointing left, indicating collapsed -->
@@ -263,25 +271,25 @@
                 </div>
                 
                 <!-- Hidden by default -->
-                <div id="settings-folder" class="flex-col mt-0.5 overflow-hidden transition-all duration-300" style="display: none;">
+                <div id="settings-folder" class="flex-col mt-0.5 overflow-hidden transition-all duration-300 space-y-0.5" style="display: none;">
                     {% if user.role.value == 'admin' %}
-                    <a href="/settings/users" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] {% if request.url.path == '/settings/users' %}active{% endif %}">
-                        <i class="ph ph-user-gear text-[14px] shrink-0"></i>
+                    <a href="/settings/users" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/users' %}active{% endif %}">
+                        <i class="ph ph-users-three text-[14px] shrink-0"></i>
                         <span class="truncate sidebar-text">User Management</span>
                     </a>
                     
                     <!-- NEW: Subscription Management Link -->
-                    <a href="/settings/subscriptions" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] {% if request.url.path == '/settings/subscriptions' %}active{% endif %}">
+                    <a href="/settings/subscriptions" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/subscriptions' %}active{% endif %}">
                         <i class="ph ph-tags text-[14px] shrink-0"></i>
                         <span class="truncate sidebar-text">Subscription Plans</span>
                     </a>
                     {% endif %}
                     
-                    <a href="/settings/profile" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px] {% if request.url.path == '/settings/profile' %}active{% endif %}">
+                    <a href="/settings/profile" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/profile' %}active{% endif %}">
                         <i class="ph ph-user-circle text-[14px] shrink-0"></i>
                         <span class="truncate sidebar-text">Profile System</span>
                     </a>
-                    <button class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[14.5px]">
+                    <button class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px]">
                         <i class="ph ph-text-aa text-[14px] shrink-0"></i>
                         <span class="truncate sidebar-text">Accessibility</span>
                     </button>
@@ -291,18 +299,18 @@
         </nav>
 
         <!-- Profile & Logout -->
-        <div class="p-4 profile-container flex justify-between items-center mb-2">
-            <div class="flex items-center gap-3 px-1 profile-info">
-                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[#ececec] font-medium shrink-0 uppercase border" style="background-color: var(--bg-main); border-color: var(--border-color);">
+        <div class="p-3 profile-container flex justify-between items-center mb-1 border-t border-[#2a2a2a]">
+            <div class="flex items-center gap-2.5 px-1 profile-info">
+                <div class="w-7 h-7 rounded-md flex items-center justify-center text-[#ececec] text-[11px] font-bold shrink-0 uppercase border" style="background-color: #2a2a2a; border-color: var(--border-color);">
                     {{ user.username[0] }}
                 </div>
                 <div class="flex flex-col sidebar-text">
-                    <span class="font-medium text-[#ececec] text-[13px] capitalize leading-tight">{{ user.username }}</span>
-                    <span class="text-[11px] text-[#9e9e9e] capitalize leading-tight">{{ user.role.value }}</span>
+                    <span class="font-medium text-[#ececec] text-[12.5px] capitalize leading-tight">{{ user.username }}</span>
+                    <span class="text-[10px] text-[#7a7a7a] uppercase tracking-wide font-medium leading-tight mt-0.5">{{ user.role.value }}</span>
                 </div>
             </div>
-            <a href="/logout" class="sidebar-text text-[#9e9e9e] hover:text-red-400 transition-colors" title="Logout">
-                <i class="ph-bold ph-sign-out text-[16px]"></i>
+            <a href="/logout" class="sidebar-text text-[#7a7a7a] hover:text-red-400 transition-colors p-1" title="Logout">
+                <i class="ph ph-sign-out text-[16px]"></i>
             </a>
         </div>
     </aside>
