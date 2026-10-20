@@ -649,3 +649,16 @@ def delete_subscription(
     db.delete(plan)
     db.commit()
     return {"status": "success", "message": "Subscription plan deleted."}
+
+@router.get("/settings/accessibility")
+async def settings_accessibility_view(
+    request: Request, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff)
+):
+    sessions = db.query(ChatSession).filter(ChatSession.user_id == current_user.id).order_by(ChatSession.created_at.desc()).all()
+    
+    return templates.TemplateResponse(
+        request=request, name="settings_accessibility.html", 
+        context={"user": current_user, "sessions": sessions}
+    )

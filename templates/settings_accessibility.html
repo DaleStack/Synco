@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Executive Card Aesthetics - Tighter & Sleeker */
+    .exec-card { background-color: #1a1a1a; border-color: #2a2a2a; }
+    
+    /* --- Dynamic Title Shift (Fixed Alignment) --- */
+    #access-title-block {
+        transition: margin-left 0.3s ease;
+        margin-left: 2.5rem; 
+    }
+    @media (min-width: 768px) {
+        #access-title-block { margin-left: 0; }
+        body.sidebar-collapsed #access-title-block { margin-left: 2.5rem; }
+    }
+
+    .form-select {
+        background-color: #252525;
+        border-color: #3b3b3b;
+        color: var(--text-primary);
+        transition: border-color 0.2s, background-color 0.2s;
+    }
+    .form-select:focus { border-color: #7a7a7a; outline: none; background-color: #1e1e1e; }
+
+    /* Custom Sleek Toggle Switch */
+    .toggle-checkbox:checked { right: 0; border-color: #68D391; }
+    .toggle-checkbox:checked + .toggle-label { background-color: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.3); }
+    .toggle-checkbox:checked + .toggle-label:after { transform: translateX(100%); background-color: #4ade80; }
+    
+    .toggle-label {
+        width: 36px; height: 20px; background-color: #252525; border: 1px solid #3b3b3b;
+        border-radius: 9999px; position: relative; cursor: pointer; transition: all 0.3s ease;
+    }
+    .toggle-label:after {
+        content: ''; position: absolute; top: 2px; left: 2px;
+        width: 14px; height: 14px; background-color: #7a7a7a;
+        border-radius: 50%; transition: transform 0.3s ease, background-color 0.3s ease;
+    }
+</style>
+
+<section class="flex flex-col h-full w-full relative" style="background-color: var(--bg-main);">
+    
+    <!-- Header Area -->
+    <div class="px-4 md:px-8 pt-4 md:pt-5 pb-3 border-b shrink-0 z-10 w-full" style="border-color: #2a2a2a; background-color: var(--bg-main);">
+        <div id="access-title-block">
+            <h2 class="text-lg md:text-xl font-medium mb-0.5 text-[#ececec] tracking-tight">Accessibility</h2>
+            <p class="text-[12.5px] text-[#7a7a7a]">Customize your local interface experience.</p>
+        </div>
+    </div>
+    
+    <!-- Content Area -->
+    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-4 pb-24 w-full">
+        <div class="max-w-[800px] grid grid-cols-1 gap-4 md:gap-5">
+            
+            <div class="exec-card rounded-xl border shadow-sm p-5 md:p-6 flex flex-col h-fit">
+                <div class="mb-5 pb-5 border-b border-[#2a2a2a]">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="ph-fill ph-eye text-[#ececec] text-lg opacity-80"></i>
+                        <h3 class="text-[15px] font-medium text-[#ececec] leading-none">Visual Preferences</h3>
+                    </div>
+                    <p class="text-[11.5px] text-[#7a7a7a] mt-1.5">Adjust how the application looks on this device.</p>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- Zoom / UI Scale -->
+                    <div>
+                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Interface Scale</label>
+                        <div class="relative">
+                            <select id="setting-scale" class="form-select w-full rounded-md px-3 py-1.5 pr-8 text-[12.5px] outline-none border appearance-none cursor-pointer">
+                                <option value="small">Compact (90%)</option>
+                                <option value="default">Default (100%)</option>
+                                <option value="large">Large (110%)</option>
+                            </select>
+                            <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#7a7a7a] pointer-events-none"></i>
+                        </div>
+                        <p class="text-[10.5px] text-[#5a5a5a] mt-1.5">Increases or decreases the size of text and elements globally.</p>
+                    </div>
+
+                    <!-- OLED / Contrast Theme -->
+                    <div>
+                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Color Theme</label>
+                        <div class="relative">
+                            <select id="setting-theme" class="form-select w-full rounded-md px-3 py-1.5 pr-8 text-[12.5px] outline-none border appearance-none cursor-pointer">
+                                <option value="default">Synco Dark (Default)</option>
+                                <option value="oled">OLED Pure Black</option>
+                            </select>
+                            <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#7a7a7a] pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Motion & UI Interactions -->
+            <div class="exec-card rounded-xl border shadow-sm p-5 md:p-6 flex flex-col h-fit">
+                <div class="mb-5 pb-5 border-b border-[#2a2a2a]">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="ph-fill ph-magic-wand text-[#ececec] text-lg opacity-80"></i>
+                        <h3 class="text-[15px] font-medium text-[#ececec] leading-none">Motion & Behaviors</h3>
+                    </div>
+                    <p class="text-[11.5px] text-[#7a7a7a] mt-1.5">Control animations and interface transitions.</p>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <div>
+                        <label class="block text-[12.5px] font-medium text-[#ececec]">Reduce Motion</label>
+                        <p class="text-[10.5px] text-[#7a7a7a] mt-0.5">Disables sidebar sliding and chat message pop-in animations.</p>
+                    </div>
+                    <div class="relative inline-block w-9 h-5 align-middle select-none">
+                        <input type="checkbox" id="setting-motion" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 opacity-0"/>
+                        <label for="setting-motion" class="toggle-label block overflow-hidden"></label>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+    
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // --- Global Toast Notification System ---
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        
+        const isError = type === 'error';
+        const bgColor = isError ? 'bg-red-500/10' : 'bg-green-500/10';
+        const borderColor = isError ? 'border-red-500/20' : 'border-green-500/20';
+        const textColor = isError ? 'text-red-400' : 'text-green-400';
+        const icon = isError ? 'ph-warning-circle' : 'ph-check-circle';
+
+        toast.className = `flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
+        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-lg shrink-0"></i><p class="text-[12.5px] font-medium ${textColor}">${message}</p>`;
+        
+        container.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
+        setTimeout(() => {
+            toast.classList.add('translate-y-10', 'opacity-0');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    // Initialize UI from localStorage
+    window.addEventListener('DOMContentLoaded', () => {
+        const scaleSelect = document.getElementById('setting-scale');
+        const themeSelect = document.getElementById('setting-theme');
+        const motionToggle = document.getElementById('setting-motion');
+
+        scaleSelect.value = localStorage.getItem('synco_scale') || 'default';
+        themeSelect.value = localStorage.getItem('synco_theme') || 'default';
+        motionToggle.checked = localStorage.getItem('synco_reduce_motion') === 'true';
+
+        // Auto-save listeners
+        scaleSelect.addEventListener('change', (e) => {
+            localStorage.setItem('synco_scale', e.target.value);
+            applyAccessibilitySettings();
+            showToast("Interface scale updated.");
+        });
+
+        themeSelect.addEventListener('change', (e) => {
+            localStorage.setItem('synco_theme', e.target.value);
+            applyAccessibilitySettings();
+            showToast("Color theme updated.");
+        });
+
+        motionToggle.addEventListener('change', (e) => {
+            localStorage.setItem('synco_reduce_motion', e.target.checked);
+            applyAccessibilitySettings();
+            showToast("Motion preferences updated.");
+        });
+    });
+
+    // Apply the settings to the DOM immediately
+    function applyAccessibilitySettings() {
+        const root = document.documentElement;
+        
+        // Handle Scale via the new smooth CSS Variable
+        const scale = localStorage.getItem('synco_scale');
+        if (scale === 'small') root.style.setProperty('--ui-scale', '0.9');
+        else if (scale === 'large') root.style.setProperty('--ui-scale', '1.1');
+        else root.style.setProperty('--ui-scale', '1'); // Default
+
+        // Handle Theme
+        const theme = localStorage.getItem('synco_theme');
+        if (theme === 'oled') {
+            root.style.setProperty('--bg-main', '#000000');
+            root.style.setProperty('--bg-sidebar', '#000000');
+        } else {
+            root.style.setProperty('--bg-main', '#252525');
+            root.style.setProperty('--bg-sidebar', '#1e1e1e');
+        }
+
+        // Handle Motion
+        const reduceMotion = localStorage.getItem('synco_reduce_motion') === 'true';
+        if (reduceMotion) {
+            document.body.classList.add('reduce-motion');
+        } else {
+            document.body.classList.remove('reduce-motion');
+        }
+    }
+</script>
+{% endblock %}

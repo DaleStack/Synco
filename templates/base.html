@@ -20,15 +20,40 @@
             
             --font-sans: 'Inter', sans-serif;
             --font-serif: 'Newsreader', serif;
+            
+            /* Accessibility Scaling Variable */
+            --ui-scale: 1;
         }
 
+        /* Lock the body to the exact viewport so it never native-scrolls */
         body {
             font-family: var(--font-sans);
             background-color: var(--bg-main);
             color: var(--text-primary);
-            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden !important; 
             margin: 0;
             padding: 0;
+        }
+
+        /* The wrapper acts as the new "screen" inside the body */
+        #ui-scale-wrapper {
+            display: flex;
+            position: relative;
+            
+            /* Calculate logical size based on scale to preserve exact layout */
+            width: calc(100vw / var(--ui-scale));
+            height: calc(100vh / var(--ui-scale));
+            
+            /* Apply physical scale */
+            transform: scale(var(--ui-scale));
+            transform-origin: top left;
+            
+            /* Soft, buttery transition */
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), 
+                        width 0.4s cubic-bezier(0.22, 1, 0.36, 1), 
+                        height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .font-editorial { font-family: var(--font-serif); }
@@ -76,6 +101,18 @@
         body.sidebar-mobile-open #mobile-backdrop {
             opacity: 1;
             pointer-events: auto;
+        }
+
+        /* Accessibility: Reduce Motion */
+        body.reduce-motion * {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+        /* Disable the wrapper transition if the user turned on "Reduce Motion" */
+        body.reduce-motion #ui-scale-wrapper {
+            transition: none !important;
         }
 
         /* Expand Button (Default visible on mobile) */
@@ -184,218 +221,246 @@
         .input-container { box-shadow: 0 -10px 40px var(--bg-main); }
     </style>
 </head>
-<body class="flex h-screen w-full antialiased text-sm">
+    <body class="flex h-screen w-full antialiased text-sm">
 
-    <!-- Mobile Dimming Backdrop -->
-    <div id="mobile-backdrop" onclick="toggleSidebar()"></div>
+        <!-- ADD THIS WRAPPER -->
+        <div id="ui-scale-wrapper">
 
-    <aside id="sidebar" class="sidebar flex-shrink-0 flex flex-col h-full border-r" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
-        <!-- Header -->
-        <div class="h-14 flex items-center justify-between px-4 header-container transition-all">
-            <div class="flex items-center gap-2.5">
-                <!-- Application Logo -->
-                <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
-                    <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
-                    <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
-                </svg>
-                
-                <!-- Custom Gym Name + Attribution -->
-                <div class="flex flex-col sidebar-text justify-center">
-                    <h1 id="global-gym-name" class="text-[14px] font-medium tracking-tight text-[#ececec] leading-tight truncate max-w-[120px]">
-                        Synco
-                    </h1>
-                    <span id="global-gym-attribution" class="hidden text-[8.5px] text-[#7a7a7a] font-medium uppercase tracking-widest leading-tight mt-0.5">Powered by Synco</span>
-                </div>
-            </div>
-            
-            <button onclick="toggleSidebar()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors sidebar-extra" title="Close sidebar">
-                <i class="ph ph-sidebar-simple text-[18px]"></i>
-            </button>
-        </div>
+            <!-- Mobile Dimming Backdrop -->
+            <div id="mobile-backdrop" onclick="toggleSidebar()"></div>
 
-        <!-- Navigation Links -->
-        <nav class="flex-1 px-2.5 py-2 space-y-0.5 overflow-y-auto flex flex-col">
-
-            <!-- Primary Navigation Links -->
-            <a href="/members" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/members' %}active{% endif %}">
-                <i class="ph ph-users text-[15px] shrink-0"></i>
-                <span class="sidebar-text">Members</span>
-            </a>
-
-            {% if user.role.value == 'admin' %}
-            <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/admin/dashboard' %}active{% endif %}">
-                <i class="ph ph-chart-bar text-[15px] shrink-0"></i>
-                <span class="sidebar-text">Dashboard</span>
-            </a>
-            {% endif %}
-
-            <!-- Horizontal Separator -->
-            <div class="h-px bg-[#2a2a2a] my-2 mx-1 rounded-full"></div>
-
-            <!-- Agent Desk Folder -->
-            <div class="flex flex-col mb-1">
-                <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')">
+            <aside id="sidebar" class="sidebar flex-shrink-0 flex flex-col h-full border-r" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
+                <!-- Header -->
+                <div class="h-14 flex items-center justify-between px-4 header-container transition-all">
                     <div class="flex items-center gap-2.5">
-                        <i class="ph ph-robot text-[15px] shrink-0"></i>
-                        <span class="sidebar-text text-[13px]">Agent Desk</span>
-                    </div>
-                    <div class="flex items-center gap-1 sidebar-extra">
-                        <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-0.5 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] transition-colors" title="New Chat">
-                            <i class="ph-bold ph-plus text-[11px]"></i>
-                        </a>
-                        <i id="agent-desk-folder-caret" class="ph ph-caret-down text-[10px] transition-transform duration-200"></i>
-                    </div>
-                </div>
-                
-                <div id="agent-desk-folder" class="flex flex-col mt-0.5 overflow-hidden transition-all duration-300 space-y-0.5">
-                    {% for session in sessions %}
-                    <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if current_session and current_session.id == session.id %}active{% endif %}">
-                        <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
-                        <span class="truncate sidebar-text">{{ session.title }}</span>
-                    </a>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <!-- Settings Folder (NEW) -->
-            <div class="flex flex-col mt-1 mb-1">
-                <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('settings-folder')">
-                    <div class="flex items-center gap-2.5">
-                        <i class="ph ph-gear text-[15px] shrink-0"></i>
-                        <span class="sidebar-text text-[13px]">Settings</span>
-                    </div>
-                    <div class="flex items-center gap-1 sidebar-extra">
-                        <!-- Default rotated pointing left, indicating collapsed -->
-                        <i id="settings-folder-caret" class="ph ph-caret-down text-[10px] transition-transform duration-200" style="transform: rotate(-90deg);"></i>
-                    </div>
-                </div>
-                
-                <!-- Hidden by default -->
-                <div id="settings-folder" class="flex-col mt-0.5 overflow-hidden transition-all duration-300 space-y-0.5" style="display: none;">
-                    {% if user.role.value == 'admin' %}
-                    <a href="/settings/users" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/users' %}active{% endif %}">
-                        <i class="ph ph-users-three text-[14px] shrink-0"></i>
-                        <span class="truncate sidebar-text">User Management</span>
-                    </a>
-                    
-                    <!-- Subscription Management Link -->
-                    <a href="/settings/subscriptions" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/subscriptions' %}active{% endif %}">
-                        <!-- CHANGE THE ICON CLASS HERE -->
-                        <i class="ph ph-ticket text-[14px] shrink-0"></i> 
+                        <!-- Application Logo -->
+                        <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
+                            <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+                            <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+                        </svg>
                         
-                        <span class="truncate sidebar-text">Subscription Plans</span>
-                    </a>
-                    {% endif %}
+                        <!-- Custom Gym Name + Attribution -->
+                        <div class="flex flex-col sidebar-text justify-center">
+                            <h1 id="global-gym-name" class="text-[14px] font-medium tracking-tight text-[#ececec] leading-tight truncate max-w-[120px]">
+                                Synco
+                            </h1>
+                            <span id="global-gym-attribution" class="hidden text-[8.5px] text-[#7a7a7a] font-medium uppercase tracking-widest leading-tight mt-0.5">Powered by Synco</span>
+                        </div>
+                    </div>
                     
-                    <a href="/settings/profile" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/profile' %}active{% endif %}">
-                        <i class="ph ph-user-circle text-[14px] shrink-0"></i>
-                        <span class="truncate sidebar-text">Profile System</span>
-                    </a>
-                    <button class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px]">
-                        <i class="ph ph-text-aa text-[14px] shrink-0"></i>
-                        <span class="truncate sidebar-text">Accessibility</span>
+                    <button onclick="toggleSidebar()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors sidebar-extra" title="Close sidebar">
+                        <i class="ph ph-sidebar-simple text-[18px]"></i>
                     </button>
                 </div>
-            </div>
 
-        </nav>
+                <!-- Navigation Links -->
+                <nav class="flex-1 px-2.5 py-2 space-y-0.5 overflow-y-auto flex flex-col">
 
-        <!-- Profile & Logout -->
-        <div class="p-3 profile-container flex justify-between items-center mb-1 border-t border-[#2a2a2a]">
-            <div class="flex items-center gap-2.5 px-1 profile-info">
-                <div class="w-7 h-7 rounded-md flex items-center justify-center text-[#ececec] text-[11px] font-bold shrink-0 uppercase border" style="background-color: #2a2a2a; border-color: var(--border-color);">
-                    {{ user.username[0] }}
+                    <!-- Primary Navigation Links -->
+                    <a href="/members" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/members' %}active{% endif %}">
+                        <i class="ph ph-users text-[15px] shrink-0"></i>
+                        <span class="sidebar-text">Members</span>
+                    </a>
+
+                    {% if user.role.value == 'admin' %}
+                    <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/admin/dashboard' %}active{% endif %}">
+                        <i class="ph ph-chart-bar text-[15px] shrink-0"></i>
+                        <span class="sidebar-text">Dashboard</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Horizontal Separator -->
+                    <div class="h-px bg-[#2a2a2a] my-2 mx-1 rounded-full"></div>
+
+                    <!-- Agent Desk Folder -->
+                    <div class="flex flex-col mb-1">
+                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')">
+                            <div class="flex items-center gap-2.5">
+                                <i class="ph ph-robot text-[15px] shrink-0"></i>
+                                <span class="sidebar-text text-[13px]">Agent Desk</span>
+                            </div>
+                            <div class="flex items-center gap-1 sidebar-extra">
+                                <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-0.5 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] transition-colors" title="New Chat">
+                                    <i class="ph-bold ph-plus text-[11px]"></i>
+                                </a>
+                                <i id="agent-desk-folder-caret" class="ph ph-caret-down text-[10px] transition-transform duration-200"></i>
+                            </div>
+                        </div>
+                        
+                        <div id="agent-desk-folder" class="flex flex-col mt-0.5 overflow-hidden transition-all duration-300 space-y-0.5">
+                            {% for session in sessions %}
+                            <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if current_session and current_session.id == session.id %}active{% endif %}">
+                                <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
+                                <span class="truncate sidebar-text">{{ session.title }}</span>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Settings Folder (NEW) -->
+                    <div class="flex flex-col mt-1 mb-1">
+                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('settings-folder')">
+                            <div class="flex items-center gap-2.5">
+                                <i class="ph ph-gear text-[15px] shrink-0"></i>
+                                <span class="sidebar-text text-[13px]">Settings</span>
+                            </div>
+                            <div class="flex items-center gap-1 sidebar-extra">
+                                <!-- Default rotated pointing left, indicating collapsed -->
+                                <i id="settings-folder-caret" class="ph ph-caret-down text-[10px] transition-transform duration-200" style="transform: rotate(-90deg);"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- Hidden by default -->
+                        <div id="settings-folder" class="flex-col mt-0.5 overflow-hidden transition-all duration-300 space-y-0.5" style="display: none;">
+                            {% if user.role.value == 'admin' %}
+                            <a href="/settings/users" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/users' %}active{% endif %}">
+                                <i class="ph ph-users-three text-[14px] shrink-0"></i>
+                                <span class="truncate sidebar-text">User Management</span>
+                            </a>
+                            
+                            <!-- Subscription Management Link -->
+                            <a href="/settings/subscriptions" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/subscriptions' %}active{% endif %}">
+                                <i class="ph ph-ticket text-[14px] shrink-0"></i> 
+                                <span class="truncate sidebar-text">Subscription Plans</span>
+                            </a>
+                            {% endif %}
+                            
+                            <a href="/settings/profile" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/profile' %}active{% endif %}">
+                                <i class="ph ph-user-circle text-[14px] shrink-0"></i>
+                                <span class="truncate sidebar-text">Profile System</span>
+                            </a>
+                            <a href="/settings/accessibility" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/accessibility' %}active{% endif %}">
+                                <i class="ph ph-text-aa text-[14px] shrink-0"></i>
+                                <span class="truncate sidebar-text">Accessibility</span>
+                            </a>
+                        </div>
+                    </div>
+
+                </nav>
+
+                <!-- Profile & Logout -->
+                <div class="p-3 profile-container flex justify-between items-center mb-1 border-t border-[#2a2a2a]">
+                    <div class="flex items-center gap-2.5 px-1 profile-info">
+                        <div class="w-7 h-7 rounded-md flex items-center justify-center text-[#ececec] text-[11px] font-bold shrink-0 uppercase border" style="background-color: #2a2a2a; border-color: var(--border-color);">
+                            {{ user.username[0] }}
+                        </div>
+                        <div class="flex flex-col sidebar-text">
+                            <span class="font-medium text-[#ececec] text-[12.5px] capitalize leading-tight">{{ user.username }}</span>
+                            <span class="text-[10px] text-[#7a7a7a] uppercase tracking-wide font-medium leading-tight mt-0.5">{{ user.role.value }}</span>
+                        </div>
+                    </div>
+                    <a href="/logout" class="sidebar-text text-[#7a7a7a] hover:text-red-400 transition-colors p-1" title="Logout">
+                        <i class="ph ph-sign-out text-[16px]"></i>
+                    </a>
                 </div>
-                <div class="flex flex-col sidebar-text">
-                    <span class="font-medium text-[#ececec] text-[12.5px] capitalize leading-tight">{{ user.username }}</span>
-                    <span class="text-[10px] text-[#7a7a7a] uppercase tracking-wide font-medium leading-tight mt-0.5">{{ user.role.value }}</span>
-                </div>
-            </div>
-            <a href="/logout" class="sidebar-text text-[#7a7a7a] hover:text-red-400 transition-colors p-1" title="Logout">
-                <i class="ph ph-sign-out text-[16px]"></i>
-            </a>
-        </div>
-    </aside>
+            </aside>
 
-    <main class="flex-1 relative flex flex-col h-full w-full" style="background-color: var(--bg-main);">
-        
-        <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors" title="Expand sidebar">
-            <i class="ph ph-sidebar-simple text-[20px]"></i>
-        </button>
-
-        {% block content %}{% endblock %}
-    </main>
-
-    <script>
-
-        // Fetch and cache the custom Gym Name for the sidebar
-        window.addEventListener('DOMContentLoaded', async () => {
-            const titleEl = document.getElementById('global-gym-name');
-            const attrEl = document.getElementById('global-gym-attribution');
-            if (!titleEl) return;
-
-            const updateSidebarBranding = (name) => {
-                const cleanName = (name || '').trim() || 'Synco';
-                titleEl.innerText = cleanName;
+            <main class="flex-1 relative flex flex-col h-full w-full" style="background-color: var(--bg-main);">
                 
-                if (attrEl) {
-                    if (cleanName.toLowerCase() !== 'synco') {
-                        attrEl.classList.remove('hidden');
-                    } else {
-                        attrEl.classList.add('hidden');
+                <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors" title="Expand sidebar">
+                    <i class="ph ph-sidebar-simple text-[20px]"></i>
+                </button>
+
+                {% block content %}{% endblock %}
+            </main>
+
+        </div>
+        <!-- END WRAPPER -->
+
+        <script>
+            // Fetch and cache the custom Gym Name for the sidebar
+            window.addEventListener('DOMContentLoaded', async () => {
+                const titleEl = document.getElementById('global-gym-name');
+                const attrEl = document.getElementById('global-gym-attribution');
+                if (!titleEl) return;
+
+                const updateSidebarBranding = (name) => {
+                    const cleanName = (name || '').trim() || 'Synco';
+                    titleEl.innerText = cleanName;
+                    
+                    if (attrEl) {
+                        if (cleanName.toLowerCase() !== 'synco') {
+                            attrEl.classList.remove('hidden');
+                        } else {
+                            attrEl.classList.add('hidden');
+                        }
                     }
-                }
-            };
+                };
 
-            // Load instantly from cache if available
-            const cachedName = sessionStorage.getItem('gym_name');
-            if (cachedName) updateSidebarBranding(cachedName);
+                // Load instantly from cache if available
+                const cachedName = sessionStorage.getItem('gym_name');
+                if (cachedName) updateSidebarBranding(cachedName);
 
-            try {
-                const res = await fetch('/api/system/config');
-                if (res.ok) {
-                    const config = await res.json();
-                    if (config['gym_name']) {
-                        updateSidebarBranding(config['gym_name']);
-                        sessionStorage.setItem('gym_name', config['gym_name']);
+                try {
+                    const res = await fetch('/api/system/config');
+                    if (res.ok) {
+                        const config = await res.json();
+                        if (config['gym_name']) {
+                            updateSidebarBranding(config['gym_name']);
+                            sessionStorage.setItem('gym_name', config['gym_name']);
+                        }
                     }
+                } catch (e) {
+                    console.error("Could not load system config.");
                 }
-            } catch (e) {
-                console.error("Could not load system config.");
-            }
-        });
+            });
 
-        function toggleSidebar() {
-            // Check if window is mobile/tablet size
-            if (window.innerWidth < 768) {
-                document.body.classList.toggle('sidebar-mobile-open');
-            } else {
-                document.body.classList.toggle('sidebar-collapsed');
+            function toggleSidebar() {
+                // Check if window is mobile/tablet size
+                if (window.innerWidth < 768) {
+                    document.body.classList.toggle('sidebar-mobile-open');
+                } else {
+                    document.body.classList.toggle('sidebar-collapsed');
+                }
             }
-        }
 
-        // Auto-correct classes if the user resizes the window while toggled
-        window.addEventListener('resize', () => {
-            if (window.innerWidth >= 768) {
-                document.body.classList.remove('sidebar-mobile-open');
-            } else {
-                document.body.classList.remove('sidebar-collapsed');
-            }
-        });
+            // Auto-correct classes if the user resizes the window while toggled
+            window.addEventListener('resize', () => {
+                if (window.innerWidth >= 768) {
+                    document.body.classList.remove('sidebar-mobile-open');
+                } else {
+                    document.body.classList.remove('sidebar-collapsed');
+                }
+            });
 
-        function toggleFolder(folderId) {
-            const folder = document.getElementById(folderId);
-            const caret = document.getElementById(folderId + '-caret');
-            if (folder.style.display === 'none' || folder.style.display === '') {
-                folder.style.display = 'flex';
-                caret.style.transform = 'rotate(0deg)';
-            } else {
-                folder.style.display = 'none';
-                caret.style.transform = 'rotate(-90deg)';
+            function toggleFolder(folderId) {
+                const folder = document.getElementById(folderId);
+                const caret = document.getElementById(folderId + '-caret');
+                if (folder.style.display === 'none' || folder.style.display === '') {
+                    folder.style.display = 'flex';
+                    caret.style.transform = 'rotate(0deg)';
+                } else {
+                    folder.style.display = 'none';
+                    caret.style.transform = 'rotate(-90deg)';
+                }
             }
-        }
-    </script>
-    
-    {% block scripts %}{% endblock %}
-</body>
+
+            // Apply accessibility settings immediately to prevent flash of styling
+            (function applyAccessibility() {
+                const root = document.documentElement;
+                
+                // Apply Scale via CSS variable
+                const scale = localStorage.getItem('synco_scale');
+                if (scale === 'small') root.style.setProperty('--ui-scale', '0.9');
+                else if (scale === 'large') root.style.setProperty('--ui-scale', '1.1');
+                else root.style.setProperty('--ui-scale', '1');
+                
+                // Theme
+                const theme = localStorage.getItem('synco_theme');
+                if (theme === 'oled') {
+                    root.style.setProperty('--bg-main', '#000000');
+                    root.style.setProperty('--bg-sidebar', '#000000');
+                }
+            })();
+
+            document.addEventListener('DOMContentLoaded', () => {
+                // Apply Motion preference
+                if (localStorage.getItem('synco_reduce_motion') === 'true') {
+                    document.body.classList.add('reduce-motion');
+                }
+            });
+        </script>
+        
+        {% block scripts %}{% endblock %}
+    </body>
 </html>
