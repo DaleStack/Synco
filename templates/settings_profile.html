@@ -2,8 +2,14 @@
 
 {% block content %}
 <style>
-    .exec-card { background-color: #121212; border-color: #2a2a2a; }
+    /* Executive Card Aesthetics - Tighter & Sleeker */
+    .exec-card { background-color: #1a1a1a; border-color: #2a2a2a; }
     
+    /* Role Badges - Compact & Modern */
+    .role-admin { background-color: rgba(168, 85, 247, 0.08); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.15); }
+    .role-staff { background-color: rgba(6, 182, 212, 0.08); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.15); }
+    
+    /* --- Dynamic Title Shift (Fixed Alignment) --- */
     #profile-title-block {
         transition: margin-left 0.3s ease;
         margin-left: 2.5rem; 
@@ -14,58 +20,60 @@
     }
 
     .form-input {
-        background-color: #1a1a1a;
-        border-color: #2a2a2a;
+        background-color: #252525;
+        border-color: #3b3b3b;
         color: var(--text-primary);
-        transition: border-color 0.2s;
+        transition: border-color 0.2s, background-color 0.2s;
     }
-    .form-input:focus { border-color: #7a7a7a; outline: none; }
+    .form-input:focus { border-color: #7a7a7a; outline: none; background-color: #1e1e1e; }
 </style>
 
 <section class="flex flex-col h-full w-full relative" style="background-color: var(--bg-main);">
     
     <!-- Header Area -->
-    <div class="px-4 md:px-8 pt-5 md:pt-6 pb-4 border-b shrink-0 z-10 w-full" style="border-color: var(--border-color); background-color: var(--bg-main);">
+    <div class="px-4 md:px-8 pt-4 md:pt-5 pb-3 border-b shrink-0 z-10 w-full" style="border-color: #2a2a2a; background-color: var(--bg-main);">
         <div id="profile-title-block">
-            <h2 class="text-xl md:text-2xl font-semibold mb-1 text-[#ececec] tracking-tight">Profile & System Settings</h2>
-            <p class="text-[13px] md:text-sm text-[#9e9e9e]">Manage your personal credentials and global application preferences.</p>
+            <h2 class="text-lg md:text-xl font-medium mb-0.5 text-[#ececec] tracking-tight">Profile & System Settings</h2>
+            <p class="text-[12.5px] text-[#7a7a7a]">Manage your personal credentials and global application preferences.</p>
         </div>
     </div>
     
     <!-- Content Area -->
-    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-6 pb-24 w-full">
-        <div class="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-4 pb-24 w-full">
+        <div class="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
             
             <!-- Column 1: Personal Profile -->
-            <div class="exec-card rounded-2xl border shadow-sm p-6 flex flex-col h-fit">
-                <div class="flex items-center gap-4 mb-6 pb-6 border-b border-[#2a2a2a]">
-                    <div class="w-16 h-16 rounded-full bg-[#1e1e1e] border border-[#3b3b3b] text-[#ececec] text-2xl font-bold flex items-center justify-center uppercase">
+            <div class="exec-card rounded-xl border shadow-sm p-5 md:p-6 flex flex-col h-fit">
+                <div class="flex items-center gap-3.5 mb-5 pb-5 border-b border-[#2a2a2a]">
+                    <div class="w-12 h-12 rounded-md bg-[#252525] border border-[#3b3b3b] text-[#ececec] text-xl font-bold flex items-center justify-center uppercase shrink-0">
                         {{ user.username[0] }}
                     </div>
-                    <div>
-                        <h3 class="text-lg font-semibold text-[#ececec] capitalize">{{ user.username }}</h3>
-                        <span class="px-2.5 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase mt-1 inline-block {% if user.role.value == 'admin' %}bg-purple-500/10 text-purple-400 border border-purple-500/20{% else %}bg-cyan-500/10 text-cyan-400 border border-cyan-500/20{% endif %}">
-                            {{ user.role.value }}
-                        </span>
+                    <div class="flex flex-col gap-1">
+                        <h3 class="text-[15px] font-medium text-[#ececec] capitalize leading-none">{{ user.username }}</h3>
+                        <div>
+                            <span class="px-2 py-0.5 rounded-md text-[9.5px] font-semibold tracking-wide uppercase inline-flex items-center gap-1 {% if user.role.value == 'admin' %}role-admin{% else %}role-staff{% endif %}">
+                                {% if user.role.value == 'admin' %}<i class="ph-bold ph-shield-check text-[10px]"></i>Admin{% else %}<i class="ph-bold ph-user text-[10px]"></i>Staff{% endif %}
+                            </span>
+                        </div>
                     </div>
                 </div>
 
-                <h4 class="text-[13px] font-medium text-[#ececec] mb-4">Change Password</h4>
-                <form id="password-form" onsubmit="updatePassword(event)" class="space-y-4">
+                <h4 class="text-[13px] font-medium text-[#ececec] mb-3">Change Password</h4>
+                <form id="password-form" onsubmit="updatePassword(event)" class="space-y-3.5">
                     <div>
-                        <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Current Password</label>
-                        <input type="password" id="current-password" required class="form-input w-full rounded-lg px-3.5 py-2 text-[13px] border">
+                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Current Password</label>
+                        <input type="password" id="current-password" required class="form-input w-full rounded-md px-3 py-1.5 text-[12.5px] border">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">New Password</label>
-                        <input type="password" id="new-password" required class="form-input w-full rounded-lg px-3.5 py-2 text-[13px] border">
+                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">New Password</label>
+                        <input type="password" id="new-password" required class="form-input w-full rounded-md px-3 py-1.5 text-[12.5px] border">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Confirm New Password</label>
-                        <input type="password" id="confirm-password" required class="form-input w-full rounded-lg px-3.5 py-2 text-[13px] border">
+                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Confirm New Password</label>
+                        <input type="password" id="confirm-password" required class="form-input w-full rounded-md px-3 py-1.5 text-[12.5px] border">
                     </div>
                     <div class="pt-2">
-                        <button type="submit" id="btn-password" class="w-full py-2.5 rounded-lg text-[13px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors flex justify-center items-center gap-2">
+                        <button type="submit" id="btn-password" class="w-full py-1.5 rounded-md text-[12.5px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors flex justify-center items-center gap-1.5 shadow-sm">
                             Update Password
                         </button>
                     </div>
@@ -74,39 +82,36 @@
 
             <!-- Column 2: System Configuration (Admin Only) -->
             {% if user.role.value == 'admin' %}
-            <div class="exec-card rounded-2xl border shadow-sm p-6 flex flex-col h-fit">
-                <div class="mb-6 pb-6 border-b border-[#2a2a2a]">
+            <div class="exec-card rounded-xl border shadow-sm p-5 md:p-6 flex flex-col h-fit">
+                <div class="mb-5 pb-5 border-b border-[#2a2a2a]">
                     <div class="flex items-center gap-2 mb-1">
-                        <i class="ph-fill ph-sliders text-cyan-400 text-xl"></i>
-                        <h3 class="text-lg font-semibold text-[#ececec]">Global Configuration</h3>
+                        <i class="ph-fill ph-sliders text-[#ececec] text-lg opacity-80"></i>
+                        <h3 class="text-[15px] font-medium text-[#ececec] leading-none">Global Configuration</h3>
                     </div>
-                    <p class="text-[12.5px] text-[#9e9e9e]">These settings apply to the entire Synco application.</p>
+                    <p class="text-[11.5px] text-[#7a7a7a] mt-1.5">These settings apply to the entire Synco application.</p>
                 </div>
 
                 <form id="config-form" onsubmit="updateSystemConfig(event)" class="space-y-4">
                     <div>
-                        <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Gym Name / Brand</label>
-                        <input type="text" id="config-gym-name" class="form-input w-full rounded-lg px-3.5 py-2 text-[13px] border" placeholder="e.g. LCD HydroGym">
-                        <p class="text-[11px] text-[#7a7a7a] mt-1">Displayed on receipts and AI responses.</p>
+                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Gym Name / Brand</label>
+                        <input type="text" id="config-gym-name" class="form-input w-full rounded-md px-3 py-1.5 text-[12.5px] border" placeholder="e.g. LCD HydroGym">
+                        <p class="text-[10.5px] text-[#5a5a5a] mt-1.5">Displayed on the sidebar and within AI context.</p>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Contact Email</label>
-                        <input type="email" id="config-email" class="form-input w-full rounded-lg px-3.5 py-2 text-[13px] border" placeholder="admin@example.com">
-                    </div>
+                    
                     <div class="pt-2">
-                        <button type="submit" id="btn-config" class="w-full py-2.5 rounded-lg text-[13px] font-medium bg-[#3a3a3a] text-[#ececec] hover:bg-[#4a4a4a] border border-[#4a4a4a] transition-colors flex justify-center items-center gap-2">
+                        <button type="submit" id="btn-config" class="w-full py-1.5 rounded-md text-[12.5px] font-medium bg-[#252525] text-[#ececec] hover:bg-[#303030] border border-[#3b3b3b] transition-colors flex justify-center items-center gap-1.5 shadow-sm">
                             Save Configuration
                         </button>
                     </div>
                 </form>
             </div>
             {% else %}
-            <div class="exec-card rounded-2xl border shadow-sm p-6 flex flex-col items-center justify-center text-center h-full min-h-[300px]">
-                <div class="w-12 h-12 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center mb-3 text-[#7a7a7a]">
-                    <i class="ph ph-lock-key text-2xl"></i>
+            <div class="exec-card rounded-xl border shadow-sm p-5 flex flex-col items-center justify-center text-center h-full min-h-[250px]">
+                <div class="w-10 h-10 rounded-full bg-[#252525] border border-[#3b3b3b] flex items-center justify-center mb-2.5 text-[#7a7a7a]">
+                    <i class="ph ph-lock-key text-lg"></i>
                 </div>
-                <h3 class="text-[14px] font-semibold text-[#ececec] mb-1">Restricted Access</h3>
-                <p class="text-[12.5px] text-[#9e9e9e] max-w-xs">Global configuration settings are only available to system administrators.</p>
+                <h3 class="text-[14px] font-medium text-[#ececec] mb-1">Restricted Access</h3>
+                <p class="text-[11.5px] text-[#7a7a7a] max-w-xs">Global configuration settings are only available to system administrators.</p>
             </div>
             {% endif %}
             
@@ -131,8 +136,8 @@
         const textColor = isError ? 'text-red-400' : 'text-green-400';
         const icon = isError ? 'ph-warning-circle' : 'ph-check-circle';
 
-        toast.className = `flex items-center gap-3 px-4 py-3 rounded-lg border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
-        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-xl shrink-0"></i><p class="text-[13px] font-medium ${textColor}">${message}</p>`;
+        toast.className = `flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
+        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-lg shrink-0"></i><p class="text-[12.5px] font-medium ${textColor}">${message}</p>`;
         
         container.appendChild(toast);
         requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
@@ -186,7 +191,6 @@
             if (res.ok) {
                 const config = await res.json();
                 if (config['gym_name']) document.getElementById('config-gym-name').value = config['gym_name'];
-                if (config['contact_email']) document.getElementById('config-email').value = config['contact_email'];
             }
         } catch (e) {
             console.error("Failed to load config");
@@ -196,12 +200,10 @@
     async function updateSystemConfig(e) {
         e.preventDefault();
         const gymName = document.getElementById('config-gym-name').value;
-        const contactEmail = document.getElementById('config-email').value;
 
         const payload = {
             configs: [
-                { key: 'gym_name', value: gymName },
-                { key: 'contact_email', value: contactEmail }
+                { key: 'gym_name', value: gymName }
             ]
         };
 
