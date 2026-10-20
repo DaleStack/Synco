@@ -2,12 +2,12 @@
 
 {% block content %}
 <style>
-    /* Executive Card Aesthetics */
-    .exec-card { background-color: #121212; border-color: #2a2a2a; }
+    /* Executive Card Aesthetics - Tighter & Sleeker */
+    .exec-card { background-color: transparent; }
 
-    /* Status Badges */
-    .status-active { background-color: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.2); }
-    .status-inactive { background-color: rgba(158, 158, 158, 0.1); color: #9e9e9e; border: 1px solid rgba(158, 158, 158, 0.2); }
+    /* Status Badges - Compact */
+    .status-active { background-color: rgba(34, 197, 94, 0.08); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.15); }
+    .status-inactive { background-color: rgba(158, 158, 158, 0.08); color: #9e9e9e; border: 1px solid rgba(158, 158, 158, 0.15); }
 
     /* Layout Transitions */
     .modal-overlay { transition: opacity 0.2s ease-in-out; }
@@ -32,106 +32,104 @@
 <section class="flex flex-col h-full w-full relative" style="background-color: var(--bg-main);">
     
     <!-- Header Action Area -->
-    <div class="px-4 md:px-8 pt-5 md:pt-6 pb-4 border-b flex flex-col gap-4 shrink-0 z-10 w-full" style="border-color: var(--border-color); background-color: var(--bg-main);">
+    <div class="px-4 md:px-8 pt-4 md:pt-5 pb-3 border-b flex flex-col gap-3 shrink-0 z-10 w-full" style="border-color: #2a2a2a; background-color: var(--bg-main);">
         
         <!-- Title Block -->
         <div id="subs-title-block" class="flex items-center justify-between">
             <div>
-                <div class="flex items-center gap-3 mb-1">
-                    <h2 class="text-xl md:text-2xl font-semibold tracking-tight text-[#ececec]">Subscription Plans</h2>
-                    <span id="total-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#1e1e1e] text-[#9e9e9e] border border-[#3b3b3b]">0 plans</span>
+                <div class="flex items-center gap-2.5 mb-0.5">
+                    <h2 class="text-lg md:text-xl font-medium tracking-tight text-[#ececec]">Subscription Plans</h2>
+                    <span id="total-count-badge" class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1a1a1a] text-[#7a7a7a] border border-[#2a2a2a]">0 plans</span>
                 </div>
-                <p class="text-[13px] md:text-sm text-[#9e9e9e]">Manage membership tiers, drop-in rates, and durations.</p>
+                <p class="text-[12.5px] text-[#7a7a7a]">Manage membership tiers, drop-in rates, and durations.</p>
             </div>
         </div>
 
         <!-- Controls: Add Plan -->
         <div class="flex flex-col md:flex-row justify-end items-start md:items-center w-full gap-3 mt-1">
-            <button onclick="openAddModal()" class="flex items-center justify-center gap-2 w-full md:w-auto px-4 py-1.5 rounded-md text-[12.5px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors shadow-sm shrink-0">
-                <i class="ph-bold ph-plus"></i> <span>Create Plan</span>
+            <button onclick="openAddModal()" class="flex items-center justify-center gap-1.5 w-full md:w-auto px-4 py-1 rounded-md text-[12px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors shadow-sm shrink-0">
+                <i class="ph-bold ph-plus text-[12px]"></i> <span>Create Plan</span>
             </button>
         </div>
     </div>
     
-    <!-- Unified Table Area inside Executive Card -->
-    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-5 pb-28 md:pb-24 w-full">
-        <div class="exec-card rounded-2xl border shadow-sm overflow-hidden max-w-[1600px] mx-auto">
-            <div class="w-full overflow-x-auto hide-scrollbar">
-                <table class="w-full text-left border-collapse min-w-[700px]" id="subs-table">
-                    <thead>
-                        <tr class="border-b border-[#2a2a2a] bg-[#161616] text-[#7a7a7a] text-[11px] uppercase tracking-wider">
-                            <th class="py-3.5 px-4 font-medium w-16 text-center">ID</th>
-                            <th class="py-3.5 px-4 font-medium">Plan Name</th>
-                            <th class="py-3.5 px-4 font-medium text-right">Price (₱)</th>
-                            <th class="py-3.5 px-4 font-medium text-center">Duration</th>
-                            <th class="py-3.5 px-4 font-medium text-center">Status</th>
-                            <th class="py-3.5 px-4 font-medium text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="text-[13px] text-[#ececec]" id="table-body">
-                        <tr>
-                            <td colspan="6" class="text-center py-12 text-[#7a7a7a]">
-                                <i class="ph ph-spinner animate-spin text-xl"></i> Loading plans...
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                
-                <div id="empty-state" class="hidden py-16 flex flex-col items-center justify-center text-[#7a7a7a]">
-                    <div class="w-12 h-12 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center mb-3">
-                        <i class="ph ph-tags text-2xl opacity-60"></i>
-                    </div>
-                    <p class="text-[13.5px] font-medium text-[#ececec] mb-1">No subscription plans found</p>
-                    <p class="text-[12px] text-[#7a7a7a]">Create a plan to start offering memberships.</p>
+    <!-- Unified Table Area -->
+    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-3 pb-24 w-full">
+        <div class="w-full overflow-x-auto pb-4 hide-scrollbar">
+            <table class="w-full text-left border-collapse min-w-[700px]" id="subs-table">
+                <thead>
+                    <tr class="border-b text-[#7a7a7a] text-[10.5px] uppercase tracking-wider" style="border-color: #2a2a2a;">
+                        <th class="py-2.5 px-3 font-medium w-16 text-center">ID</th>
+                        <th class="py-2.5 px-3 font-medium">Plan Name</th>
+                        <th class="py-2.5 px-3 font-medium text-right">Price</th>
+                        <th class="py-2.5 px-3 font-medium text-center">Duration</th>
+                        <th class="py-2.5 px-3 font-medium text-center">Status</th>
+                        <th class="py-2.5 px-3 font-medium text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="text-[12.5px] text-[#ececec]" id="table-body">
+                    <tr>
+                        <td colspan="6" class="text-center py-12 text-[#7a7a7a]">
+                            <i class="ph ph-spinner animate-spin text-xl"></i> Loading plans...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <div id="empty-state" class="hidden py-12 flex flex-col items-center justify-center text-[#7a7a7a]">
+                <div class="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center mb-2.5">
+                    <i class="ph ph-tags text-lg opacity-60"></i>
                 </div>
+                <p class="text-[12.5px] font-medium text-[#ececec] mb-0.5">No subscription plans found</p>
+                <p class="text-[11.5px] text-[#7a7a7a]">Create a plan to start offering memberships.</p>
             </div>
         </div>
     </div>
 
     <!-- MODAL: Add Plan -->
     <div id="add-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
-        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl exec-card" style="border-color: var(--border-color);">
-            <div class="flex justify-between items-center mb-6">
+        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: #2a2a2a;">
+            <div class="flex justify-between items-center mb-5">
                 <div>
-                    <h3 class="text-lg font-semibold text-[#ececec]">Create Plan</h3>
-                    <p class="text-[12px] text-[#9e9e9e]">Define a new tier for the gym.</p>
+                    <h3 class="text-[15px] font-medium text-[#ececec]">Create Plan</h3>
+                    <p class="text-[11.5px] text-[#7a7a7a]">Define a new tier for the gym.</p>
                 </div>
-                <button onclick="closeAddModal()" class="text-[#9e9e9e] hover:text-white transition-colors">
-                    <i class="ph ph-x text-xl"></i>
+                <button onclick="closeAddModal()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors">
+                    <i class="ph ph-x text-lg"></i>
                 </button>
             </div>
             
             <form id="add-plan-form" onsubmit="submitNewPlan(event)" class="space-y-4">
                 <div>
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Plan Name</label>
-                    <input type="text" id="add-name" required autocomplete="off" class="w-full rounded-lg px-3.5 py-2 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="e.g. 30-Day Monthly">
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Plan Name</label>
+                    <input type="text" id="add-name" required autocomplete="off" class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="e.g. 30-Day Monthly">
                 </div>
                 
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Price (₱)</label>
-                        <input type="number" step="0.01" min="0" id="add-price" required class="w-full rounded-lg px-3.5 py-2 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="900.00">
+                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Price (₱)</label>
+                        <input type="number" step="0.01" min="0" id="add-price" required class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="900.00">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Duration (Days)</label>
-                        <input type="number" min="1" id="add-duration" required class="w-full rounded-lg px-3.5 py-2 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="30">
+                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Duration (Days)</label>
+                        <input type="number" min="1" id="add-duration" required class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);" placeholder="30">
                     </div>
                 </div>
                 
                 <div>
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Status</label>
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Status</label>
                     <div class="relative">
-                        <select id="add-active" required class="w-full rounded-lg px-3.5 py-2 pr-8 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors appearance-none cursor-pointer" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
+                        <select id="add-active" required class="w-full rounded-md px-3 py-1.5 pr-8 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors appearance-none cursor-pointer" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
                             <option value="true">Active (Visible)</option>
                             <option value="false">Inactive (Hidden)</option>
                         </select>
-                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#9e9e9e] pointer-events-none"></i>
+                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#7a7a7a] pointer-events-none"></i>
                     </div>
                 </div>
 
-                <div class="pt-4 flex gap-3">
-                    <button type="button" onclick="closeAddModal()" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium border border-[#3b3b3b] text-[#ececec] hover:bg-[#2a2a2a] transition-colors">Cancel</button>
-                    <button type="submit" id="submit-add-btn" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors flex justify-center items-center gap-2">
+                <div class="pt-3 flex gap-2.5">
+                    <button type="button" onclick="closeAddModal()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium border hover:bg-[#1a1a1a] text-[#ececec] transition-colors" style="border-color: #2a2a2a;">Cancel</button>
+                    <button type="submit" id="submit-add-btn" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors flex justify-center items-center gap-1.5">
                         Create Plan
                     </button>
                 </div>
@@ -141,14 +139,14 @@
 
     <!-- MODAL: Edit Plan -->
     <div id="edit-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
-        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl exec-card" style="border-color: var(--border-color);">
-            <div class="flex justify-between items-center mb-6">
+        <div class="modal-content-box w-full max-w-md rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: #2a2a2a;">
+            <div class="flex justify-between items-center mb-5">
                 <div>
-                    <h3 class="text-lg font-semibold text-[#ececec]">Edit Plan</h3>
-                    <p class="text-[12px] text-[#9e9e9e]">Modify pricing or visibility.</p>
+                    <h3 class="text-[15px] font-medium text-[#ececec]">Edit Plan</h3>
+                    <p class="text-[11.5px] text-[#7a7a7a]">Modify pricing or visibility.</p>
                 </div>
-                <button onclick="closeEditModal()" class="text-[#9e9e9e] hover:text-white transition-colors">
-                    <i class="ph ph-x text-xl"></i>
+                <button onclick="closeEditModal()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors">
+                    <i class="ph ph-x text-lg"></i>
                 </button>
             </div>
             
@@ -156,35 +154,35 @@
                 <input type="hidden" id="edit-plan-id">
                 
                 <div>
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Plan Name</label>
-                    <input type="text" id="edit-name" required class="w-full rounded-lg px-3.5 py-2 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Plan Name</label>
+                    <input type="text" id="edit-name" required class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
                 </div>
                 
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Price (₱)</label>
-                        <input type="number" step="0.01" min="0" id="edit-price" required class="w-full rounded-lg px-3.5 py-2 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
+                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Price (₱)</label>
+                        <input type="number" step="0.01" min="0" id="edit-price" required class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Duration (Days)</label>
-                        <input type="number" min="1" id="edit-duration" required class="w-full rounded-lg px-3.5 py-2 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
+                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Duration (Days)</label>
+                        <input type="number" min="1" id="edit-duration" required class="w-full rounded-md px-3 py-1.5 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
                     </div>
                 </div>
                 
                 <div>
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-[#9e9e9e] mb-1.5">Status</label>
+                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-[#7a7a7a] mb-1.5">Status</label>
                     <div class="relative">
-                        <select id="edit-active" required class="w-full rounded-lg px-3.5 py-2 pr-8 text-[13px] outline-none border focus:border-[#7a7a7a] transition-colors appearance-none cursor-pointer" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
+                        <select id="edit-active" required class="w-full rounded-md px-3 py-1.5 pr-8 text-[12.5px] outline-none border focus:border-[#7a7a7a] transition-colors appearance-none cursor-pointer" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
                             <option value="true">Active (Visible)</option>
                             <option value="false">Inactive (Hidden)</option>
                         </select>
-                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#9e9e9e] pointer-events-none"></i>
+                        <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#7a7a7a] pointer-events-none"></i>
                     </div>
                 </div>
 
-                <div class="pt-4 flex gap-3">
-                    <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium border border-[#3b3b3b] text-[#ececec] hover:bg-[#2a2a2a] transition-colors">Cancel</button>
-                    <button type="submit" id="submit-edit-btn" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium bg-[#ececec] text-[#252525] hover:bg-white transition-colors flex justify-center items-center gap-2">
+                <div class="pt-3 flex gap-2.5">
+                    <button type="button" onclick="closeEditModal()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium border hover:bg-[#1a1a1a] text-[#ececec] transition-colors" style="border-color: #2a2a2a;">Cancel</button>
+                    <button type="submit" id="submit-edit-btn" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors flex justify-center items-center gap-1.5">
                         Save Changes
                     </button>
                 </div>
@@ -194,18 +192,18 @@
 
     <!-- MODAL: Confirm Delete -->
     <div id="delete-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
-        <div class="modal-content-box w-full max-w-sm rounded-2xl p-6 border scale-95 shadow-xl exec-card" style="border-color: var(--border-color);">
-            <div class="flex flex-col items-center text-center mb-6 pt-2">
-                <div class="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center mb-4">
-                    <i class="ph ph-warning-circle text-2xl"></i>
+        <div class="modal-content-box w-full max-w-sm rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: #2a2a2a;">
+            <div class="flex flex-col items-center text-center mb-5 pt-2">
+                <div class="w-10 h-10 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center mb-3">
+                    <i class="ph ph-warning-circle text-xl"></i>
                 </div>
-                <h3 class="text-lg font-semibold text-[#ececec] mb-1.5">Delete Plan?</h3>
-                <p class="text-[#9e9e9e] text-[13px]">Are you sure you want to delete the <strong id="delete-plan-label" class="text-[#ececec]"></strong> plan? Consider making it "Inactive" instead to preserve historical records.</p>
+                <h3 class="text-[15px] font-medium text-[#ececec] mb-1">Delete Plan?</h3>
+                <p class="text-[#7a7a7a] text-[12px]">Are you sure you want to delete the <strong id="delete-plan-label" class="text-[#ececec] font-medium"></strong> plan? Consider making it "Inactive" instead to preserve records.</p>
             </div>
             
-            <div class="flex gap-3">
-                <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium border border-[#3b3b3b] text-[#ececec] hover:bg-[#2a2a2a] transition-colors">Cancel</button>
-                <button type="button" id="confirm-delete-btn" onclick="confirmDelete()" class="flex-1 py-2.5 rounded-lg text-[13px] font-medium bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white border border-red-500/20 transition-colors flex justify-center items-center gap-2">
+            <div class="flex gap-2.5">
+                <button type="button" onclick="closeDeleteModal()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium border hover:bg-[#1a1a1a] text-[#ececec] transition-colors" style="border-color: #2a2a2a;">Cancel</button>
+                <button type="button" id="confirm-delete-btn" onclick="confirmDelete()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white border border-red-500/20 transition-colors flex justify-center items-center gap-1.5">
                     Delete
                 </button>
             </div>
@@ -230,8 +228,8 @@
         const textColor = isError ? 'text-red-400' : 'text-green-400';
         const icon = isError ? 'ph-warning-circle' : 'ph-check-circle';
 
-        toast.className = `flex items-center gap-3 px-4 py-3 rounded-lg border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
-        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-xl shrink-0"></i><p class="text-[13px] font-medium ${textColor}">${message}</p>`;
+        toast.className = `flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
+        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-lg shrink-0"></i><p class="text-[12.5px] font-medium ${textColor}">${message}</p>`;
         
         container.appendChild(toast);
         requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
@@ -246,9 +244,9 @@
     // Helper: Format status badge
     function formatStatusBadge(isActive) {
         if (isActive) {
-            return `<span class="px-2.5 py-1 rounded-md text-[10.5px] font-semibold tracking-wide uppercase whitespace-nowrap status-active inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-green-400"></span>Active</span>`;
+            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide uppercase whitespace-nowrap status-active inline-flex items-center gap-1"><i class="ph-bold ph-check text-[10px]"></i>Active</span>`;
         } else {
-            return `<span class="px-2.5 py-1 rounded-md text-[10.5px] font-semibold tracking-wide uppercase whitespace-nowrap status-inactive inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#9e9e9e]"></span>Inactive</span>`;
+            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide uppercase whitespace-nowrap status-inactive inline-flex items-center gap-1"><i class="ph-bold ph-minus text-[10px]"></i>Inactive</span>`;
         }
     }
 
@@ -278,21 +276,22 @@
             plans.forEach((p) => {
                 const tr = document.createElement('tr');
                 tr.id = `plan-row-${p.id}`;
-                tr.className = `table-row border-b border-[#2a2a2a] last:border-b-0 group ${!p.is_active ? 'opacity-60' : ''}`;
+                tr.className = `table-row border-b group ${!p.is_active ? 'opacity-50 grayscale' : ''}`;
+                tr.style.borderColor = '#2a2a2a';
                 
                 tr.innerHTML = `
-                    <td class="py-3.5 px-4 text-[#7a7a7a] font-mono text-[12px] text-center">${p.id}</td>
-                    <td class="py-3.5 px-4 font-medium text-[#ececec]">${p.name}</td>
-                    <td class="py-3.5 px-4 font-mono text-cyan-400 text-right">${p.price.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
-                    <td class="py-3.5 px-4 text-[#9e9e9e] text-center">${p.duration_days} Days</td>
-                    <td class="py-3.5 px-4 text-center">${formatStatusBadge(p.is_active)}</td>
-                    <td class="py-3.5 px-4 text-right">
-                        <div class="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity gap-1">
-                            <button onclick="openEditModal(${p.id}, '${p.name.replace(/'/g, "\\'")}', ${p.price}, ${p.duration_days}, ${p.is_active})" class="p-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] transition-colors" title="Edit Plan">
-                                <i class="ph ph-pencil-simple text-[15px]"></i>
+                    <td class="py-2 px-3 text-[#7a7a7a] font-mono text-[11px] text-center">${p.id}</td>
+                    <td class="py-2 px-3 font-medium text-[#ececec] text-[12.5px]">${p.name}</td>
+                    <td class="py-2 px-3 font-mono text-cyan-400 text-right text-[12.5px]">₱${p.price.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="py-2 px-3 text-[#9e9e9e] text-center text-[12px]">${p.duration_days} Days</td>
+                    <td class="py-2 px-3 text-center">${formatStatusBadge(p.is_active)}</td>
+                    <td class="py-2 px-3 text-right">
+                        <div class="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity gap-1.5">
+                            <button onclick="openEditModal(${p.id}, '${p.name.replace(/'/g, "\\'")}', ${p.price}, ${p.duration_days}, ${p.is_active})" class="p-1 rounded-md text-[#7a7a7a] hover:bg-[#252525] hover:text-[#ececec] transition-colors" title="Edit Plan">
+                                <i class="ph ph-pencil-simple text-[14px]"></i>
                             </button>
-                            <button onclick="openDeleteModal(${p.id}, '${p.name.replace(/'/g, "\\'")}')" class="p-1.5 rounded-md text-[#9e9e9e] hover:bg-red-500/10 hover:text-red-400 transition-colors" title="Delete Plan">
-                                <i class="ph ph-trash text-[15px]"></i>
+                            <button onclick="openDeleteModal(${p.id}, '${p.name.replace(/'/g, "\\'")}')" class="p-1 rounded-md text-[#7a7a7a] hover:bg-red-500/10 hover:text-red-400 transition-colors" title="Delete Plan">
+                                <i class="ph ph-trash text-[14px]"></i>
                             </button>
                         </div>
                     </td>
