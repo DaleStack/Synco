@@ -1,9 +1,8 @@
 from fastapi import FastAPI
 from starlette.middleware.sessions import SessionMiddleware
-
-from core.routes import router
 from core.database import engine, Base
 import core.models  # Import models so Base knows about them
+from routes import api_router
 
 # Create all tables in the SQLite database
 Base.metadata.create_all(bind=engine)
@@ -18,4 +17,5 @@ app.add_middleware(
 )
 
 # Include application routes
-app.include_router(router)
+app.include_router(api_router)
+

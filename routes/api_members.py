@@ -1,0 +1,159 @@
+import csv
+from datetime import datetime, timedelta, timezone
+import io
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from core.database import get_db
+from core.models import Member, MemberStatus, SubscriptionPlan, Transaction, User
+
+from core.security import get_current_staff
+
+class MemberCreate(BaseModel):
+    name: str
+    tier: str
+
+router = APIRouter(prefix="/api/members", tags=["Members API"])
+
+@router.get("/list")
+def api_members_list(
+    page: int = 1,
+    limit: int = 15,
+    search: str = "",
+    tab: str = "All",
+    status_filter: str = "All",
+    tier_filter: str = "All",
+    sort_col: str = "name",
+    sort_asc: str = "true",
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff)
+):
+    """Server-side filtering, sorting, and pagination for the Members table."""
+    query = db.query(Member)
+
+    if search:
+        query = query.filter(Member.name.ilike(f"%{search}%"))
+
+    if status_filter != "All":
+        status_enum = MemberStatus.active if status_filter == "Active" else MemberStatus.expired
+        query = query.filter(Member.status == status_enum)
+
+    all_members = query.all()
+    
+    # Map necessary data and evaluate Tiers efficiently in Python
+    data = []
+    for m in all_members:
+        # REMOVED .value HERE
+        tier = m.transactions[-1].tier_purchased if m.transactions else 'unknown'
+        tier_group = 'Daily' if 'daily' in tier.lower() or 'treadmill only' in tier.lower() else 'Subscription'
+        
+        # 1. Broad Group Filter (Tabs)
+        if tab != 'All' and tier_group != tab:
+            continue
+            
+        # 2. Precise Tier Filter (Dropdown)
+        if tier_filter != 'All' and tier.lower() != tier_filter.lower():
+            continue
+            
+        data.append({
+            "id": m.id,
+            "name": m.name,
+            "tier": tier,
+            "status": m.status.value,
+            "date": m.subscription_end_date.isoformat() if m.subscription_end_date else '0000-00-00',
+            "date_str": m.subscription_end_date.strftime('%d %b %Y') if m.subscription_end_date else 'N/A'
+        })
+
+    # Execute dynamic sort
+    is_asc = sort_asc.lower() == "true"
+    if sort_col == "name":
+        data.sort(key=lambda x: x["name"].lower(), reverse=not is_asc)
+    elif sort_col == "date":
+        data.sort(key=lambda x: x["date"], reverse=not is_asc)
+    elif sort_col == "status":
+        data.sort(key=lambda x: x["status"].lower(), reverse=not is_asc)
+
+    # Slice for strict server pagination
+    total_items = len(data)
+    total_pages = max(1, (total_items + limit - 1) // limit)
+    page = min(max(1, page), total_pages)
+    
+    start_idx = (page - 1) * limit
+    paginated_data = data[start_idx : start_idx + limit]
+
+    return {
+        "items": paginated_data,
+        "total": total_items,
+        "page": page,
+        "total_pages": total_pages,
+        "limit": limit
+    }
+
+
+
+@router.post("")
+def create_member_manual(
+    payload: MemberCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_staff)
+):
+    # Dynamically fetch the plan from the database instead of the hardcoded TIER_MAP
+    plan = db.query(SubscriptionPlan).filter(
+        SubscriptionPlan.name.ilike(payload.tier), 
+        SubscriptionPlan.is_active
+    ).first()
+    
+    if not plan: 
+        raise HTTPException(status_code=400, detail="Invalid or inactive subscription plan.")
+        
+    if db.query(Member).filter(Member.name.ilike(payload.name)).first(): 
+        raise HTTPException(status_code=400, detail=f"Member '{payload.name}' already exists.")
+        
+    end_date = datetime.now(timezone.utc) + timedelta(days=plan.duration_days)
+    
+    new_member = Member(name=payload.name, status=MemberStatus.active, subscription_end_date=end_date)
+    db.add(new_member)
+    db.flush()
+    
+    db.add(Transaction(
+        member_id=new_member.id, 
+        tier_purchased=plan.name, 
+        amount=plan.price, 
+        description=f"Manual registration: {plan.name}"
+    ))
+    db.commit()
+    return {"status": "success", "message": "Member registered successfully."}
+
+@router.delete("/{member_id}")
+def delete_member(member_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_staff)):
+    member = db.query(Member).filter(Member.id == member_id).first()
+    if not member: 
+        raise HTTPException(status_code=404, detail="Member not found.")
+    db.query(Transaction).filter(Transaction.member_id == member.id).delete()
+    db.delete(member)
+    db.commit()
+    return {"status": "success", "message": "Member deleted."}
+
+@router.get("/export")
+def export_members_csv(db: Session = Depends(get_db), current_user: User = Depends(get_current_staff)):
+    members = db.query(Member).all()
+    stream = io.StringIO()
+    writer = csv.writer(stream)
+    writer.writerow(["ID", "Name", "Status", "Expiration Date", "Latest Tier"])
+    
+    for m in members:
+        # REMOVED .value HERE
+        tier = m.transactions[-1].tier_purchased if m.transactions else 'Unknown'
+        exp_date = m.subscription_end_date.strftime('%Y-%m-%d') if m.subscription_end_date else 'N/A'
+        writer.writerow([m.id, m.name, m.status.value, exp_date, tier])
+    
+    response = StreamingResponse(iter([stream.getvalue()]), media_type="text/csv")
+    response.headers["Content-Disposition"] = "attachment; filename=synco_members.csv"
+    return response
+
+@router.post("/import")
+async def import_members_csv(file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User =  Depends(get_current_staff)):
+    if not file.filename.endswith('.csv'): 
+        raise HTTPException(status_code=400, detail="Only .csv files are supported.")
+    return {"status": "success", "message": "File received for processing."}
