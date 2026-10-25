@@ -46,16 +46,10 @@
         #ui-scale-wrapper {
             display: flex;
             position: relative;
-            
-            /* Calculate logical size based on scale to preserve exact layout */
             width: calc(100vw / var(--ui-scale));
             height: calc(100vh / var(--ui-scale));
-            
-            /* Apply physical scale */
             transform: scale(var(--ui-scale));
             transform-origin: top left;
-            
-            /* Soft, buttery transition */
             transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), 
                         width 0.4s cubic-bezier(0.22, 1, 0.36, 1), 
                         height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
@@ -72,8 +66,6 @@
         .nav-item { color: var(--text-secondary); transition: all 0.15s ease; }
         .nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
         .nav-item.active { background-color: #2a2a2a; color: var(--text-primary); font-weight: 500; }
-        
-        /* Green accent on active icon */
         .nav-item.active i.ph, .nav-item.active i.ph-fill { color: #10b981; }
 
         /* --- MOBILE-FIRST RESPONSIVE SIDEBAR --- */
@@ -88,9 +80,7 @@
             transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s ease;
         }
 
-        body.sidebar-mobile-open .sidebar {
-            transform: translateX(0);
-        }
+        body.sidebar-mobile-open .sidebar { transform: translateX(0); }
 
         /* Mobile Backdrop */
         #mobile-backdrop {
@@ -103,10 +93,7 @@
             pointer-events: none;
             transition: opacity 0.3s ease;
         }
-        body.sidebar-mobile-open #mobile-backdrop {
-            opacity: 1;
-            pointer-events: auto;
-        }
+        body.sidebar-mobile-open #mobile-backdrop { opacity: 1; pointer-events: auto; }
 
         /* Accessibility: Reduce Motion */
         body.reduce-motion * {
@@ -115,9 +102,7 @@
             transition-duration: 0.01ms !important;
             scroll-behavior: auto !important;
         }
-        body.reduce-motion #ui-scale-wrapper {
-            transition: none !important;
-        }
+        body.reduce-motion #ui-scale-wrapper { transition: none !important; }
 
         /* Expand Button */
         .expand-btn {
@@ -129,25 +114,13 @@
             transition: opacity 0.3s ease;
             z-index: 30;
         }
-        body.sidebar-mobile-open .expand-btn {
-            opacity: 0;
-            pointer-events: none;
-        }
+        body.sidebar-mobile-open .expand-btn { opacity: 0; pointer-events: none; }
 
         /* --- DESKTOP STYLES (>= 768px) --- */
         @media (min-width: 768px) {
-            .sidebar { 
-                position: relative;
-                transform: translateX(0);
-                width: 14rem;
-            }
-            
+            .sidebar { position: relative; transform: translateX(0); width: 14rem; }
             #mobile-backdrop { display: none; }
-            
-            .expand-btn {
-                opacity: 0;
-                pointer-events: none;
-            }
+            .expand-btn { opacity: 0; pointer-events: none; }
 
             /* Desktop Collapsed State */
             body.sidebar-collapsed .sidebar { width: 4.5rem; }
@@ -186,39 +159,21 @@
 
         /* --- Smooth Curved Tree-Line Styles --- */
         #agent-desk-folder, #settings-folder {
-            position: relative;
-            padding-left: 1.25rem;
-            margin-top: 0.15rem;
+            position: relative; padding-left: 1.25rem; margin-top: 0.15rem;
         }
-
         #agent-desk-folder .nav-item, #settings-folder .nav-item { position: relative; }
 
         #agent-desk-folder .nav-item::before, #settings-folder .nav-item::before {
-            content: '';
-            position: absolute;
-            left: -0.75rem;
-            top: -1rem;
-            height: calc(50% + 1rem);
-            width: 0.5rem;
-            border-left: 1px solid var(--border-color);
-            border-bottom: 1px solid var(--border-color);
-            border-bottom-left-radius: 6px;
-            pointer-events: none;
+            content: ''; position: absolute; left: -0.75rem; top: -1rem; height: calc(50% + 1rem); width: 0.5rem;
+            border-left: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);
+            border-bottom-left-radius: 6px; pointer-events: none;
         }
-
         #agent-desk-folder .nav-item:first-child::before, #settings-folder .nav-item:first-child::before {
-            top: -0.5rem;
-            height: calc(50% + 0.5rem);
+            top: -0.5rem; height: calc(50% + 0.5rem);
         }
-
         #agent-desk-folder .nav-item:not(:last-child)::after, #settings-folder .nav-item:not(:last-child)::after {
-            content: '';
-            position: absolute;
-            left: -0.75rem;
-            top: 50%;
-            height: calc(50% + 1rem);
-            border-left: 1px solid var(--border-color);
-            pointer-events: none;
+            content: ''; position: absolute; left: -0.75rem; top: 50%; height: calc(50% + 1rem);
+            border-left: 1px solid var(--border-color); pointer-events: none;
         }
         
         .prose strong { color: var(--text-primary); font-weight: 600; }
@@ -226,7 +181,6 @@
     </style>
 </head>
 
-    <!-- Added 'preload' class to block animations on load -->
     <body class="flex h-screen w-full antialiased text-sm preload">
 
         <div id="ui-scale-wrapper">
@@ -238,13 +192,11 @@
                 <!-- Header -->
                 <div class="h-14 flex items-center justify-between px-4 header-container transition-all">
                     <div class="flex items-center gap-2.5">
-                        <!-- Application Logo -->
                         <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
                             <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                             <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
                         </svg>
                         
-                        <!-- Custom Gym Name + Attribution -->
                         <div class="flex flex-col sidebar-text justify-center">
                             <h1 id="global-gym-name" class="text-[14px] font-medium tracking-tight text-[#ececec] leading-tight truncate max-w-[120px]">
                                 Synco
@@ -253,7 +205,7 @@
                         </div>
                     </div>
                     
-                    <button onclick="toggleSidebar()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors sidebar-extra" title="Close sidebar">
+                    <button onclick="toggleSidebar()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors sidebar-extra always-tooltip" data-tooltip="Close Sidebar">
                         <i class="ph ph-sidebar-simple text-[18px]"></i>
                     </button>
                 </div>
@@ -261,31 +213,31 @@
                 <!-- Navigation Links -->
                 <nav class="flex-1 px-2.5 py-2 space-y-0.5 overflow-y-auto flex flex-col">
 
-                    <!-- Primary Navigation Links -->
-                    <a href="/members" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/members' %}active{% endif %}">
+                    <a href="/members" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/members' %}active{% endif %}" data-tooltip="Members">
                         <i class="ph ph-users text-[15px] shrink-0"></i>
                         <span class="sidebar-text">Members</span>
                     </a>
 
                     {% if user.role.value == 'admin' %}
-                    <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/admin/dashboard' %}active{% endif %}">
+                    <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/admin/dashboard' %}active{% endif %}" data-tooltip="Dashboard">
                         <i class="ph ph-chart-bar text-[15px] shrink-0"></i>
                         <span class="sidebar-text">Dashboard</span>
                     </a>
                     {% endif %}
 
-                    <!-- Horizontal Separator -->
                     <div class="h-px bg-[#2a2a2a] my-2 mx-1 rounded-full"></div>
 
                     <!-- Agent Desk Folder -->
                     <div class="flex flex-col mb-1">
-                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')">
+                        <!-- Added data-is-folder="true" -->
+                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')" data-tooltip="Agent Desk" data-is-folder="true">
                             <div class="flex items-center gap-2.5">
                                 <i class="ph ph-robot text-[15px] shrink-0"></i>
                                 <span class="sidebar-text text-[13px]">Agent Desk</span>
                             </div>
                             <div class="flex items-center gap-1 sidebar-extra">
-                                <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-0.5 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] transition-colors" title="New Chat">
+                                <!-- Added context for New Chat -->
+                                <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-0.5 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] transition-colors always-tooltip" data-tooltip="New Chat" data-tooltip-context="Agent Desk Action">
                                     <i class="ph-bold ph-plus text-[11px]"></i>
                                 </a>
                                 <i id="agent-desk-folder-caret" class="ph ph-caret-down text-[10px] transition-transform duration-200"></i>
@@ -294,7 +246,8 @@
                         
                         <div id="agent-desk-folder" class="flex flex-col mt-0.5 overflow-hidden transition-all duration-300 space-y-0.5">
                             {% for session in sessions %}
-                            <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if current_session and current_session.id == session.id %}active{% endif %}">
+                            <!-- Added data-tooltip-context="Agent Desk" -->
+                            <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if current_session and current_session.id == session.id %}active{% endif %}" data-tooltip="{{ session.title }}" data-tooltip-context="Agent Desk">
                                 <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
                                 <span class="truncate sidebar-text">{{ session.title }}</span>
                             </a>
@@ -304,7 +257,8 @@
 
                     <!-- Settings Folder -->
                     <div class="flex flex-col mt-1 mb-1">
-                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('settings-folder')">
+                        <!-- Added data-is-folder="true" -->
+                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('settings-folder')" data-tooltip="Settings" data-is-folder="true">
                             <div class="flex items-center gap-2.5">
                                 <i class="ph ph-gear text-[15px] shrink-0"></i>
                                 <span class="sidebar-text text-[13px]">Settings</span>
@@ -316,23 +270,23 @@
                         
                         <div id="settings-folder" class="flex-col mt-0.5 overflow-hidden transition-all duration-300 space-y-0.5" style="display: none;">
                             {% if user.role.value == 'admin' %}
-                            <a href="/settings/users" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/users' %}active{% endif %}">
+                            <!-- Added data-tooltip-context="Settings" -->
+                            <a href="/settings/users" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/users' %}active{% endif %}" data-tooltip="User Management" data-tooltip-context="Settings">
                                 <i class="ph ph-users-three text-[14px] shrink-0"></i>
                                 <span class="truncate sidebar-text">User Management</span>
                             </a>
                             
-                            <!-- Subscription Management Link -->
-                            <a href="/settings/subscriptions" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/subscriptions' %}active{% endif %}">
+                            <a href="/settings/subscriptions" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/subscriptions' %}active{% endif %}" data-tooltip="Subscription Plans" data-tooltip-context="Settings">
                                 <i class="ph ph-ticket text-[14px] shrink-0"></i> 
                                 <span class="truncate sidebar-text">Subscription Plans</span>
                             </a>
                             {% endif %}
                             
-                            <a href="/settings/profile" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/profile' %}active{% endif %}">
+                            <a href="/settings/profile" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/profile' %}active{% endif %}" data-tooltip="Profile System" data-tooltip-context="Settings">
                                 <i class="ph ph-user-circle text-[14px] shrink-0"></i>
                                 <span class="truncate sidebar-text">Profile System</span>
                             </a>
-                            <a href="/settings/accessibility" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/accessibility' %}active{% endif %}">
+                            <a href="/settings/accessibility" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/accessibility' %}active{% endif %}" data-tooltip="Accessibility" data-tooltip-context="Settings">
                                 <i class="ph ph-text-aa text-[14px] shrink-0"></i>
                                 <span class="truncate sidebar-text">Accessibility</span>
                             </a>
@@ -352,7 +306,7 @@
                             <span class="text-[10px] text-[#7a7a7a] uppercase tracking-wide font-medium leading-tight mt-0.5">{{ user.role.value }}</span>
                         </div>
                     </div>
-                    <a href="/logout" class="sidebar-text text-[#7a7a7a] hover:text-red-400 transition-colors p-1" title="Logout">
+                    <a href="/logout" class="sidebar-text text-[#7a7a7a] hover:text-red-400 transition-colors p-1 always-tooltip" data-tooltip="Logout">
                         <i class="ph ph-sign-out text-[16px]"></i>
                     </a>
                 </div>
@@ -360,7 +314,7 @@
 
             <main class="flex-1 relative flex flex-col h-full w-full" style="background-color: var(--bg-main);">
                 
-                <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors" title="Expand sidebar">
+                <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors always-tooltip" data-tooltip="Expand Sidebar">
                     <i class="ph ph-sidebar-simple text-[20px]"></i>
                 </button>
 
@@ -438,11 +392,10 @@
                 }
             }
 
-            // --- SYNCHRONOUS UI RESTORATION (Executes before paint to prevent flashing/bouncing) ---
+            // --- SYNCHRONOUS UI RESTORATION ---
             (function applyInitialStates() {
                 const root = document.documentElement;
                 
-                // 1. Accessibility Scaling & Theme
                 const scale = localStorage.getItem('synco_scale');
                 if (scale === 'small') root.style.setProperty('--ui-scale', '0.9');
                 else if (scale === 'large') root.style.setProperty('--ui-scale', '1.1');
@@ -454,17 +407,14 @@
                     root.style.setProperty('--bg-sidebar', '#000000');
                 }
 
-                // 2. Reduce Motion
                 if (localStorage.getItem('synco_reduce_motion') === 'true') {
                     document.body.classList.add('reduce-motion');
                 }
 
-                // 3. Sidebar Persistence
                 if (window.innerWidth >= 768 && localStorage.getItem('synco_sidebar_collapsed') === 'true') {
                     document.body.classList.add('sidebar-collapsed');
                 }
 
-                // 4. Folder Persistence (Agent Desk & Settings)
                 ['agent-desk-folder', 'settings-folder'].forEach(folderId => {
                     const folder = document.getElementById(folderId);
                     const caret = document.getElementById(folderId + '-caret');
@@ -483,11 +433,83 @@
                 });
             })();
 
-            // Once the page has safely painted the correct states, remove the preload lock
             requestAnimationFrame(() => {
                 setTimeout(() => {
                     document.body.classList.remove('preload');
                 }, 50);
+            });
+
+            // --- RICH CONTEXTUAL TOOLTIP LOGIC ---
+            document.addEventListener('DOMContentLoaded', () => {
+                const tooltip = document.createElement('div');
+                tooltip.id = 'synco-tooltip';
+                // Added flex-col and increased padding slightly for rich HTML
+                tooltip.className = 'fixed z-[100] px-3.5 py-2 text-[12px] font-medium rounded-md shadow-lg pointer-events-none opacity-0 transition-all duration-150 flex flex-col justify-center';
+                tooltip.style.backgroundColor = 'var(--bg-input)';
+                tooltip.style.border = '1px solid var(--border-color)';
+                tooltip.style.transform = 'translateY(-50%) translateX(-5px)';
+                tooltip.style.whiteSpace = 'nowrap';
+                
+                document.getElementById('ui-scale-wrapper').appendChild(tooltip);
+
+                const hideTooltip = () => {
+                    tooltip.style.opacity = '0';
+                    tooltip.style.transform = `translateY(-50%) translateX(-5px)`;
+                };
+
+                document.querySelectorAll('[data-tooltip]').forEach(el => {
+                    el.addEventListener('mouseenter', () => {
+                        const isCollapsed = document.body.classList.contains('sidebar-collapsed');
+                        const alwaysShow = el.classList.contains('always-tooltip');
+                        
+                        if (!isCollapsed && !alwaysShow) return;
+                        
+                        const text = el.getAttribute('data-tooltip');
+                        const context = el.getAttribute('data-tooltip-context');
+                        const isFolder = el.getAttribute('data-is-folder') === 'true';
+                        
+                        if (!text) return;
+                        
+                        // Inject Rich HTML based on element type
+                        if (isFolder) {
+                            tooltip.innerHTML = `
+                                <div class="text-[9px] text-[#7a7a7a] font-bold uppercase tracking-widest mb-0.5 leading-none">Directory</div>
+                                <div class="flex items-center gap-1.5 text-[#ececec]">
+                                    <i class="ph-fill ph-folder text-[#9e9e9e]"></i>
+                                    <span>${text}</span>
+                                </div>
+                            `;
+                        } else if (context) {
+                            tooltip.innerHTML = `
+                                <div class="text-[9px] text-[#7a7a7a] font-bold uppercase tracking-widest mb-0.5 leading-none">${context}</div>
+                                <div class="flex items-center gap-1.5 text-[#ececec]">
+                                    <i class="ph-bold ph-arrow-elbow-down-right text-[#7a7a7a]"></i>
+                                    <span class="truncate max-w-[200px]">${text}</span>
+                                </div>
+                            `;
+                        } else {
+                            tooltip.innerHTML = `<div class="text-[#ececec]">${text}</div>`;
+                        }
+                        
+                        const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+                        const rect = el.getBoundingClientRect();
+                        
+                        const top = (rect.top / scale) + ((rect.height / scale) / 2);
+                        const left = (rect.right / scale) + 12;
+
+                        tooltip.style.top = `${top}px`;
+                        tooltip.style.left = `${left}px`;
+                        tooltip.style.transform = `translateY(-50%) translateX(0)`;
+                        tooltip.style.opacity = '1';
+                    });
+
+                    el.addEventListener('mouseleave', hideTooltip);
+                });
+
+                const sidebarNav = document.querySelector('.sidebar nav');
+                if (sidebarNav) {
+                    sidebarNav.addEventListener('scroll', hideTooltip, { passive: true });
+                }
             });
         </script>
         
