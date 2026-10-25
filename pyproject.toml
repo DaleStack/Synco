@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.0",
+    "apscheduler>=3.11.3",
     "bcrypt>=5.0.0",
     "fastapi>=0.143.0",
     "fastmcp>=4.1.0",
@@ -15,5 +16,7 @@ dependencies = [
     "openai>=3.28.0",
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.32",
-    "sqlalchemy>=2.1.4",
+    "sqladmin>=0.32.0",
+    "sqlalchemy[asyncio]>=2.1.4",
+    "wtforms>=3.2.2",
 ]
