@@ -45,8 +45,9 @@ def api_members_list(
     
     # Map necessary data and evaluate Tiers efficiently in Python
     data = []
+    now = datetime.now(timezone.utc)
+    
     for m in all_members:
-        # REMOVED .value HERE
         tier = m.transactions[-1].tier_purchased if m.transactions else 'unknown'
         tier_group = 'Daily' if 'daily' in tier.lower() or 'treadmill only' in tier.lower() else 'Subscription'
         
@@ -58,11 +59,21 @@ def api_members_list(
         if tier_filter != 'All' and tier.lower() != tier_filter.lower():
             continue
             
+        # Dynamic Expiring Status Override (3 Days or less)
+        dynamic_status = m.status.value
+        if m.status == MemberStatus.active and m.subscription_end_date:
+            # Ensure timezone awareness for subtraction
+            end_date_aware = m.subscription_end_date.replace(tzinfo=timezone.utc) if not m.subscription_end_date.tzinfo else m.subscription_end_date
+            days_left = (end_date_aware - now).days
+            
+            if 0 <= days_left <= 3:
+                dynamic_status = "expiring"
+            
         data.append({
             "id": m.id,
             "name": m.name,
             "tier": tier,
-            "status": m.status.value,
+            "status": dynamic_status,
             "date": m.subscription_end_date.isoformat() if m.subscription_end_date else '0000-00-00',
             "date_str": m.subscription_end_date.strftime('%d %b %Y') if m.subscription_end_date else 'N/A'
         })

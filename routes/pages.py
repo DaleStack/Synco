@@ -65,10 +65,24 @@ async def admin_dashboard(
     growth = ((today_rev - yesterday_rev) / yesterday_rev) * 100 if yesterday_rev > 0 else (100.0 if today_rev > 0 else 0.0)
     today_transactions = db.query(Transaction).filter(Transaction.transaction_date >= today_start).count()
     active_count = db.query(Member).filter(Member.status == MemberStatus.active).count()
-    next_week = today_start + timedelta(days=7)
+    
+    # Dynamic 3-day threshold for "Expiring Soon"
+    # We add 4 days to today_start and use strictly LESS THAN (<) 
+    # to cover all the way up to 11:59:59 PM of the 3rd day.
+    target_date = today_start + timedelta(days=4)
+    
     expiring_count = db.query(Member).filter(
-        Member.status == MemberStatus.active, Member.subscription_end_date >= today_start, Member.subscription_end_date <= next_week
+        Member.status == MemberStatus.active, 
+        Member.subscription_end_date >= today_start, 
+        Member.subscription_end_date < target_date
     ).count()
+    
+    # Fetch the actual members for the dashboard list
+    expiring_members = db.query(Member).filter(
+        Member.status == MemberStatus.active, 
+        Member.subscription_end_date >= today_start, 
+        Member.subscription_end_date < target_date
+    ).order_by(Member.subscription_end_date.asc()).limit(6).all()
     
     expired_members = db.query(Member).filter(Member.status == MemberStatus.expired).order_by(Member.subscription_end_date.desc()).limit(6).all()
 
@@ -83,7 +97,8 @@ async def admin_dashboard(
         ).scalar() or 0.0
         
         raw_trend.append({"day": day_start.strftime("%a"), "rev": day_rev})
-        if day_rev > max_rev: max_rev = day_rev
+        if day_rev > max_rev: 
+            max_rev = day_rev
 
     for item in raw_trend:
         height = (item["rev"] / max_rev * 100) if max_rev > 0 else 2
@@ -92,9 +107,16 @@ async def admin_dashboard(
     return templates.TemplateResponse(
         request=request, name="dashboard.html", 
         context={
-            "user": current_user, "sessions": sessions, "today_rev": today_rev, "growth": growth,
-            "today_transactions": today_transactions, "active_count": active_count,
-            "expiring_count": expiring_count, "trend_data": trend_data, "expired_members": expired_members
+            "user": current_user, 
+            "sessions": sessions, 
+            "today_rev": today_rev, 
+            "growth": growth,
+            "today_transactions": today_transactions, 
+            "active_count": active_count,
+            "expiring_count": expiring_count, 
+            "expiring_members": expiring_members,  # <-- ADDED to context
+            "trend_data": trend_data, 
+            "expired_members": expired_members
         }
     )
 

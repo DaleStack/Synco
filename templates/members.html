@@ -356,9 +356,12 @@
 
     // Helper: Format status with glowing indicator dot
     function formatStatusBadge(status) {
-        if (status === 'Active') {
+        // Normalize the string so 'Active', 'active', 'expiring', etc., all match safely
+        const s = (status || '').toLowerCase();
+        
+        if (s === 'active') {
             return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-active inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-green-400"></span>Active</span>`;
-        } else if (status === 'Expiring Soon') {
+        } else if (s === 'expiring' || s === 'expiring soon') {
             return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-expiring inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-orange-400 animate-pulse"></span>Expiring Soon</span>`;
         } else {
             return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-expired inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-red-400"></span>Expired</span>`;

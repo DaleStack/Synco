@@ -112,7 +112,9 @@
         </div>
 
         <!-- Charts & Expirations -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-3 md:gap-4">
+            
+            <!-- Revenue Chart (Takes up half the space) -->
             <div class="lg:col-span-2 p-4 md:p-5 rounded-xl border flex flex-col shadow-sm min-h-[320px] exec-card">
                 <div class="flex justify-between items-start mb-3 z-10">
                     <div>
@@ -130,11 +132,50 @@
                 <div class="flex-1 relative w-full mt-1"><canvas id="revenueChart"></canvas></div>
             </div>
 
+            <!-- Expiring Soon List -->
             <div class="lg:col-span-1 p-4 md:p-5 rounded-xl border flex flex-col shadow-sm max-h-[320px] exec-card">
                 <div class="flex justify-between items-center mb-4 shrink-0">
                     <div>
-                        <h3 class="font-medium text-[14px] text-[#ececec]">Recent Expirations</h3>
-                        <span class="text-[11.5px] text-[#7a7a7a]">Requires system action</span>
+                        <h3 class="font-medium text-[14px] text-[#ececec]">Expiring Soon</h3>
+                        <span class="text-[11.5px] text-[#7a7a7a]">Within 3 days</span>
+                    </div>
+                    <a href="/members" class="text-[11.5px] text-[#ececec] hover:text-cyan-400 transition-colors flex items-center gap-1">View all <i class="ph ph-caret-right text-[10px]"></i></a>
+                </div>
+                <div class="flex flex-col gap-0.5 overflow-y-auto inner-scroll pr-1">
+                    <div class="flex items-center justify-between px-2 mb-1.5">
+                        <span class="text-[9.5px] uppercase tracking-wider font-semibold text-[#7a7a7a]">Member</span>
+                        <span class="text-[9.5px] uppercase tracking-wider font-semibold text-[#7a7a7a]">Status</span>
+                    </div>
+                    {% for member in expiring_members %}
+                        {% set initial = member.name[:1]|upper %}
+                        {% set color_class = ['avatar-red', 'avatar-green', 'avatar-orange', 'avatar-blue'] | random %}
+                        <div class="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-[#252525] transition-colors group border border-transparent hover:border-[#2a2a2a]">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold shrink-0 {{ color_class }}">{{ initial }}</div>
+                                <div class="flex flex-col">
+                                    <span class="font-medium text-[12.5px] text-[#ececec] leading-tight">{{ member.name }}</span>
+                                    <span class="text-[10.5px] text-[#7a7a7a] mt-0.5">{{ member.subscription_end_date.strftime('%b %d') if member.subscription_end_date else 'Unknown' }}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10.5px] font-medium text-orange-400 flex items-center gap-1"><i class="ph ph-clock text-[12px]"></i> Expiring</span>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="flex flex-col items-center justify-center h-full text-[#7a7a7a] py-8 gap-2">
+                            <i class="ph ph-check-circle text-2xl opacity-50"></i>
+                            <span class="text-[12px]">No upcoming expirations.</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Recent Expirations List -->
+            <div class="lg:col-span-1 p-4 md:p-5 rounded-xl border flex flex-col shadow-sm max-h-[320px] exec-card">
+                <div class="flex justify-between items-center mb-4 shrink-0">
+                    <div>
+                        <h3 class="font-medium text-[14px] text-[#ececec]">Expired</h3>
+                        <span class="text-[11.5px] text-[#7a7a7a]">Requires action</span>
                     </div>
                     <a href="/members" class="text-[11.5px] text-[#ececec] hover:text-cyan-400 transition-colors flex items-center gap-1">View all <i class="ph ph-caret-right text-[10px]"></i></a>
                 </div>
@@ -151,11 +192,11 @@
                                 <div class="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold shrink-0 {{ color_class }}">{{ initial }}</div>
                                 <div class="flex flex-col">
                                     <span class="font-medium text-[12.5px] text-[#ececec] leading-tight">{{ member.name }}</span>
-                                    <span class="text-[10.5px] text-[#7a7a7a] mt-0.5">{{ member.subscription_end_date.strftime('%b %d, %Y') if member.subscription_end_date else 'Unknown' }}</span>
+                                    <span class="text-[10.5px] text-[#7a7a7a] mt-0.5">{{ member.subscription_end_date.strftime('%b %d') if member.subscription_end_date else 'Unknown' }}</span>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2">
-                                <span class="text-[10.5px] font-medium text-red-500 flex items-center gap-1"><i class="ph ph-trend-down"></i> Expired</span>
+                                <span class="text-[10.5px] font-medium text-red-500 flex items-center gap-1"><i class="ph ph-warning-circle text-[12px]"></i> Expired</span>
                             </div>
                         </div>
                     {% else %}
