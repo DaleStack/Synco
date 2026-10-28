@@ -100,6 +100,33 @@
     /* Custom AI text spacing */
     .ai-message p { margin-bottom: 1rem; }
     .ai-message p:last-child { margin-bottom: 0; }
+
+    /* --- Markdown Rendering --- */
+    .markdown-body > *:first-child { margin-top: 0; }
+    .markdown-body > *:last-child { margin-bottom: 0; }
+    .markdown-body strong { font-weight: 600; color: #ffffff; }
+    .markdown-body em { font-style: italic; }
+    .markdown-body h1 { font-size: 1.4rem; font-weight: 600; margin: 1rem 0 0.5rem; }
+    .markdown-body h2 { font-size: 1.2rem; font-weight: 600; margin: 1rem 0 0.5rem; }
+    .markdown-body h3 { font-size: 1.05rem; font-weight: 600; margin: 0.75rem 0 0.4rem; }
+    .markdown-body ul { list-style: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .markdown-body ol { list-style: decimal; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .markdown-body li { margin-bottom: 0.25rem; }
+    .markdown-body a { color: #22d3ee; text-decoration: underline; }
+    .markdown-body code {
+        background: #1a1a1a; border: 1px solid #3b3b3b;
+        padding: 1px 6px; border-radius: 4px; font-size: 12.5px;
+    }
+    .markdown-body pre {
+        background: #1a1a1a; border: 1px solid #3b3b3b;
+        padding: 0.75rem 1rem; border-radius: 8px;
+        overflow-x: auto; margin: 0.75rem 0;
+    }
+    .markdown-body pre code { background: none; border: none; padding: 0; }
+    .markdown-body blockquote {
+        border-left: 3px solid #3b3b3b; padding-left: 0.75rem;
+        color: #9e9e9e; margin: 0.5rem 0;
+    }
 </style>
 
 <section class="flex flex-col h-full relative w-full overflow-hidden">
@@ -172,6 +199,8 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script>
     const chatInput = document.getElementById('chat-input');
     const chatSubmit = document.getElementById('chat-submit');
@@ -184,6 +213,21 @@
     
     const sessionStr = "{{ current_session.id if current_session else '' }}";
     let currentSessionId = sessionStr ? parseInt(sessionStr) : null;
+
+    // --- Markdown Rendering ---
+    marked.setOptions({ breaks: true, gfm: true }); // breaks: true = single Enter becomes line break
+
+    function renderMarkdown(text) {
+        const html = marked.parse(text || '');
+        return DOMPurify.sanitize(html);
+    }
+
+    // Escapes user-typed text so <b>test</b> shows as text, not HTML
+    function escapeHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
 
     window.onload = () => {
         chatContainer.scrollTop = chatContainer.scrollHeight;
@@ -228,7 +272,7 @@
         }
     };
 
-    // --- NEW: Rich Card Generator ---
+    // --- Rich Card Generator ---
     function generateMemberCard(member) {
         const initial = member.name.charAt(0).toUpperCase();
         const statusLower = (member.status || '').toLowerCase();
@@ -320,8 +364,8 @@
 
         if (text) {
             const textNode = document.createElement('div');
-            textNode.style.whiteSpace = 'pre-wrap';
-            textNode.textContent = text;
+            textNode.className = 'markdown-body';
+            textNode.innerHTML = renderMarkdown(text);
 
             element.appendChild(textNode);
         }
@@ -338,7 +382,8 @@
         const div = document.createElement('div');
         div.className = "flex w-full opacity-0 translate-y-2 transition-all duration-300";
         
-        let contentHtml = text;
+        // User text is escaped so typed HTML can't run; AI/loading content is already prepared HTML
+        let contentHtml = sender === 'user' ? escapeHtml(text) : text;
         if (cardData) {
             // Append the rich HTML card below the text if data exists
             contentHtml += generateMemberCard(cardData);
@@ -347,9 +392,7 @@
         if (sender === 'user') {
             div.classList.add('justify-end');
             div.innerHTML = `
-                <div class="bg-[#2a2a2a] border border-[#3b3b3b] text-[#ececec] px-4 md:px-5 py-2.5 rounded-2xl rounded-tr-sm max-w-[90%] md:max-w-[75%] text-[13.5px] leading-relaxed shadow-sm font-sans">
-                    ${contentHtml}
-                </div>
+                <div class="bg-[#2a2a2a] border border-[#3b3b3b] text-[#ececec] px-4 md:px-5 py-2.5 rounded-2xl rounded-tr-sm max-w-[90%] md:max-w-[75%] text-[13.5px] leading-relaxed shadow-sm font-sans" style="white-space: pre-wrap;">${contentHtml}</div>
             `;
         } else {
             div.classList.add('justify-start');
@@ -450,8 +493,10 @@
 
             document.getElementById(loadingId).remove();
             
-            // --- NEW: Detect if backend sent structured card data ---
-            const conversationalText = data.message ? data.message.replace(/\n/g, '<br>') : '';
+            // Render AI reply as markdown, then attach card if backend sent card_data
+            const conversationalText = data.message
+                ? `<div class="markdown-body">${renderMarkdown(data.message)}</div>`
+                : '';
             appendMessage(conversationalText, 'ai', data.card_data);
 
         } catch (error) {
