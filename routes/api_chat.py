@@ -42,32 +42,29 @@ def send_chat_message(
     except Exception as e:
         ai_response_text = f"System Error: Failed to process request. Details: {str(e)}"
 
-    # --- CARD INTERCEPTION PARSER ---
-    card_data = None
-    
-    # Look for anything between <card> and </card>
-    card_match = re.search(r'<card>\s*({.*?})\s*</card>', ai_response_text, re.DOTALL)
-    if card_match:
-        try:
-            # Parse the JSON found inside the tags
-            card_data = json.loads(card_match.group(1).strip())
-            # Strip the ugly <card> block out of the text so the user never sees it in their history
-            ai_response_text = re.sub(r'<card>.*?</card>', '', ai_response_text, flags=re.DOTALL).strip()
-        except Exception as e:
-            print(f"[Parser Error] Failed to decode card JSON: {e}")
-
     # Generate a dynamic title if this is the first real message
     if session.title == "New Chat" and len(history) <= 1:
         session.title = payload.message[:25] + "..." if len(payload.message) > 25 else payload.message
-        db.commit()
 
-    # Save ONLY the cleaned conversational text to the database history
+    # 1. SAVE RAW TEXT TO DB FIRST (So the <card> JSON persists for future page reloads)
     db.add(ChatMessage(session_id=session.id, role="assistant", content=ai_response_text))
     db.commit()
 
+    # 2. PARSE AND STRIP ONLY FOR THE IMMEDIATE JSON RESPONSE
+    card_data = None
+    clean_response_text = ai_response_text
+    
+    card_match = re.search(r'<card>\s*({.*?})\s*</card>', ai_response_text, re.DOTALL)
+    if card_match:
+        try:
+            card_data = json.loads(card_match.group(1).strip())
+            clean_response_text = re.sub(r'<card>.*?</card>', '', ai_response_text, flags=re.DOTALL).strip()
+        except Exception as e:
+            print(f"[Parser Error] Failed to decode card JSON: {e}")
+
     return {
         "session_id": session.id, 
-        "message": ai_response_text, 
+        "message": clean_response_text, 
         "title": session.title,
-        "card_data": card_data  # Feed the UI renderer
+        "card_data": card_data
     }
