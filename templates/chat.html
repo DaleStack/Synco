@@ -116,30 +116,34 @@
 
     <!-- Chat History -->
     <div id="chat-container" class="flex-1 overflow-y-auto px-4 pb-36 pt-16 flex flex-col items-center">
-        <div id="chat-messages" class="w-full max-w-3xl flex flex-col gap-6 md:gap-7">
-            
-            {% if messages %}
-                {% for msg in messages %}
-                    {% if msg.role == 'user' %}
+    <div id="chat-messages" class="w-full max-w-3xl flex flex-col gap-6 md:gap-7">
+
+        {% if messages %}
+            {% for msg in messages %}
+
+                {% if msg.role == 'user' %}
                     <!-- User Message -->
                     <div class="flex w-full justify-end">
                         <div class="bg-[#2a2a2a] border border-[#3b3b3b] text-[#ececec] px-4 md:px-5 py-2.5 rounded-2xl rounded-tr-sm max-w-[90%] md:max-w-[75%] text-[13.5px] leading-relaxed shadow-sm font-sans">
                             {{ msg.content }}
                         </div>
                     </div>
-                    {% elif msg.role == 'assistant' %}
+
+                {% elif msg.role == 'assistant' %}
                     <!-- AI Message -->
                     <div class="flex w-full justify-start">
                         <div class="text-[#ececec] text-[13.5px] leading-relaxed max-w-[95%] md:max-w-[85%] ai-message font-sans">
-                            {{ msg.content | replace('\n', '<br>') | safe }}
+                            <div class="saved-message-content"
+                                 data-content="{{ msg.content | e }}"></div>
                         </div>
                     </div>
-                    {% endif %}
-                {% endfor %}
-            {% endif %}
+                {% endif %}
 
-        </div>
+            {% endfor %}
+        {% endif %}
+
     </div>
+</div>
 
     <!-- Chat Input Area -->
     <div id="input-wrapper" class="px-3 md:px-4 {% if not messages %}input-centered{% else %}input-bottom{% endif %}">
@@ -274,6 +278,61 @@
             </div>
         `;
     }
+
+    function extractCardData(content) {
+    const match = content.match(/<card>\s*([\s\S]*?)\s*<\/card>/i);
+
+        if (!match) {
+            return { text: content, cardData: null };
+        }
+
+        try {
+            const cardData = JSON.parse(match[1]);
+
+            if (
+                !cardData ||
+                typeof cardData !== 'object' ||
+                !cardData.name ||
+                !cardData.plan ||
+                !cardData.status ||
+                !cardData.action
+            ) {
+                return { text: content, cardData: null };
+            }
+
+            const text = (
+                content.slice(0, match.index) +
+                content.slice(match.index + match[0].length)
+            ).trim();
+
+            return { text, cardData };
+        } catch (error) {
+            console.error('Failed to parse saved member card:', error);
+            return { text: content, cardData: null };
+        }
+    }
+
+    document.querySelectorAll('.saved-message-content').forEach(element => {
+        const originalContent = element.dataset.content || '';
+        const { text, cardData } = extractCardData(originalContent);
+
+        element.replaceChildren();
+
+        if (text) {
+            const textNode = document.createElement('div');
+            textNode.style.whiteSpace = 'pre-wrap';
+            textNode.textContent = text;
+
+            element.appendChild(textNode);
+        }
+
+        if (cardData) {
+            const cardWrapper = document.createElement('div');
+            cardWrapper.innerHTML = generateMemberCard(cardData);
+
+            element.appendChild(cardWrapper);
+        }
+    });
 
     function appendMessage(text, sender = 'user', cardData = null) {
         const div = document.createElement('div');
