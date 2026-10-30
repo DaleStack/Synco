@@ -1,11 +1,11 @@
 from datetime import datetime, timedelta, timezone
-from core.database import SessionLocal
-from core.models import User, Member, RoleEnum, MemberStatus
 
-# NOTE: If you are using bcrypt in core.security, import hash_password
-from core.security import hash_password 
+from core.database import engine, SessionLocal
+from core.models import Base, User, Member, RoleEnum, MemberStatus
+from core.security import hash_password
 
 def seed_database():
+    Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         print("Starting database seed...")
