@@ -48,6 +48,11 @@
             --text-secondary: #9e9e9e;
             --accent: #d4d4d4;
             --divider: #2a2a2a;
+            --header-h: 3.5rem;      /* sidebar header height; the expand button is centred on the same axis */
+            --logo-size: 1.5rem;
+            --toggle-size: 1.75rem;
+            --sb-dur: 0.3s;          /* sidebar collapse / expand duration */
+            --sb-ease: cubic-bezier(0.4, 0, 0.2, 1);   /* ease-in-out */
             
             --font-sans: 'Inter', sans-serif;
             --font-serif: 'Newsreader', serif;
@@ -118,7 +123,7 @@
             width: 14rem;
             height: 100%;
             transform: translateX(-100%);
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s ease;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width var(--sb-dur) var(--sb-ease);
         }
 
         body.sidebar-mobile-open .sidebar { transform: translateX(0); }
@@ -148,42 +153,43 @@
         /* Expand Button */
         .expand-btn {
             position: absolute;
-            top: 1.15rem;
-            left: 1rem;
+            top: calc((var(--header-h) - var(--toggle-size)) / 2);
+            left: 0.75rem;
+            display: flex; align-items: center; justify-content: center;
+            width: var(--toggle-size); height: var(--toggle-size); border-radius: 0.5rem;
             opacity: 1;
             pointer-events: auto;
             transition: opacity 0.3s ease;
             z-index: 30;
         }
+        .expand-btn:hover { background-color: var(--bg-hover); }
         body.sidebar-mobile-open .expand-btn { opacity: 0; pointer-events: none; }
 
         /* --- DESKTOP STYLES (>= 768px) --- */
         @media (min-width: 768px) {
             .sidebar { position: relative; transform: translateX(0); width: 14rem; }
             #mobile-backdrop { display: none; }
-            .expand-btn { opacity: 0; pointer-events: none; }
+            .expand-btn { display: none; }   /* the toggle now lives in the sidebar header in both states */
 
-            /* Desktop Collapsed State */
+            /* Desktop Collapsed State.
+               Nothing is display:none-snapped: widths, paddings, gaps and opacity all transition together. */
             body.sidebar-collapsed .sidebar { width: 4.5rem; }
-            body.sidebar-collapsed .expand-btn { opacity: 1; pointer-events: auto; }
-            body.sidebar-collapsed .sidebar-text, 
-            body.sidebar-collapsed .sidebar-extra { display: none !important; }
-            
-            body.sidebar-collapsed .header-container,
-            body.sidebar-collapsed .folder-row,
-            body.sidebar-collapsed .nav-item,
-            body.sidebar-collapsed .profile-container {
-                justify-content: center !important;
-                padding-left: 0 !important;
-                padding-right: 0 !important;
+
+            /* Labels / extras: fade out first, then collapse to zero width (no reserved space) */
+            body.sidebar-collapsed .sidebar-text,
+            body.sidebar-collapsed .sidebar-extra {
+                max-width: 0; opacity: 0; visibility: hidden;
+                transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
             }
-            
-            body.sidebar-collapsed .header-container > div,
-            body.sidebar-collapsed .folder-row > div,
-            body.sidebar-collapsed .profile-info {
-                justify-content: center !important;
-                gap: 0 !important;
+
+            /* Nav rows: the icon glides to the centre of the rail via padding (calc'd from the rail width) */
+            body.sidebar-collapsed .sidebar .nav-item,
+            body.sidebar-collapsed .sidebar .folder-row {
+                gap: 0;
+                padding-left: calc((4.5rem - 1px) / 2 - 0.625rem - var(--nav-icon, 15px) / 2);
+                padding-right: 0;
             }
+            body.sidebar-collapsed .sidebar .folder-row > div { gap: 0; }
 
             body.sidebar-collapsed #agent-desk-folder,
             body.sidebar-collapsed #settings-folder {
@@ -191,11 +197,10 @@
                 margin-left: 0 !important;
                 margin-top: 0 !important;
             }
-            
             body.sidebar-collapsed #agent-desk-folder .nav-item::before,
             body.sidebar-collapsed #agent-desk-folder .nav-item::after,
             body.sidebar-collapsed #settings-folder .nav-item::before,
-            body.sidebar-collapsed #settings-folder .nav-item::after { display: none !important; }
+            body.sidebar-collapsed #settings-folder .nav-item::after { opacity: 0; }
         }
 
         /* --- Smooth Curved Tree-Line Styles --- */
@@ -207,37 +212,93 @@
         #agent-desk-folder .nav-item::before, #settings-folder .nav-item::before {
             content: ''; position: absolute; left: -0.75rem; top: -1rem; height: calc(50% + 1rem); width: 0.5rem;
             border-left: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);
-            border-bottom-left-radius: 6px; pointer-events: none;
+            border-bottom-left-radius: 6px; pointer-events: none; transition: opacity var(--sb-dur) ease;
         }
         #agent-desk-folder .nav-item:first-child::before, #settings-folder .nav-item:first-child::before {
             top: -0.5rem; height: calc(50% + 0.5rem);
         }
         #agent-desk-folder .nav-item:not(:last-child)::after, #settings-folder .nav-item:not(:last-child)::after {
             content: ''; position: absolute; left: -0.75rem; top: 50%; height: calc(50% + 1rem);
-            border-left: 1px solid var(--border-color); pointer-events: none;
+            border-left: 1px solid var(--border-color); pointer-events: none; transition: opacity var(--sb-dur) ease;
         }
         
 
-        /* --- Header / brand alignment --- */
-        .brand-row { min-width: 0; }
-        .brand-row svg { display: block; width: 1.5rem; height: 1.5rem; flex-shrink: 0; }
-        .brand-row .brand-text { min-height: 1.5rem; }
+        /* --- Header / brand alignment ---
+           Expanded : [logo][brand name] ............ [toggle]   (one flex row, one shared vertical axis)
+           Collapsed: only the sidebar toggle, centred in the rail. The logo and brand name fade out and collapse to zero width,
+           so nothing is reserved for them. The logo box is toggle-sized so the logo keeps its x-position when expanded. */
+        .header-container {
+            display: flex; align-items: center; justify-content: space-between;
+            height: var(--header-h); padding-inline: calc(1rem - (var(--toggle-size) - var(--logo-size)) / 2); flex-shrink: 0;
+            transition: padding var(--sb-dur) var(--sb-ease);
+        }
+        .brand-row { display: flex; align-items: center; min-width: 0; }
+        .brand-row svg { display: block; width: var(--logo-size); height: var(--logo-size); flex-shrink: 0; }
+        .brand-text {
+            min-height: var(--logo-size); margin-left: calc(0.625rem - (var(--toggle-size) - var(--logo-size)) / 2); max-width: 7.5rem;
+            overflow: hidden; white-space: nowrap; opacity: 1; visibility: visible;
+            transition: max-width var(--sb-dur) var(--sb-ease), margin-left var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
+        }
+        .brand-logo-btn {
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+            width: var(--toggle-size); max-width: var(--toggle-size); height: var(--toggle-size);
+            opacity: 1; visibility: visible;
+            transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
+        }
         .sidebar-toggle {
-            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-            width: 1.75rem; height: 1.75rem; border-radius: 0.5rem;
-            transition: background-color 0.15s ease, color 0.15s ease;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+            width: var(--toggle-size); max-width: var(--toggle-size); height: var(--toggle-size); border-radius: 0.5rem;
+            opacity: 1; visibility: visible;
+            transition: background-color 0.15s ease, color 0.15s ease, max-width var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
         }
         .sidebar-toggle:hover { background-color: var(--bg-hover); }
+
+        /* Labels & extras: fade in after the width opens up (collapsed rules live in the desktop media block) */
+        .sidebar-text, .sidebar-extra {
+            overflow: hidden; white-space: nowrap; opacity: 1; visibility: visible;
+            transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
+        }
+        .sidebar-text { max-width: 14rem; }
+        .sidebar-extra { max-width: 6rem; }
+        #agent-desk-folder .nav-item { --nav-icon: 14px; }
+        .sidebar .nav-item {
+            transition: background-color 0.15s ease, color 0.15s ease,
+                        padding var(--sb-dur) var(--sb-ease), gap var(--sb-dur) var(--sb-ease);
+        }
+        .sidebar .folder-row {
+            transition: color 0.15s ease, background-color 0.15s ease, padding var(--sb-dur) var(--sb-ease);
+        }
+        .sidebar .folder-row > div { transition: gap var(--sb-dur) var(--sb-ease); }
         .divider-line { background-color: var(--divider); }
         .folder-row:hover { background-color: var(--bg-hover); }
 
+        /* --- Shared page layout: headers and content share one left edge ---
+           Use .page-header / .page-title-block for the title area and .page-body for the content below it.
+           Both read --page-px, so titles, descriptions, cards, charts and panels always start at the same x. */
+        :root { --page-px: 1rem; --page-title-inset: 2.5rem; }          /* phones: title clears the hamburger button */
+        @media (min-width: 768px) { :root { --page-px: 2rem; --page-title-inset: 0rem; } }
+        .page-header {
+            flex-shrink: 0; z-index: 10; width: 100%;
+            padding: 1rem var(--page-px) 0.75rem; border-bottom: 1px solid var(--divider); background-color: var(--bg-main);
+        }
+        @media (min-width: 768px) { .page-header { padding-top: 1.25rem; } }
+        .page-body { padding-inline: var(--page-px); }
+        .page-title-block { margin-left: var(--page-title-inset); }
+        /* Compat: older pages shifted their title block to make room for the old expand button. The toggle now lives in
+           the sidebar header, so on tablet/desktop no title block is ever indented beyond the content grid. */
+        @media (min-width: 768px) { body [id$="title-block"] { margin-left: 0 !important; } }
+
         /* --- Profile + Settings triggers --- */
-        .profile-container { position: relative; gap: 0.25rem; border-top-color: var(--divider); }
+        .sidebar .profile-container {
+            position: relative; gap: 0.25rem; border-top-color: var(--divider);
+            flex-wrap: wrap; justify-content: center;
+            transition: padding var(--sb-dur) var(--sb-ease);
+        }
         .profile-btn {
-            display: flex; align-items: center; gap: 0.625rem; flex: 1 1 auto; min-width: 0;
+            display: flex; align-items: center; gap: 0.625rem; flex: 1 1 0; min-width: 3rem;
             padding: 0.25rem 0.375rem; border-radius: 0.5rem; text-align: left;
             background: transparent; border: 1px solid transparent; cursor: pointer;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, gap var(--sb-dur) var(--sb-ease), padding var(--sb-dur) var(--sb-ease);
         }
         .profile-btn:hover, .profile-btn[aria-expanded="true"] { background-color: var(--bg-hover); border-color: var(--border-color); }
         .settings-btn {
@@ -322,10 +383,21 @@
         .switch[aria-checked="true"]::after { transform: translateX(0.9rem); background: #fff; }
 
         @media (min-width: 768px) {
-            /* Collapsed sidebar: only the logo mark stays in the header; footer buttons stack and stay centred */
-            body.sidebar-collapsed .brand-row { gap: 0; }
-            body.sidebar-collapsed .profile-container { flex-direction: column !important; padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
-            body.sidebar-collapsed .profile-btn { flex: 0 0 auto; padding: 0.25rem; }
+            /* Collapsed header: only the toggle icon, centred in the rail */
+            body.sidebar-collapsed .header-container {
+                padding-inline: calc((4.5rem - 1px - var(--toggle-size)) / 2);   /* toggle centred in the rail */
+            }
+            body.sidebar-collapsed .brand-text {
+                max-width: 0; margin-left: 0; opacity: 0; visibility: hidden;
+                transition: max-width var(--sb-dur) var(--sb-ease), margin-left var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
+            }
+            body.sidebar-collapsed .brand-logo-btn {
+                max-width: 0; opacity: 0; visibility: hidden; pointer-events: none;
+                transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
+            }
+            /* Collapsed footer: avatar and gear wrap into a centred stack as the rail narrows */
+            body.sidebar-collapsed .sidebar .profile-container { padding: 0.5rem 0.25rem; }
+            body.sidebar-collapsed .sidebar .profile-btn { gap: 0; justify-content: center; padding: 0.25rem; }
         }
 
         .prose strong { color: var(--text-primary); font-weight: 600; }
@@ -342,14 +414,16 @@
 
             <aside id="sidebar" class="sidebar flex-shrink-0 flex flex-col h-full border-r" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
                 <!-- Header -->
-                <div class="h-14 flex items-center justify-between px-4 header-container transition-all">
-                    <div class="flex items-center gap-2.5 brand-row">
-                        <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
+                <div class="header-container">
+                    <div class="brand-row">
+                        <div id="brand-logo" class="brand-logo-btn">
+                            <svg viewBox="-200 -200 400 400" aria-hidden="true" focusable="false" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
                             <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                             <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
                         </svg>
+                        </div>
                         
-                        <div class="flex flex-col sidebar-text justify-center brand-text">
+                        <div class="flex flex-col justify-center brand-text">
                             <h1 id="global-gym-name" class="text-[14px] font-medium tracking-tight text-[#ececec] leading-tight truncate max-w-[120px]">
                                 Synco
                             </h1>
@@ -357,7 +431,7 @@
                         </div>
                     </div>
                     
-                    <button onclick="toggleSidebar()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors sidebar-extra sidebar-toggle always-tooltip" data-tooltip="Close Sidebar">
+                    <button onclick="toggleSidebar()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors sidebar-toggle always-tooltip" data-tooltip="Close Sidebar" data-tooltip-icon="ph-sidebar-simple" aria-label="Close sidebar">
                         <i class="ph ph-sidebar-simple text-[18px]"></i>
                     </button>
                 </div>
@@ -484,7 +558,7 @@
 
             <main class="flex-1 relative flex flex-col h-full w-full" style="background-color: var(--bg-main);">
                 
-                <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors always-tooltip" data-tooltip="Expand Sidebar">
+                <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors always-tooltip" data-tooltip="Expand Sidebar" aria-label="Expand sidebar">
                     <i class="ph ph-sidebar-simple text-[20px]"></i>
                 </button>
 
@@ -530,12 +604,22 @@
                 }
             });
 
+            function syncToggleLabels() {
+                const collapsed = document.body.classList.contains('sidebar-collapsed');
+                document.querySelectorAll('.sidebar-toggle').forEach(b => {
+                    b.dataset.tooltip = collapsed ? 'Open Sidebar' : 'Close Sidebar';
+                    b.setAttribute('aria-label', collapsed ? 'Open sidebar' : 'Close sidebar');
+                    b.setAttribute('aria-expanded', String(!collapsed));
+                });
+            }
+
             function toggleSidebar() {
                 if (window.innerWidth < 768) {
                     document.body.classList.toggle('sidebar-mobile-open');
                 } else {
                     const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
                     localStorage.setItem('synco_sidebar_collapsed', isCollapsed);
+                    syncToggleLabels();
                 }
             }
 
@@ -544,6 +628,7 @@
                     document.body.classList.remove('sidebar-mobile-open');
                 } else {
                     document.body.classList.remove('sidebar-collapsed');
+                    syncToggleLabels();
                 }
             });
 
@@ -568,6 +653,7 @@
 
                 if (window.innerWidth >= 768 && localStorage.getItem('synco_sidebar_collapsed') === 'true') {
                     document.body.classList.add('sidebar-collapsed');
+                    syncToggleLabels();
                 }
 
                 ['agent-desk-folder', 'settings-folder'].forEach(folderId => {
@@ -744,6 +830,7 @@
                         const text = el.getAttribute('data-tooltip');
                         const context = el.getAttribute('data-tooltip-context');
                         const isFolder = el.getAttribute('data-is-folder') === 'true';
+                        const iconName = el.getAttribute('data-tooltip-icon');
                         
                         if (!text) return;
                         
@@ -753,6 +840,13 @@
                                 <div class="text-[9px] text-[#7a7a7a] font-bold uppercase tracking-widest mb-0.5 leading-none">Directory</div>
                                 <div class="flex items-center gap-1.5 text-[#ececec]">
                                     <i class="ph-fill ph-folder text-[#9e9e9e]"></i>
+                                    <span>${text}</span>
+                                </div>
+                            `;
+                        } else if (iconName) {
+                            tooltip.innerHTML = `
+                                <div class="flex items-center gap-2 text-[#ececec]">
+                                    <i class="ph ${iconName} text-[15px] text-[#9e9e9e]"></i>
                                     <span>${text}</span>
                                 </div>
                             `;
