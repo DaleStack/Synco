@@ -19,11 +19,20 @@
         }
     }
 
+    /* --- Chat Header Popover Override --- */
+    /* Forces this specific popover to drop down from the top rather than flying in from the side */
+    #chat-header-popover {
+        transform-origin: top left !important;
+        transform: translateY(-8px) scale(0.97) !important;
+    }
+    #chat-header-popover.open {
+        transform: translateY(0) scale(1) !important;
+    }
+
     /* --- Smooth Centered-to-Bottom Animation --- */
     #input-wrapper {
         position: absolute;
         left: 0;
-        /* Leaves 8px on the right so the solid background doesn't overlap the scrollbar */
         width: calc(100% - 8px);
         transition: bottom 0.6s cubic-bezier(0.22, 1, 0.36, 1), 
                     transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), 
@@ -46,14 +55,12 @@
         transform: translateY(0);
         padding-top: 1rem;
         padding-bottom: 0.75rem;
-        /* Flat, solid background matching --bg-main (#252525) */
         background-color: var(--bg-main);
     }
     @media (min-width: 768px) {
         .input-bottom { padding-bottom: 1rem; }
     }
 
-    /* Disclaimer visibility tied to centered vs bottom state */
     #ai-disclaimer {
         transition: opacity 0.4s ease, max-height 0.4s ease, margin-top 0.4s ease;
         overflow: hidden;
@@ -70,7 +77,6 @@
         margin-top: 0.65rem;
     }
     
-    /* --- Greeting Text Animation --- */
     #greeting-container {
         transition: opacity 0.4s ease, transform 0.4s ease, height 0.4s ease, margin 0.4s ease;
         overflow: hidden;
@@ -97,7 +103,6 @@
         pointer-events: none;
     }
 
-    /* Custom AI text spacing */
     .ai-message p { margin-bottom: 1rem; }
     .ai-message p:last-child { margin-bottom: 0; }
 
@@ -127,18 +132,45 @@
         border-left: 3px solid #3b3b3b; padding-left: 0.75rem;
         color: #9e9e9e; margin: 0.5rem 0;
     }
+
+    /* Print styles to ensure it looks clean when exporting to PDF */
+    @media print {
+        #sidebar, #input-wrapper, #chat-header, .expand-btn { display: none !important; }
+        #chat-container { padding: 0 !important; overflow: visible !important; height: auto !important; }
+        body { background-color: #fff !important; color: #000 !important; }
+        .bg-\[\#2a2a2a\] { background-color: #f3f4f6 !important; border-color: #e5e7eb !important; color: #000 !important; }
+        .text-\[\#ececec\] { color: #000 !important; }
+    }
 </style>
 
 <section class="flex flex-col h-full relative w-full overflow-hidden">
 
     <!-- Top Left Chat Title Header -->
     <div id="chat-header" class="absolute top-0 left-0 w-full h-14 flex items-center z-10 bg-transparent {% if not current_session %}opacity-0 pointer-events-none{% endif %}">
-        <div class="flex items-center gap-1.5 cursor-pointer hover:bg-[rgba(255,255,255,0.04)] px-2 py-1.5 rounded-md transition-colors mt-1">
+        <div class="flex items-center gap-1.5 cursor-pointer hover:bg-[rgba(255,255,255,0.04)] px-2 py-1.5 rounded-md transition-colors mt-1" onclick="openChatHeaderMenu(event, this)">
             <span id="header-chat-title" class="text-[12.5px] text-[#ececec] font-medium truncate max-w-[200px] md:max-w-sm font-sans tracking-tight">
                 {{ current_session.title if current_session else '' }}
             </span>
-            <i class="ph ph-caret-down text-[10px] text-[#7a7a7a]"></i>
+            <i class="ph-bold ph-caret-down text-[10px] text-[#7a7a7a]"></i>
         </div>
+    </div>
+
+    <!-- Chat Header Options Popover -->
+    <div id="chat-header-popover" class="popover flex flex-col" style="width: 12.5rem;" role="menu" aria-label="Chat options">
+        <button class="popover-item" onclick="handleChatHeaderAction('pin')">
+            <i class="ph ph-push-pin text-[15px]"></i><span>Pin Chat</span>
+        </button>
+        <button class="popover-item" onclick="handleChatHeaderAction('rename')">
+            <i class="ph ph-pencil-simple text-[15px]"></i><span>Rename</span>
+        </button>
+        <div class="popover-divider"></div>
+        <button class="popover-item" onclick="handleChatHeaderAction('export_pdf')">
+            <i class="ph ph-file-pdf text-[15px]"></i><span>Export to PDF</span>
+        </button>
+        <div class="popover-divider"></div>
+        <button class="popover-item danger" onclick="handleChatHeaderAction('delete')">
+            <i class="ph ph-trash text-[15px]"></i><span>Delete Chat</span>
+        </button>
     </div>
 
     <!-- Chat History -->
@@ -214,6 +246,60 @@
     const sessionStr = "{{ current_session.id if current_session else '' }}";
     let currentSessionId = sessionStr ? parseInt(sessionStr) : null;
 
+    // --- Header Dropdown Logic ---
+    window.openChatHeaderMenu = function(e, btnEl) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        const panel = document.getElementById('chat-header-popover');
+        const willOpen = !panel.classList.contains('open');
+        
+        // Dispatch a global click to close sidebar popovers seamlessly
+        document.dispatchEvent(new Event('click'));
+        
+        if (willOpen) {
+            const rect = btnEl.getBoundingClientRect();
+            // FIX: Calculate position relative to the popover's actual container, not the whole screen
+            const host = panel.offsetParent || document.body;
+            const hostRect = host.getBoundingClientRect();
+            const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+            
+            // Map the coordinates locally inside the <section>
+            const top = (rect.bottom - hostRect.top) / scale + 4; // 4px gap below the button
+            const left = (rect.left - hostRect.left) / scale;
+            
+            panel.style.top = top + 'px';
+            panel.style.left = left + 'px';
+            panel.style.bottom = 'auto';
+            panel.style.right = 'auto';
+            
+            setTimeout(() => {
+                panel.classList.add('open');
+            }, 10); // Tiny delay ensures the global click doesn't instantly close it
+        }
+    };
+
+    window.handleChatHeaderAction = function(action) {
+        if (!currentSessionId) return;
+        
+        if (action === 'export_pdf') {
+            window.print(); // Temporarily uses the native browser PDF/Print engine!
+        } else {
+            alert(`Placeholder: Execute [${action}] on session [${currentSessionId}]`);
+        }
+        
+        document.getElementById('chat-header-popover').classList.remove('open');
+    };
+
+    // Close header menu when clicking outside
+    document.addEventListener('click', (e) => {
+        const panel = document.getElementById('chat-header-popover');
+        if (panel && !panel.contains(e.target)) {
+            panel.classList.remove('open');
+        }
+    });
+
+    // --- Markdown Rendering ---
     marked.setOptions({ breaks: true, gfm: true }); 
 
     function renderMarkdown(text) {
@@ -438,10 +524,6 @@
                 if (!tempWrapper) {
                     const folder = document.getElementById('agent-desk-folder');
                     if(folder) {
-                        folder.style.display = 'flex';
-                        const caret = document.getElementById('agent-desk-folder-caret');
-                        if (caret) caret.style.transform = 'rotate(0deg)';
-                        
                         tempWrapper = document.createElement('div');
                         tempWrapper.className = 'relative group w-full flex items-center justify-between temp-chat-wrapper';
                         tempWrapper.innerHTML = `
