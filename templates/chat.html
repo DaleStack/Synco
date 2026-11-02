@@ -214,15 +214,13 @@
     const sessionStr = "{{ current_session.id if current_session else '' }}";
     let currentSessionId = sessionStr ? parseInt(sessionStr) : null;
 
-    // --- Markdown Rendering ---
-    marked.setOptions({ breaks: true, gfm: true }); // breaks: true = single Enter becomes line break
+    marked.setOptions({ breaks: true, gfm: true }); 
 
     function renderMarkdown(text) {
         const html = marked.parse(text || '');
         return DOMPurify.sanitize(html);
     }
 
-    // Escapes user-typed text so <b>test</b> shows as text, not HTML
     function escapeHtml(str) {
         const d = document.createElement('div');
         d.textContent = str;
@@ -235,24 +233,31 @@
 
     window.createNewChat = function() {
         const folder = document.getElementById('agent-desk-folder');
-        folder.style.display = 'flex';
-        document.getElementById('agent-desk-folder-caret').style.transform = 'rotate(0deg)';
 
         currentSessionId = null;
         window.history.replaceState(null, '', '/chat');
 
         document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-        document.querySelectorAll('.temp-chat').forEach(chat => chat.remove());
+        document.querySelectorAll('.temp-chat-wrapper').forEach(chat => chat.remove());
 
-        const newBtn = document.createElement('a');
-        newBtn.href = "#";
-        newBtn.className = 'nav-item active temp-chat w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] font-sans';
-        newBtn.innerHTML = `
-            <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
-            <span class="truncate sidebar-text">New Chat</span>
+        const newWrapper = document.createElement('div');
+        newWrapper.className = 'relative group w-full flex items-center justify-between temp-chat-wrapper';
+        newWrapper.innerHTML = `
+            <a href="#" class="nav-item active w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] pr-8" onclick="event.preventDefault()">
+                <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
+                <span class="truncate sidebar-text temp-chat-title">New Chat</span>
+            </a>
+            <button onclick="openSessionMenu(event, 'temp', this)" class="absolute right-1 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] sidebar-extra shrink-0 temp-chat-kebab">
+                <i class="ph-bold ph-dots-three-vertical text-[14px]"></i>
+            </button>
         `;
-        newBtn.onclick = (e) => e.preventDefault();
-        folder.insertBefore(newBtn, folder.firstChild);
+        
+        if(folder) {
+            folder.style.display = 'flex';
+            const caret = document.getElementById('agent-desk-folder-caret');
+            if (caret) caret.style.transform = 'rotate(0deg)';
+            folder.insertBefore(newWrapper, folder.firstChild);
+        }
 
         chatMessages.innerHTML = '';
         inputWrapper.classList.add('input-centered');
@@ -272,7 +277,6 @@
         }
     };
 
-    // --- Rich Card Generator ---
     function generateMemberCard(member) {
         const initial = member.name.charAt(0).toUpperCase();
         const statusLower = (member.status || '').toLowerCase();
@@ -324,34 +328,18 @@
     }
 
     function extractCardData(content) {
-    const match = content.match(/<card>\s*([\s\S]*?)\s*<\/card>/i);
-
-        if (!match) {
-            return { text: content, cardData: null };
-        }
+        const match = content.match(/<card>\s*([\s\S]*?)\s*<\/card>/i);
+        if (!match) return { text: content, cardData: null };
 
         try {
             const cardData = JSON.parse(match[1]);
-
-            if (
-                !cardData ||
-                typeof cardData !== 'object' ||
-                !cardData.name ||
-                !cardData.plan ||
-                !cardData.status ||
-                !cardData.action
-            ) {
+            if (!cardData || typeof cardData !== 'object' || !cardData.name) {
                 return { text: content, cardData: null };
             }
 
-            const text = (
-                content.slice(0, match.index) +
-                content.slice(match.index + match[0].length)
-            ).trim();
-
+            const text = (content.slice(0, match.index) + content.slice(match.index + match[0].length)).trim();
             return { text, cardData };
         } catch (error) {
-            console.error('Failed to parse saved member card:', error);
             return { text: content, cardData: null };
         }
     }
@@ -366,14 +354,12 @@
             const textNode = document.createElement('div');
             textNode.className = 'markdown-body';
             textNode.innerHTML = renderMarkdown(text);
-
             element.appendChild(textNode);
         }
 
         if (cardData) {
             const cardWrapper = document.createElement('div');
             cardWrapper.innerHTML = generateMemberCard(cardData);
-
             element.appendChild(cardWrapper);
         }
     });
@@ -382,10 +368,8 @@
         const div = document.createElement('div');
         div.className = "flex w-full opacity-0 translate-y-2 transition-all duration-300";
         
-        // User text is escaped so typed HTML can't run; AI/loading content is already prepared HTML
         let contentHtml = sender === 'user' ? escapeHtml(text) : text;
         if (cardData) {
-            // Append the rich HTML card below the text if data exists
             contentHtml += generateMemberCard(cardData);
         }
 
@@ -405,13 +389,8 @@
         
         chatMessages.appendChild(div);
         
-        requestAnimationFrame(() => {
-            div.classList.remove('opacity-0', 'translate-y-2');
-        });
-        
-        setTimeout(() => {
-            chatContainer.scrollTop = chatContainer.scrollHeight;
-        }, 50);
+        requestAnimationFrame(() => div.classList.remove('opacity-0', 'translate-y-2'));
+        setTimeout(() => chatContainer.scrollTop = chatContainer.scrollHeight, 50);
     }
 
     async function handleSend() {
@@ -421,7 +400,6 @@
         if (inputWrapper.classList.contains('input-centered')) {
             inputWrapper.classList.remove('input-centered');
             inputWrapper.classList.add('input-bottom');
-            
             greetingContainer.classList.remove('greeting-visible');
             greetingContainer.classList.add('greeting-hidden');
         }
@@ -431,7 +409,6 @@
         chatInput.style.height = 'auto';
         
         const loadingId = 'loading-' + Date.now();
-        
         const loadingHtml = `
             <div class="flex items-center gap-2.5 text-[#7a7a7a] font-medium font-sans text-[12.5px]">
                 <svg viewBox="-200 -200 400 400" class="w-4 h-4 animate-spin shrink-0" style="fill: none; stroke: currentColor; stroke-width: 26; stroke-linecap: round; stroke-linejoin: round;">
@@ -457,27 +434,36 @@
                 currentSessionId = data.session_id;
                 window.history.replaceState(null, '', `/chat?session_id=${currentSessionId}`);
                 
-                let tempChat = document.querySelector('.temp-chat');
-                
-                if (!tempChat) {
+                let tempWrapper = document.querySelector('.temp-chat-wrapper');
+                if (!tempWrapper) {
                     const folder = document.getElementById('agent-desk-folder');
-                    folder.style.display = 'flex';
-                    document.getElementById('agent-desk-folder-caret').style.transform = 'rotate(0deg)';
-                    
-                    tempChat = document.createElement('a');
-                    tempChat.className = 'nav-item active w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] font-sans';
-                    tempChat.innerHTML = `
-                        <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
-                        <span class="truncate sidebar-text">New Chat</span>
-                    `;
-                    folder.insertBefore(tempChat, folder.firstChild);
+                    if(folder) {
+                        folder.style.display = 'flex';
+                        const caret = document.getElementById('agent-desk-folder-caret');
+                        if (caret) caret.style.transform = 'rotate(0deg)';
+                        
+                        tempWrapper = document.createElement('div');
+                        tempWrapper.className = 'relative group w-full flex items-center justify-between temp-chat-wrapper';
+                        tempWrapper.innerHTML = `
+                            <a href="/chat?session_id=${currentSessionId}" class="nav-item active w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] pr-8">
+                                <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
+                                <span class="truncate sidebar-text temp-chat-title">New Chat</span>
+                            </a>
+                            <button onclick="openSessionMenu(event, '${currentSessionId}', this)" class="absolute right-1 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] sidebar-extra shrink-0 temp-chat-kebab">
+                                <i class="ph-bold ph-dots-three-vertical text-[14px]"></i>
+                            </button>
+                        `;
+                        folder.insertBefore(tempWrapper, folder.firstChild);
+                    }
                 } else {
-                    tempChat.classList.remove('temp-chat');
+                    tempWrapper.classList.remove('temp-chat-wrapper');
+                    const link = tempWrapper.querySelector('a');
+                    if (link) link.href = `/chat?session_id=${currentSessionId}`;
+                    const kebab = tempWrapper.querySelector('button');
+                    if (kebab) kebab.setAttribute('onclick', `openSessionMenu(event, '${currentSessionId}', this)`);
                 }
-
-                tempChat.href = `/chat?session_id=${currentSessionId}`;
                 
-                const titleSpan = tempChat.querySelector('.truncate');
+                const titleSpan = tempWrapper ? tempWrapper.querySelector('.temp-chat-title') : null;
                 if (titleSpan) {
                     titleSpan.style.transition = 'opacity 0.2s ease';
                     titleSpan.style.opacity = '0';
@@ -493,14 +479,15 @@
 
             document.getElementById(loadingId).remove();
             
-            // Render AI reply as markdown, then attach card if backend sent card_data
             const conversationalText = data.message
                 ? `<div class="markdown-body">${renderMarkdown(data.message)}</div>`
                 : '';
             appendMessage(conversationalText, 'ai', data.card_data);
 
         } catch (error) {
-            document.getElementById(loadingId).remove();
+            if(document.getElementById(loadingId)) {
+                document.getElementById(loadingId).remove();
+            }
             appendMessage('Connection error with AI Agent. Is Ollama running?', 'ai');
         }
     }

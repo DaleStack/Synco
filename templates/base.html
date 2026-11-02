@@ -8,8 +8,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <script>
-        /* Shared accessibility engine: Sidebar quick-prefs and the Accessibility page both use this,
-           so scale / theme / motion are applied (and synced) from one place. Frontend-only (localStorage). */
         (function () {
             var K = { scale: 'synco_scale', theme: 'synco_theme', motion: 'synco_reduce_motion' };
             function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -27,7 +25,7 @@
                     var p = this.read(), root = document.documentElement;
                     root.style.setProperty('--ui-scale', p.scale === 'small' ? '0.9' : p.scale === 'large' ? '1.1' : '1');
                     root.setAttribute('data-theme', p.theme);
-                    root.style.removeProperty('--bg-main');      // theme comes from [data-theme] CSS below
+                    root.style.removeProperty('--bg-main');
                     root.style.removeProperty('--bg-sidebar');
                     if (document.body) document.body.classList.toggle('reduce-motion', p.motion);
                 },
@@ -48,20 +46,16 @@
             --text-secondary: #9e9e9e;
             --accent: #d4d4d4;
             --divider: #2a2a2a;
-            --header-h: 3.5rem;      /* sidebar header height; the expand button is centred on the same axis */
+            --header-h: 3.5rem;
             --logo-size: 1.5rem;
             --toggle-size: 1.75rem;
-            --sb-dur: 0.3s;          /* sidebar collapse / expand duration */
-            --sb-ease: cubic-bezier(0.4, 0, 0.2, 1);   /* ease-in-out */
-            
+            --sb-dur: 0.3s;
+            --sb-ease: cubic-bezier(0.4, 0, 0.2, 1);
             --font-sans: 'Inter', sans-serif;
             --font-serif: 'Newsreader', serif;
-            
-            /* Accessibility Scaling Variable */
             --ui-scale: 1;
         }
 
-        /* OLED theme: every surface token follows the theme, not just the two backgrounds */
         :root[data-theme="oled"] {
             --bg-sidebar: #000000;
             --bg-main: #000000;
@@ -71,31 +65,17 @@
             --divider: #1c1c1c;
         }
 
-        /* Prevent all transitions on initial load to stop bouncing/spinning */
-        .preload * {
-            transition: none !important;
-        }
+        .preload * { transition: none !important; }
 
-        /* Lock the body to the exact viewport so it never native-scrolls */
         body {
-            font-family: var(--font-sans);
-            background-color: var(--bg-main);
-            color: var(--text-primary);
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden !important; 
-            margin: 0;
-            padding: 0;
+            font-family: var(--font-sans); background-color: var(--bg-main); color: var(--text-primary);
+            width: 100vw; height: 100vh; overflow: hidden !important; margin: 0; padding: 0;
         }
 
-        /* The wrapper acts as the new "screen" inside the body */
         #ui-scale-wrapper {
-            display: flex;
-            position: relative;
-            width: calc(100vw / var(--ui-scale));
-            height: calc(100vh / var(--ui-scale));
-            transform: scale(var(--ui-scale));
-            transform-origin: top left;
+            display: flex; position: relative;
+            width: calc(100vw / var(--ui-scale)); height: calc(100vh / var(--ui-scale));
+            transform: scale(var(--ui-scale)); transform-origin: top left;
             transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), 
                         width 0.4s cubic-bezier(0.22, 1, 0.36, 1), 
                         height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
@@ -108,125 +88,84 @@
         ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
 
-        /* Sleek Nav Items */
         .nav-item { color: var(--text-secondary); transition: all 0.15s ease; }
         .nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
         .nav-item.active { background-color: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
         .nav-item.active i.ph, .nav-item.active i.ph-fill { color: #10b981; }
 
-        /* --- MOBILE-FIRST RESPONSIVE SIDEBAR --- */
         .sidebar { 
-            position: absolute;
-            top: 0;
-            left: 0;
-            z-index: 40;
-            width: 14rem;
-            height: 100%;
-            transform: translateX(-100%);
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width var(--sb-dur) var(--sb-ease);
+            position: absolute; top: 0; left: 0; z-index: 40; width: 14rem; height: 100%;
+            transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width var(--sb-dur) var(--sb-ease);
         }
 
         body.sidebar-mobile-open .sidebar { transform: translateX(0); }
 
-        /* Mobile Backdrop */
         #mobile-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(2px);
-            z-index: 35;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px);
+            z-index: 35; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
         }
         body.sidebar-mobile-open #mobile-backdrop { opacity: 1; pointer-events: auto; }
 
-        /* Accessibility: Reduce Motion */
         body.reduce-motion * {
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0.01ms !important;
-            scroll-behavior: auto !important;
+            animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important; scroll-behavior: auto !important;
         }
         body.reduce-motion #ui-scale-wrapper { transition: none !important; }
 
-        /* Expand Button */
         .expand-btn {
-            position: absolute;
-            top: calc((var(--header-h) - var(--toggle-size)) / 2);
-            left: 0.75rem;
+            position: absolute; top: calc((var(--header-h) - var(--toggle-size)) / 2); left: 0.75rem;
             display: flex; align-items: center; justify-content: center;
             width: var(--toggle-size); height: var(--toggle-size); border-radius: 0.5rem;
-            opacity: 1;
-            pointer-events: auto;
-            transition: opacity 0.3s ease;
-            z-index: 30;
+            opacity: 1; pointer-events: auto; transition: opacity 0.3s ease; z-index: 30;
         }
         .expand-btn:hover { background-color: var(--bg-hover); }
         body.sidebar-mobile-open .expand-btn { opacity: 0; pointer-events: none; }
 
-        /* --- DESKTOP STYLES (>= 768px) --- */
         @media (min-width: 768px) {
             .sidebar { position: relative; transform: translateX(0); width: 14rem; }
             #mobile-backdrop { display: none; }
-            .expand-btn { display: none; }   /* the toggle now lives in the sidebar header in both states */
+            .expand-btn { display: none; } 
 
-            /* Desktop Collapsed State.
-               Nothing is display:none-snapped: widths, paddings, gaps and opacity all transition together. */
             body.sidebar-collapsed .sidebar { width: 4.5rem; }
 
-            /* Labels / extras: fade out first, then collapse to zero width (no reserved space) */
             body.sidebar-collapsed .sidebar-text,
             body.sidebar-collapsed .sidebar-extra {
                 max-width: 0; opacity: 0; visibility: hidden;
                 transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
             }
 
-            /* Nav rows: the icon glides to the centre of the rail via padding (calc'd from the rail width) */
             body.sidebar-collapsed .sidebar .nav-item,
             body.sidebar-collapsed .sidebar .folder-row {
-                gap: 0;
-                padding-left: calc((4.5rem - 1px) / 2 - 0.625rem - var(--nav-icon, 15px) / 2);
-                padding-right: 0;
+                gap: 0; padding-left: calc((4.5rem - 1px) / 2 - 0.625rem - var(--nav-icon, 15px) / 2); padding-right: 0;
             }
-            body.sidebar-collapsed .sidebar .folder-row > div { gap: 0; }
-
-            body.sidebar-collapsed #agent-desk-folder,
-            body.sidebar-collapsed #settings-folder {
-                padding-left: 0 !important;
-                margin-left: 0 !important;
-                margin-top: 0 !important;
+            
+            /* THIS HIDES THE CHAT FOLDER & ICONS ENTIRELY WHEN COLLAPSED */
+            body.sidebar-collapsed .all-chats-section {
+                opacity: 0; visibility: hidden; max-height: 0; margin: 0; padding: 0; overflow: hidden;
+                transition: all var(--sb-dur) var(--sb-ease);
             }
-            body.sidebar-collapsed #agent-desk-folder .nav-item::before,
-            body.sidebar-collapsed #agent-desk-folder .nav-item::after,
-            body.sidebar-collapsed #settings-folder .nav-item::before,
-            body.sidebar-collapsed #settings-folder .nav-item::after { opacity: 0; }
+            
+            body.sidebar-collapsed .sidebar .profile-container { 
+                padding: 0.5rem 0.25rem; 
+                flex-direction: column-reverse; 
+                flex-wrap: nowrap;
+            }
+            body.sidebar-collapsed .sidebar .profile-btn { gap: 0; justify-content: center; padding: 0.25rem; }
+            body.sidebar-collapsed .sidebar .settings-btn { margin-bottom: 0.25rem; width: 100%; }
+
+            body.sidebar-collapsed .header-container {
+                padding-inline: calc((4.5rem - 1px - var(--toggle-size)) / 2); 
+            }
+            body.sidebar-collapsed .brand-text {
+                max-width: 0; margin-left: 0; opacity: 0; visibility: hidden;
+                transition: max-width var(--sb-dur) var(--sb-ease), margin-left var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
+            }
+            body.sidebar-collapsed .brand-logo-btn {
+                max-width: 0; opacity: 0; visibility: hidden; pointer-events: none;
+                transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
+            }
         }
 
-        /* --- Smooth Curved Tree-Line Styles --- */
-        #agent-desk-folder, #settings-folder {
-            position: relative; padding-left: 1.25rem; margin-top: 0.15rem;
-        }
-        #agent-desk-folder .nav-item, #settings-folder .nav-item { position: relative; }
-
-        #agent-desk-folder .nav-item::before, #settings-folder .nav-item::before {
-            content: ''; position: absolute; left: -0.75rem; top: -1rem; height: calc(50% + 1rem); width: 0.5rem;
-            border-left: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);
-            border-bottom-left-radius: 6px; pointer-events: none; transition: opacity var(--sb-dur) ease;
-        }
-        #agent-desk-folder .nav-item:first-child::before, #settings-folder .nav-item:first-child::before {
-            top: -0.5rem; height: calc(50% + 0.5rem);
-        }
-        #agent-desk-folder .nav-item:not(:last-child)::after, #settings-folder .nav-item:not(:last-child)::after {
-            content: ''; position: absolute; left: -0.75rem; top: 50%; height: calc(50% + 1rem);
-            border-left: 1px solid var(--border-color); pointer-events: none; transition: opacity var(--sb-dur) ease;
-        }
-        
-
-        /* --- Header / brand alignment ---
-           Expanded : [logo][brand name] ............ [toggle]   (one flex row, one shared vertical axis)
-           Collapsed: only the sidebar toggle, centred in the rail. The logo and brand name fade out and collapse to zero width,
-           so nothing is reserved for them. The logo box is toggle-sized so the logo keeps its x-position when expanded. */
         .header-container {
             display: flex; align-items: center; justify-content: space-between;
             height: var(--header-h); padding-inline: calc(1rem - (var(--toggle-size) - var(--logo-size)) / 2); flex-shrink: 0;
@@ -253,29 +192,17 @@
         }
         .sidebar-toggle:hover { background-color: var(--bg-hover); }
 
-        /* Labels & extras: fade in after the width opens up (collapsed rules live in the desktop media block) */
         .sidebar-text, .sidebar-extra {
             overflow: hidden; white-space: nowrap; opacity: 1; visibility: visible;
             transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
         }
         .sidebar-text { max-width: 14rem; }
         .sidebar-extra { max-width: 6rem; }
-        #agent-desk-folder .nav-item { --nav-icon: 14px; }
-        .sidebar .nav-item {
-            transition: background-color 0.15s ease, color 0.15s ease,
-                        padding var(--sb-dur) var(--sb-ease), gap var(--sb-dur) var(--sb-ease);
-        }
-        .sidebar .folder-row {
-            transition: color 0.15s ease, background-color 0.15s ease, padding var(--sb-dur) var(--sb-ease);
-        }
-        .sidebar .folder-row > div { transition: gap var(--sb-dur) var(--sb-ease); }
+        
+        .sidebar .nav-item { transition: background-color 0.15s ease, color 0.15s ease, padding var(--sb-dur) var(--sb-ease), gap var(--sb-dur) var(--sb-ease); }
         .divider-line { background-color: var(--divider); }
-        .folder-row:hover { background-color: var(--bg-hover); }
 
-        /* --- Shared page layout: headers and content share one left edge ---
-           Use .page-header / .page-title-block for the title area and .page-body for the content below it.
-           Both read --page-px, so titles, descriptions, cards, charts and panels always start at the same x. */
-        :root { --page-px: 1rem; --page-title-inset: 2.5rem; }          /* phones: title clears the hamburger button */
+        :root { --page-px: 1rem; --page-title-inset: 2.5rem; }         
         @media (min-width: 768px) { :root { --page-px: 2rem; --page-title-inset: 0rem; } }
         .page-header {
             flex-shrink: 0; z-index: 10; width: 100%;
@@ -284,15 +211,11 @@
         @media (min-width: 768px) { .page-header { padding-top: 1.25rem; } }
         .page-body { padding-inline: var(--page-px); }
         .page-title-block { margin-left: var(--page-title-inset); }
-        /* Compat: older pages shifted their title block to make room for the old expand button. The toggle now lives in
-           the sidebar header, so on tablet/desktop no title block is ever indented beyond the content grid. */
         @media (min-width: 768px) { body [id$="title-block"] { margin-left: 0 !important; } }
 
-        /* --- Profile + Settings triggers --- */
         .sidebar .profile-container {
             position: relative; gap: 0.25rem; border-top-color: var(--divider);
-            flex-wrap: wrap; justify-content: center;
-            transition: padding var(--sb-dur) var(--sb-ease);
+            flex-wrap: wrap; justify-content: center; transition: padding var(--sb-dur) var(--sb-ease);
         }
         .profile-btn {
             display: flex; align-items: center; gap: 0.625rem; flex: 1 1 0; min-width: 3rem;
@@ -314,9 +237,6 @@
         .profile-caret { transition: transform 0.2s ease; }
         .profile-btn[aria-expanded="true"] .profile-caret { transform: rotate(90deg); }
 
-        /* --- Floating popovers (shared by Settings + Profile: identical size/position/style) ---
-           Mobile (<768px): opens upward inside the sidebar.
-           Tablet/Desktop (>=768px): opens as a flyout on the RIGHT of the sidebar, flush with its outer right edge. */
         .popover {
             position: absolute; bottom: calc(100% + 0.5rem); left: 0.5rem; right: auto;
             width: 14.5rem; max-width: calc(100vw - 1.5rem);
@@ -333,16 +253,14 @@
         #settings-popover { left: auto; right: 0.5rem; transform-origin: bottom right; }
 
         @media (min-width: 768px) {
-            .popover, #settings-popover, #profile-popover {
-                left: calc(100% + 1px + 0.375rem); /* 1px = sidebar border, so the gap starts at the outer edge */
-                right: auto; bottom: 0;
+            .popover, #settings-popover, #profile-popover, #session-popover {
+                left: calc(100% + 1px + 0.375rem); right: auto; bottom: 0;
                 max-height: calc((100vh / var(--ui-scale)) - 1.5rem); overflow-y: auto;
                 transform: translateX(-10px) scale(0.97); transform-origin: left bottom;
             }
-            .popover.open, #settings-popover.open, #profile-popover.open { transform: translateX(0) scale(1); }
+            .popover.open, #settings-popover.open, #profile-popover.open, #session-popover.open { transform: translateX(0) scale(1); }
         }
 
-        /* Account menu: stacked directly ABOVE the profile card (position is set from the card's bounding rect in JS) */
         #profile-popover.popover--above { transform: translateY(8px) scale(0.97); transform-origin: bottom left; }
         #profile-popover.popover--above.open { transform: translateY(0) scale(1); }
 
@@ -352,10 +270,7 @@
             font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #7a7a7a;
         }
         .popover-header i { font-size: 13px; }
-        .popover-label {
-            padding: 0.4rem 0.6rem 0.25rem; font-size: 9.5px; font-weight: 600;
-            letter-spacing: 0.08em; text-transform: uppercase; color: #7a7a7a;
-        }
+        .popover-label { padding: 0.4rem 0.6rem 0.25rem; font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #7a7a7a; }
         .popover-divider { height: 1px; background: var(--divider); margin: 0.375rem 0.25rem; }
         .popover-item {
             display: flex; align-items: center; gap: 0.625rem; width: 100%;
@@ -381,32 +296,10 @@
         .switch::after { content: ''; position: absolute; top: 1px; left: 1px; width: calc(1.1rem - 4px); height: calc(1.1rem - 4px); border-radius: 50%; background: #9e9e9e; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease; }
         .switch[aria-checked="true"] { background: #10b981; border-color: #10b981; }
         .switch[aria-checked="true"]::after { transform: translateX(0.9rem); background: #fff; }
-
-        @media (min-width: 768px) {
-            /* Collapsed header: only the toggle icon, centred in the rail */
-            body.sidebar-collapsed .header-container {
-                padding-inline: calc((4.5rem - 1px - var(--toggle-size)) / 2);   /* toggle centred in the rail */
-            }
-            body.sidebar-collapsed .brand-text {
-                max-width: 0; margin-left: 0; opacity: 0; visibility: hidden;
-                transition: max-width var(--sb-dur) var(--sb-ease), margin-left var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
-            }
-            body.sidebar-collapsed .brand-logo-btn {
-                max-width: 0; opacity: 0; visibility: hidden; pointer-events: none;
-                transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
-            }
-            /* Collapsed footer: avatar and gear wrap into a centred stack as the rail narrows */
-            body.sidebar-collapsed .sidebar .profile-container { padding: 0.5rem 0.25rem; }
-            body.sidebar-collapsed .sidebar .profile-btn { gap: 0; justify-content: center; padding: 0.25rem; }
-        }
-
-        .prose strong { color: var(--text-primary); font-weight: 600; }
-        .input-container { box-shadow: 0 -10px 40px var(--bg-main); }
     </style>
 </head>
 
     <body class="flex h-screen w-full antialiased text-sm preload">
-
         <div id="ui-scale-wrapper">
 
             <!-- Mobile Dimming Backdrop -->
@@ -424,10 +317,7 @@
                         </div>
                         
                         <div class="flex flex-col justify-center brand-text">
-                            <h1 id="global-gym-name" class="text-[14px] font-medium tracking-tight text-[#ececec] leading-tight truncate max-w-[120px]">
-                                Synco
-                            </h1>
-                            <span id="global-gym-attribution" class="hidden text-[8.5px] text-[#7a7a7a] font-medium uppercase tracking-widest leading-tight mt-0.5">Powered by Synco</span>
+                            <h1 id="global-gym-name" class="text-[14px] font-medium tracking-tight text-[#ececec] leading-tight truncate max-w-[120px]">Synco</h1>
                         </div>
                     </div>
                     
@@ -438,6 +328,11 @@
 
                 <!-- Navigation Links -->
                 <nav class="flex-1 px-2.5 py-2 space-y-0.5 overflow-y-auto flex flex-col">
+
+                    <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] hover:text-[#ececec]" data-tooltip="New Chat">
+                        <i class="ph ph-pencil-simple text-[15px] shrink-0"></i>
+                        <span class="sidebar-text font-medium">New chat</span>
+                    </a>
 
                     <a href="/members" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/members' %}active{% endif %}" data-tooltip="Members">
                         <i class="ph ph-users text-[15px] shrink-0"></i>
@@ -453,41 +348,33 @@
 
                     <div class="h-px divider-line my-2 mx-1 rounded-full"></div>
 
-                    <!-- Agent Desk Folder -->
-                    <div class="flex flex-col mb-1">
-                        <!-- Added data-is-folder="true" -->
-                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')" data-tooltip="Agent Desk" data-is-folder="true">
-                            <div class="flex items-center gap-2.5">
-                                <i class="ph ph-robot text-[15px] shrink-0"></i>
-                                <span class="sidebar-text text-[13px]">Agent Desk</span>
-                            </div>
-                            <div class="flex items-center gap-1 sidebar-extra">
-                                <!-- Added context for New Chat -->
-                                <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="p-0.5 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] transition-colors always-tooltip" data-tooltip="New Chat" data-tooltip-context="Agent Desk Action">
-                                    <i class="ph-bold ph-plus text-[11px]"></i>
-                                </a>
-                                <i id="agent-desk-folder-caret" class="ph ph-caret-down text-[10px] transition-transform duration-200"></i>
-                            </div>
+                    <!-- "ALL" Folder Label (Text-Style Toggle) -->
+                    <div class="flex flex-col mb-1 all-chats-section">
+                        <div class="flex items-center gap-1.5 px-2.5 py-1.5 mt-2 w-full select-none cursor-pointer text-[#7a7a7a] hover:text-[#ececec] transition-colors" onclick="toggleFolder('agent-desk-folder')" data-tooltip="All Chats" data-is-folder="true">
+                            <span class="sidebar-text text-[11px] font-bold uppercase tracking-wider">All</span>
+                            <i id="agent-desk-folder-caret" class="ph-bold ph-caret-down text-[10px] transition-transform duration-200 sidebar-text"></i>
                         </div>
                         
-                        <div id="agent-desk-folder" class="flex flex-col mt-0.5 overflow-hidden transition-all duration-300 space-y-0.5">
+                        <div id="agent-desk-folder" class="flex flex-col mt-0.5 transition-all duration-300 space-y-0.5 relative">
                             {% for session in sessions %}
-                            <!-- Added data-tooltip-context="Agent Desk" -->
-                            <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if current_session and current_session.id == session.id %}active{% endif %}" data-tooltip="{{ session.title }}" data-tooltip-context="Agent Desk">
-                                <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
-                                <span class="truncate sidebar-text">{{ session.title }}</span>
-                            </a>
+                            <div class="relative group w-full flex items-center justify-between">
+                                <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] pr-8 {% if current_session and current_session.id == session.id %}active{% endif %}" data-tooltip="{{ session.title }}" data-tooltip-context="Chat">
+                                    <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
+                                    <span class="truncate sidebar-text">{{ session.title }}</span>
+                                </a>
+                                <button onclick="openSessionMenu(event, '{{ session.id }}', this)" class="absolute right-1 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] sidebar-extra shrink-0" aria-label="Session Options">
+                                    <i class="ph-bold ph-dots-three-vertical text-[14px]"></i>
+                                </button>
+                            </div>
                             {% endfor %}
                         </div>
                     </div>
 
-
                 </nav>
 
-                <!-- Profile + Settings (floating popovers open upward) -->
+                <!-- Profile + Settings -->
                 <div class="p-3 profile-container flex justify-between items-center mb-1 border-t">
 
-                    <!-- Profile popover -->
                     <div id="profile-popover" class="popover popover--above" role="menu" aria-label="Account menu">
                         <div class="popover-header"><i class="ph ph-user-circle"></i><span>Account</span></div>
                         <div class="px-2.5 pb-1 flex items-center gap-2">
@@ -501,7 +388,6 @@
                         </a>
                     </div>
 
-                    <!-- Settings popover (all original settings links preserved) -->
                     <div id="settings-popover" class="popover" role="menu" aria-label="Settings">
                         <div class="popover-header"><i class="ph ph-gear"></i><span>Settings</span></div>
                         {% if user.role.value == 'admin' %}
@@ -557,7 +443,6 @@
             </aside>
 
             <main class="flex-1 relative flex flex-col h-full w-full" style="background-color: var(--bg-main);">
-                
                 <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors always-tooltip" data-tooltip="Expand Sidebar" aria-label="Expand sidebar">
                     <i class="ph ph-sidebar-simple text-[20px]"></i>
                 </button>
@@ -565,26 +450,29 @@
                 {% block content %}{% endblock %}
             </main>
 
-        </div>
+            <!-- THIS IS THE FIX: The Popover is now outside the sidebar entirely -->
+            <div id="session-popover" class="popover flex flex-col" style="width: 10.5rem;" role="menu" aria-label="Session options">
+                <button class="popover-item" onclick="handleSessionAction('pin')">
+                    <i class="ph ph-push-pin text-[15px]"></i><span>Pin</span>
+                </button>
+                <button class="popover-item" onclick="handleSessionAction('rename')">
+                    <i class="ph ph-pencil-simple text-[15px]"></i><span>Rename</span>
+                </button>
+                <button class="popover-item danger" onclick="handleSessionAction('delete')">
+                    <i class="ph ph-trash text-[15px]"></i><span>Delete</span>
+                </button>
+            </div>
+
+        </div> <!-- End of ui-scale-wrapper -->
 
         <script>
-            // Fetch and cache the custom Gym Name for the sidebar
             window.addEventListener('DOMContentLoaded', async () => {
                 const titleEl = document.getElementById('global-gym-name');
-                const attrEl = document.getElementById('global-gym-attribution');
                 if (!titleEl) return;
 
                 const updateSidebarBranding = (name) => {
                     const cleanName = (name || '').trim() || 'Synco';
                     titleEl.innerText = cleanName;
-                    
-                    if (attrEl) {
-                        if (cleanName.toLowerCase() !== 'synco') {
-                            attrEl.classList.remove('hidden');
-                        } else {
-                            attrEl.classList.add('hidden');
-                        }
-                    }
                 };
 
                 const cachedName = sessionStorage.getItem('gym_name');
@@ -632,22 +520,22 @@
                 }
             });
 
-            function toggleFolder(folderId) {
+            // Make sure toggleFolder is exposed globally for the onclick attribute
+            window.toggleFolder = function(folderId) {
                 const folder = document.getElementById(folderId);
                 const caret = document.getElementById(folderId + '-caret');
                 
                 if (folder.style.display === 'none') {
                     folder.style.display = 'flex';
-                    caret.style.transform = 'rotate(0deg)';
+                    if (caret) caret.style.transform = 'rotate(0deg)';
                     localStorage.setItem('synco_folder_' + folderId, 'open');
                 } else {
                     folder.style.display = 'none';
-                    caret.style.transform = 'rotate(-90deg)';
+                    if (caret) caret.style.transform = 'rotate(-90deg)';
                     localStorage.setItem('synco_folder_' + folderId, 'closed');
                 }
-            }
+            };
 
-            // --- SYNCHRONOUS UI RESTORATION ---
             (function applyInitialStates() {
                 if (window.syncoPrefs) window.syncoPrefs.apply();
 
@@ -655,65 +543,101 @@
                     document.body.classList.add('sidebar-collapsed');
                     syncToggleLabels();
                 }
-
-                ['agent-desk-folder', 'settings-folder'].forEach(folderId => {
+                
+                ['agent-desk-folder'].forEach(folderId => {
                     const folder = document.getElementById(folderId);
                     const caret = document.getElementById(folderId + '-caret');
-                    if (!folder || !caret) return;
+                    if (!folder) return;
                     
                     const state = localStorage.getItem('synco_folder_' + folderId);
-                    const defaultState = folderId === 'agent-desk-folder' ? 'open' : 'closed';
+                    const defaultState = 'open'; 
                     
                     if (state === 'open' || (!state && defaultState === 'open')) {
                         folder.style.display = 'flex';
-                        caret.style.transform = 'rotate(0deg)';
+                        if (caret) caret.style.transform = 'rotate(0deg)';
                     } else {
                         folder.style.display = 'none';
-                        caret.style.transform = 'rotate(-90deg)';
+                        if (caret) caret.style.transform = 'rotate(-90deg)';
                     }
                 });
             })();
 
-            // --- FLOATING POPOVERS (Settings + Profile) & QUICK PREFERENCES ---
             (function initPopovers() {
                 const P = window.syncoPrefs;
+                const sessionMenu = { trigger: null, panel: document.getElementById('session-popover'), mode: 'flyout' };
                 const menus = [
                     { trigger: document.getElementById('settings-trigger'), panel: document.getElementById('settings-popover'), mode: 'flyout' },
-                    { trigger: document.getElementById('profile-trigger'),  panel: document.getElementById('profile-popover'), mode: 'above' }
-                ].filter(m => m.trigger && m.panel);
+                    { trigger: document.getElementById('profile-trigger'),  panel: document.getElementById('profile-popover'), mode: 'above' },
+                    sessionMenu
+                ].filter(m => m.panel);
 
                 function closeAll(except) {
                     menus.forEach(m => {
                         if (m === except) return;
                         m.panel.classList.remove('open');
-                        m.trigger.setAttribute('aria-expanded', 'false');
+                        if(m.trigger) m.trigger.setAttribute('aria-expanded', 'false');
                     });
                 }
-                // Anchor positioning from the trigger's live bounding rect. Everything is measured in screen space and converted
-                // back through the current UI scale, so it holds at any zoom / interface scale / sidebar state.
-                //  - 'above'  (Account menu, all screen sizes): stacked directly above the profile card, left edges aligned.
-                //  - 'flyout' (Settings menu, >=768px): opens to the right of the sidebar, level with the gear.
+
+                // Properly calculates where the popover should appear globally
+                window.openSessionMenu = function(e, sessionId, btnEl) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    window.activeSessionId = sessionId;
+                    sessionMenu.trigger = btnEl;
+                    
+                    const willOpen = !sessionMenu.panel.classList.contains('open');
+                    closeAll(sessionMenu);
+                    
+                    if (willOpen) {
+                        const wrapper = document.getElementById('ui-scale-wrapper');
+                        const rect = btnEl.getBoundingClientRect();
+                        const wrapperRect = wrapper.getBoundingClientRect();
+                        const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+                        
+                        const top = (rect.bottom - wrapperRect.top) / scale;
+                        const left = (rect.right - wrapperRect.left) / scale - 120; // 120px offset to left-align below the button
+                        
+                        sessionMenu.panel.style.top = top + 'px';
+                        sessionMenu.panel.style.left = left + 'px';
+                        sessionMenu.panel.style.bottom = 'auto';
+                        sessionMenu.panel.style.right = 'auto';
+                        
+                        sessionMenu.panel.classList.add('open');
+                    } else {
+                        sessionMenu.panel.classList.remove('open');
+                    }
+                };
+
+                window.handleSessionAction = function(action) {
+                    if (!window.activeSessionId) return;
+                    alert(`Action [${action}] executed on session [${window.activeSessionId}]`);
+                    closeAll();
+                };
+
                 const flyoutMq = window.matchMedia('(min-width: 768px)');
                 function positionPanel(menu) {
+                    if(menu === sessionMenu) return; 
+
                     const p = menu.panel;
-                    const host = p.offsetParent || p.parentElement;           // .profile-container
+                    const host = p.offsetParent || p.parentElement;
                     const hostRect = host.getBoundingClientRect();
-                    const s = host.offsetWidth ? hostRect.width / host.offsetWidth : 1;   // current UI scale
+                    const s = host.offsetWidth ? hostRect.width / host.offsetWidth : 1; 
                     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-                    const margin = rem * 0.5;                                   // minimum distance from viewport edges
+                    const margin = rem * 0.5;
                     const vw = window.innerWidth, vh = window.innerHeight;
                     const t = menu.trigger.getBoundingClientRect();
 
                     if (menu.mode === 'above') {
-                        const gap = rem * 0.625 * s;                            // ~10px gap between menu and profile card
+                        const gap = rem * 0.625 * s;
                         const wLocal = Math.min(Math.max(t.width / s, rem * 11.5), (vw - margin * 2) / s);
-                        p.style.width = wLocal + 'px';                         // as wide as the card (with a usable minimum)
-                        const maxH = Math.max(t.top - gap - margin, 0);        // room available above the card
+                        p.style.width = wLocal + 'px'; 
+                        const maxH = Math.max(t.top - gap - margin, 0); 
                         p.style.maxHeight = (maxH / s) + 'px';
                         p.style.overflowY = 'auto';
                         const h = Math.min(p.offsetHeight * s, maxH);
                         const left = Math.max(margin, Math.min(t.left, vw - margin - wLocal * s));
-                        const top = t.top - gap - h;                           // bottom edge sits one gap above the card's top edge
+                        const top = t.top - gap - h; 
                         p.style.right = 'auto';
                         p.style.bottom = 'auto';
                         p.style.left = ((left - hostRect.left) / s - host.clientLeft) + 'px';
@@ -725,10 +649,8 @@
                     const maxH = vh - margin * 2;
                     p.style.maxHeight = (maxH / s) + 'px';
                     const h = Math.min(p.offsetHeight * s, maxH);
-                    // Preferred: panel top = trigger top. The gear sits at the bottom of the sidebar, so when the panel would
-                    // run off-screen it grows upward instead, with its bottom edge level with the trigger's bottom edge.
                     let top = (t.top + h + margin <= vh) ? t.top : t.bottom - h;
-                    top = Math.max(margin, Math.min(top, vh - margin - h));    // never leave the viewport
+                    top = Math.max(margin, Math.min(top, vh - margin - h));
                     p.style.bottom = 'auto';
                     p.style.top = ((top - hostRect.top) / s - host.clientTop) + 'px';
                 }
@@ -738,13 +660,15 @@
                     closeAll(menu);
                     if (willOpen) positionPanel(menu);
                     menu.panel.classList.toggle('open', willOpen);
-                    menu.trigger.setAttribute('aria-expanded', String(willOpen));
+                    if (menu.trigger) menu.trigger.setAttribute('aria-expanded', String(willOpen));
                     const t = document.getElementById('synco-tooltip'); if (t) t.style.opacity = '0';
                     if (willOpen) syncPrefs();
                 }
 
                 menus.forEach(menu => {
-                    menu.trigger.addEventListener('click', (e) => { e.stopPropagation(); toggle(menu); });
+                    if (menu.trigger && menu !== sessionMenu) {
+                        menu.trigger.addEventListener('click', (e) => { e.stopPropagation(); toggle(menu); });
+                    }
                     menu.panel.addEventListener('click', (e) => e.stopPropagation());
                 });
                 document.addEventListener('click', () => closeAll());
@@ -752,12 +676,11 @@
                     if (e.key !== 'Escape') return;
                     const open = menus.find(m => m.panel.classList.contains('open'));
                     closeAll();
-                    if (open) open.trigger.focus();
+                    if (open && open.trigger) open.trigger.focus();
                 });
                 window.addEventListener('resize', () => closeAll());
                 document.querySelectorAll('[onclick*="toggleSidebar"]').forEach(el => el.addEventListener('click', () => closeAll()));
 
-                // ----- Quick preferences (read/write through the shared engine) -----
                 const scaleGroup = document.getElementById('pref-scale');
                 const oledSwitch = document.getElementById('pref-oled');
                 const motionSwitch = document.getElementById('pref-motion');
@@ -780,12 +703,11 @@
                 if (oledSwitch) oledSwitch.addEventListener('click', () => P.save('theme', P.read().theme === 'oled' ? 'default' : 'oled'));
                 if (motionSwitch) motionSwitch.addEventListener('click', () => P.save('motion', !P.read().motion));
 
-                // Anything that changes preferences (this menu, the Accessibility page, another tab) lands here
                 window.addEventListener('synco:prefs-changed', () => {
                     syncPrefs();
                     const open = menus.find(m => m.panel.classList.contains('open'));
-                    if (!open) return;
-                    positionPanel(open);   // scale change animates, so re-anchor once it settles too
+                    if (!open || open === sessionMenu) return; 
+                    positionPanel(open); 
                     setTimeout(() => { if (open.panel.classList.contains('open')) positionPanel(open); }, 400);
                 });
                 window.addEventListener('storage', (e) => {
@@ -802,11 +724,9 @@
                 }, 50);
             });
 
-            // --- RICH CONTEXTUAL TOOLTIP LOGIC ---
             document.addEventListener('DOMContentLoaded', () => {
                 const tooltip = document.createElement('div');
                 tooltip.id = 'synco-tooltip';
-                // Added flex-col and increased padding slightly for rich HTML
                 tooltip.className = 'fixed z-[100] px-3.5 py-2 text-[12px] font-medium rounded-md shadow-lg pointer-events-none opacity-0 transition-all duration-150 flex flex-col justify-center';
                 tooltip.style.backgroundColor = 'var(--bg-input)';
                 tooltip.style.border = '1px solid var(--border-color)';
@@ -829,21 +749,11 @@
                         
                         const text = el.getAttribute('data-tooltip');
                         const context = el.getAttribute('data-tooltip-context');
-                        const isFolder = el.getAttribute('data-is-folder') === 'true';
                         const iconName = el.getAttribute('data-tooltip-icon');
                         
                         if (!text) return;
                         
-                        // Inject Rich HTML based on element type
-                        if (isFolder) {
-                            tooltip.innerHTML = `
-                                <div class="text-[9px] text-[#7a7a7a] font-bold uppercase tracking-widest mb-0.5 leading-none">Directory</div>
-                                <div class="flex items-center gap-1.5 text-[#ececec]">
-                                    <i class="ph-fill ph-folder text-[#9e9e9e]"></i>
-                                    <span>${text}</span>
-                                </div>
-                            `;
-                        } else if (iconName) {
+                        if (iconName) {
                             tooltip.innerHTML = `
                                 <div class="flex items-center gap-2 text-[#ececec]">
                                     <i class="ph ${iconName} text-[15px] text-[#9e9e9e]"></i>
@@ -883,7 +793,6 @@
                 }
             });
         </script>
-        
         {% block scripts %}{% endblock %}
     </body>
 </html>
