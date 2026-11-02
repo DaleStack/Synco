@@ -150,9 +150,15 @@
         const themeSelect = document.getElementById('setting-theme');
         const motionToggle = document.getElementById('setting-motion');
 
-        scaleSelect.value = localStorage.getItem('synco_scale') || 'default';
-        themeSelect.value = localStorage.getItem('synco_theme') || 'default';
-        motionToggle.checked = localStorage.getItem('synco_reduce_motion') === 'true';
+        // Reflect the stored preferences in the controls (also re-run when the sidebar quick-prefs change them)
+        const refreshControls = () => {
+            const p = window.syncoPrefs.read();
+            scaleSelect.value = p.scale;
+            themeSelect.value = p.theme;
+            motionToggle.checked = p.motion;
+        };
+        refreshControls();
+        window.addEventListener('synco:prefs-changed', refreshControls);
 
         // Auto-save listeners
         scaleSelect.addEventListener('change', (e) => {
@@ -174,33 +180,10 @@
         });
     });
 
-    // Apply the settings to the DOM immediately
+    // Apply the settings to the DOM immediately (shared engine in base.html keeps sidebar + page in sync)
     function applyAccessibilitySettings() {
-        const root = document.documentElement;
-        
-        // Handle Scale via the new smooth CSS Variable
-        const scale = localStorage.getItem('synco_scale');
-        if (scale === 'small') root.style.setProperty('--ui-scale', '0.9');
-        else if (scale === 'large') root.style.setProperty('--ui-scale', '1.1');
-        else root.style.setProperty('--ui-scale', '1'); // Default
-
-        // Handle Theme
-        const theme = localStorage.getItem('synco_theme');
-        if (theme === 'oled') {
-            root.style.setProperty('--bg-main', '#000000');
-            root.style.setProperty('--bg-sidebar', '#000000');
-        } else {
-            root.style.setProperty('--bg-main', '#252525');
-            root.style.setProperty('--bg-sidebar', '#1e1e1e');
-        }
-
-        // Handle Motion
-        const reduceMotion = localStorage.getItem('synco_reduce_motion') === 'true';
-        if (reduceMotion) {
-            document.body.classList.add('reduce-motion');
-        } else {
-            document.body.classList.remove('reduce-motion');
-        }
+        window.syncoPrefs.apply();
+        window.syncoPrefs.notify();
     }
 </script>
 {% endblock %}
