@@ -5,16 +5,6 @@
     /* Executive Card Aesthetics - Tighter & Sleeker */
     .exec-card { background-color: #1a1a1a; border-color: #2a2a2a; }
     
-    /* --- Dynamic Title Shift (Fixed Alignment) --- */
-    #access-title-block {
-        transition: margin-left 0.3s ease;
-        margin-left: 2.5rem; 
-    }
-    @media (min-width: 768px) {
-        #access-title-block { margin-left: 0; }
-        body.sidebar-collapsed #access-title-block { margin-left: 2.5rem; }
-    }
-
     .form-select {
         background-color: #252525;
         border-color: #3b3b3b;
@@ -42,15 +32,15 @@
 <section class="flex flex-col h-full w-full relative" style="background-color: var(--bg-main);">
     
     <!-- Header Area -->
-    <div class="px-4 md:px-8 pt-4 md:pt-5 pb-3 border-b shrink-0 z-10 w-full" style="border-color: #2a2a2a; background-color: var(--bg-main);">
-        <div id="access-title-block">
+    <div class="page-header">
+        <div id="access-title-block" class="page-title-block">
             <h2 class="text-lg md:text-xl font-medium mb-0.5 text-[#ececec] tracking-tight">Accessibility</h2>
             <p class="text-[12.5px] text-[#7a7a7a]">Customize your local interface experience.</p>
         </div>
     </div>
     
     <!-- Content Area -->
-    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-4 pb-24 w-full">
+    <div class="page-body flex-1 overflow-y-auto pt-4 pb-24 w-full">
         <div class="max-w-[800px] grid grid-cols-1 gap-4 md:gap-5">
             
             <div class="exec-card rounded-xl border shadow-sm p-5 md:p-6 flex flex-col h-fit">
@@ -150,9 +140,15 @@
         const themeSelect = document.getElementById('setting-theme');
         const motionToggle = document.getElementById('setting-motion');
 
-        scaleSelect.value = localStorage.getItem('synco_scale') || 'default';
-        themeSelect.value = localStorage.getItem('synco_theme') || 'default';
-        motionToggle.checked = localStorage.getItem('synco_reduce_motion') === 'true';
+        // Reflect the stored preferences in the controls (also re-run when the sidebar quick-prefs change them)
+        const refreshControls = () => {
+            const p = window.syncoPrefs.read();
+            scaleSelect.value = p.scale;
+            themeSelect.value = p.theme;
+            motionToggle.checked = p.motion;
+        };
+        refreshControls();
+        window.addEventListener('synco:prefs-changed', refreshControls);
 
         // Auto-save listeners
         scaleSelect.addEventListener('change', (e) => {
@@ -174,33 +170,10 @@
         });
     });
 
-    // Apply the settings to the DOM immediately
+    // Apply the settings to the DOM immediately (shared engine in base.html keeps sidebar + page in sync)
     function applyAccessibilitySettings() {
-        const root = document.documentElement;
-        
-        // Handle Scale via the new smooth CSS Variable
-        const scale = localStorage.getItem('synco_scale');
-        if (scale === 'small') root.style.setProperty('--ui-scale', '0.9');
-        else if (scale === 'large') root.style.setProperty('--ui-scale', '1.1');
-        else root.style.setProperty('--ui-scale', '1'); // Default
-
-        // Handle Theme
-        const theme = localStorage.getItem('synco_theme');
-        if (theme === 'oled') {
-            root.style.setProperty('--bg-main', '#000000');
-            root.style.setProperty('--bg-sidebar', '#000000');
-        } else {
-            root.style.setProperty('--bg-main', '#252525');
-            root.style.setProperty('--bg-sidebar', '#1e1e1e');
-        }
-
-        // Handle Motion
-        const reduceMotion = localStorage.getItem('synco_reduce_motion') === 'true';
-        if (reduceMotion) {
-            document.body.classList.add('reduce-motion');
-        } else {
-            document.body.classList.remove('reduce-motion');
-        }
+        window.syncoPrefs.apply();
+        window.syncoPrefs.notify();
     }
 </script>
 {% endblock %}

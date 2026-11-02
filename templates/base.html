@@ -7,6 +7,36 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        /* Shared accessibility engine: Sidebar quick-prefs and the Accessibility page both use this,
+           so scale / theme / motion are applied (and synced) from one place. Frontend-only (localStorage). */
+        (function () {
+            var K = { scale: 'synco_scale', theme: 'synco_theme', motion: 'synco_reduce_motion' };
+            function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+            function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+            window.syncoPrefs = {
+                read: function () {
+                    var s = get(K.scale);
+                    return {
+                        scale: (s === 'small' || s === 'large') ? s : 'default',
+                        theme: get(K.theme) === 'oled' ? 'oled' : 'default',
+                        motion: get(K.motion) === 'true'
+                    };
+                },
+                apply: function () {
+                    var p = this.read(), root = document.documentElement;
+                    root.style.setProperty('--ui-scale', p.scale === 'small' ? '0.9' : p.scale === 'large' ? '1.1' : '1');
+                    root.setAttribute('data-theme', p.theme);
+                    root.style.removeProperty('--bg-main');      // theme comes from [data-theme] CSS below
+                    root.style.removeProperty('--bg-sidebar');
+                    if (document.body) document.body.classList.toggle('reduce-motion', p.motion);
+                },
+                notify: function () { window.dispatchEvent(new CustomEvent('synco:prefs-changed')); },
+                save: function (key, value) { set(K[key], String(value)); this.apply(); this.notify(); }
+            };
+            window.syncoPrefs.apply();
+        })();
+    </script>
     <style>
         :root {
             --bg-sidebar: #1e1e1e;
@@ -17,12 +47,28 @@
             --text-primary: #ececec;
             --text-secondary: #9e9e9e;
             --accent: #d4d4d4;
+            --divider: #2a2a2a;
+            --header-h: 3.5rem;      /* sidebar header height; the expand button is centred on the same axis */
+            --logo-size: 1.5rem;
+            --toggle-size: 1.75rem;
+            --sb-dur: 0.3s;          /* sidebar collapse / expand duration */
+            --sb-ease: cubic-bezier(0.4, 0, 0.2, 1);   /* ease-in-out */
             
             --font-sans: 'Inter', sans-serif;
             --font-serif: 'Newsreader', serif;
             
             /* Accessibility Scaling Variable */
             --ui-scale: 1;
+        }
+
+        /* OLED theme: every surface token follows the theme, not just the two backgrounds */
+        :root[data-theme="oled"] {
+            --bg-sidebar: #000000;
+            --bg-main: #000000;
+            --bg-input: #0e0e0e;
+            --bg-hover: #161616;
+            --border-color: #262626;
+            --divider: #1c1c1c;
         }
 
         /* Prevent all transitions on initial load to stop bouncing/spinning */
@@ -65,7 +111,7 @@
         /* Sleek Nav Items */
         .nav-item { color: var(--text-secondary); transition: all 0.15s ease; }
         .nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
-        .nav-item.active { background-color: #2a2a2a; color: var(--text-primary); font-weight: 500; }
+        .nav-item.active { background-color: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
         .nav-item.active i.ph, .nav-item.active i.ph-fill { color: #10b981; }
 
         /* --- MOBILE-FIRST RESPONSIVE SIDEBAR --- */
@@ -77,7 +123,7 @@
             width: 14rem;
             height: 100%;
             transform: translateX(-100%);
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s ease;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width var(--sb-dur) var(--sb-ease);
         }
 
         body.sidebar-mobile-open .sidebar { transform: translateX(0); }
@@ -107,42 +153,43 @@
         /* Expand Button */
         .expand-btn {
             position: absolute;
-            top: 1.15rem;
-            left: 1rem;
+            top: calc((var(--header-h) - var(--toggle-size)) / 2);
+            left: 0.75rem;
+            display: flex; align-items: center; justify-content: center;
+            width: var(--toggle-size); height: var(--toggle-size); border-radius: 0.5rem;
             opacity: 1;
             pointer-events: auto;
             transition: opacity 0.3s ease;
             z-index: 30;
         }
+        .expand-btn:hover { background-color: var(--bg-hover); }
         body.sidebar-mobile-open .expand-btn { opacity: 0; pointer-events: none; }
 
         /* --- DESKTOP STYLES (>= 768px) --- */
         @media (min-width: 768px) {
             .sidebar { position: relative; transform: translateX(0); width: 14rem; }
             #mobile-backdrop { display: none; }
-            .expand-btn { opacity: 0; pointer-events: none; }
+            .expand-btn { display: none; }   /* the toggle now lives in the sidebar header in both states */
 
-            /* Desktop Collapsed State */
+            /* Desktop Collapsed State.
+               Nothing is display:none-snapped: widths, paddings, gaps and opacity all transition together. */
             body.sidebar-collapsed .sidebar { width: 4.5rem; }
-            body.sidebar-collapsed .expand-btn { opacity: 1; pointer-events: auto; }
-            body.sidebar-collapsed .sidebar-text, 
-            body.sidebar-collapsed .sidebar-extra { display: none !important; }
-            
-            body.sidebar-collapsed .header-container,
-            body.sidebar-collapsed .folder-row,
-            body.sidebar-collapsed .nav-item,
-            body.sidebar-collapsed .profile-container {
-                justify-content: center !important;
-                padding-left: 0 !important;
-                padding-right: 0 !important;
+
+            /* Labels / extras: fade out first, then collapse to zero width (no reserved space) */
+            body.sidebar-collapsed .sidebar-text,
+            body.sidebar-collapsed .sidebar-extra {
+                max-width: 0; opacity: 0; visibility: hidden;
+                transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
             }
-            
-            body.sidebar-collapsed .header-container > div,
-            body.sidebar-collapsed .folder-row > div,
-            body.sidebar-collapsed .profile-info {
-                justify-content: center !important;
-                gap: 0 !important;
+
+            /* Nav rows: the icon glides to the centre of the rail via padding (calc'd from the rail width) */
+            body.sidebar-collapsed .sidebar .nav-item,
+            body.sidebar-collapsed .sidebar .folder-row {
+                gap: 0;
+                padding-left: calc((4.5rem - 1px) / 2 - 0.625rem - var(--nav-icon, 15px) / 2);
+                padding-right: 0;
             }
+            body.sidebar-collapsed .sidebar .folder-row > div { gap: 0; }
 
             body.sidebar-collapsed #agent-desk-folder,
             body.sidebar-collapsed #settings-folder {
@@ -150,11 +197,10 @@
                 margin-left: 0 !important;
                 margin-top: 0 !important;
             }
-            
             body.sidebar-collapsed #agent-desk-folder .nav-item::before,
             body.sidebar-collapsed #agent-desk-folder .nav-item::after,
             body.sidebar-collapsed #settings-folder .nav-item::before,
-            body.sidebar-collapsed #settings-folder .nav-item::after { display: none !important; }
+            body.sidebar-collapsed #settings-folder .nav-item::after { opacity: 0; }
         }
 
         /* --- Smooth Curved Tree-Line Styles --- */
@@ -166,16 +212,194 @@
         #agent-desk-folder .nav-item::before, #settings-folder .nav-item::before {
             content: ''; position: absolute; left: -0.75rem; top: -1rem; height: calc(50% + 1rem); width: 0.5rem;
             border-left: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);
-            border-bottom-left-radius: 6px; pointer-events: none;
+            border-bottom-left-radius: 6px; pointer-events: none; transition: opacity var(--sb-dur) ease;
         }
         #agent-desk-folder .nav-item:first-child::before, #settings-folder .nav-item:first-child::before {
             top: -0.5rem; height: calc(50% + 0.5rem);
         }
         #agent-desk-folder .nav-item:not(:last-child)::after, #settings-folder .nav-item:not(:last-child)::after {
             content: ''; position: absolute; left: -0.75rem; top: 50%; height: calc(50% + 1rem);
-            border-left: 1px solid var(--border-color); pointer-events: none;
+            border-left: 1px solid var(--border-color); pointer-events: none; transition: opacity var(--sb-dur) ease;
         }
         
+
+        /* --- Header / brand alignment ---
+           Expanded : [logo][brand name] ............ [toggle]   (one flex row, one shared vertical axis)
+           Collapsed: only the sidebar toggle, centred in the rail. The logo and brand name fade out and collapse to zero width,
+           so nothing is reserved for them. The logo box is toggle-sized so the logo keeps its x-position when expanded. */
+        .header-container {
+            display: flex; align-items: center; justify-content: space-between;
+            height: var(--header-h); padding-inline: calc(1rem - (var(--toggle-size) - var(--logo-size)) / 2); flex-shrink: 0;
+            transition: padding var(--sb-dur) var(--sb-ease);
+        }
+        .brand-row { display: flex; align-items: center; min-width: 0; }
+        .brand-row svg { display: block; width: var(--logo-size); height: var(--logo-size); flex-shrink: 0; }
+        .brand-text {
+            min-height: var(--logo-size); margin-left: calc(0.625rem - (var(--toggle-size) - var(--logo-size)) / 2); max-width: 7.5rem;
+            overflow: hidden; white-space: nowrap; opacity: 1; visibility: visible;
+            transition: max-width var(--sb-dur) var(--sb-ease), margin-left var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
+        }
+        .brand-logo-btn {
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+            width: var(--toggle-size); max-width: var(--toggle-size); height: var(--toggle-size);
+            opacity: 1; visibility: visible;
+            transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
+        }
+        .sidebar-toggle {
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+            width: var(--toggle-size); max-width: var(--toggle-size); height: var(--toggle-size); border-radius: 0.5rem;
+            opacity: 1; visibility: visible;
+            transition: background-color 0.15s ease, color 0.15s ease, max-width var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
+        }
+        .sidebar-toggle:hover { background-color: var(--bg-hover); }
+
+        /* Labels & extras: fade in after the width opens up (collapsed rules live in the desktop media block) */
+        .sidebar-text, .sidebar-extra {
+            overflow: hidden; white-space: nowrap; opacity: 1; visibility: visible;
+            transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
+        }
+        .sidebar-text { max-width: 14rem; }
+        .sidebar-extra { max-width: 6rem; }
+        #agent-desk-folder .nav-item { --nav-icon: 14px; }
+        .sidebar .nav-item {
+            transition: background-color 0.15s ease, color 0.15s ease,
+                        padding var(--sb-dur) var(--sb-ease), gap var(--sb-dur) var(--sb-ease);
+        }
+        .sidebar .folder-row {
+            transition: color 0.15s ease, background-color 0.15s ease, padding var(--sb-dur) var(--sb-ease);
+        }
+        .sidebar .folder-row > div { transition: gap var(--sb-dur) var(--sb-ease); }
+        .divider-line { background-color: var(--divider); }
+        .folder-row:hover { background-color: var(--bg-hover); }
+
+        /* --- Shared page layout: headers and content share one left edge ---
+           Use .page-header / .page-title-block for the title area and .page-body for the content below it.
+           Both read --page-px, so titles, descriptions, cards, charts and panels always start at the same x. */
+        :root { --page-px: 1rem; --page-title-inset: 2.5rem; }          /* phones: title clears the hamburger button */
+        @media (min-width: 768px) { :root { --page-px: 2rem; --page-title-inset: 0rem; } }
+        .page-header {
+            flex-shrink: 0; z-index: 10; width: 100%;
+            padding: 1rem var(--page-px) 0.75rem; border-bottom: 1px solid var(--divider); background-color: var(--bg-main);
+        }
+        @media (min-width: 768px) { .page-header { padding-top: 1.25rem; } }
+        .page-body { padding-inline: var(--page-px); }
+        .page-title-block { margin-left: var(--page-title-inset); }
+        /* Compat: older pages shifted their title block to make room for the old expand button. The toggle now lives in
+           the sidebar header, so on tablet/desktop no title block is ever indented beyond the content grid. */
+        @media (min-width: 768px) { body [id$="title-block"] { margin-left: 0 !important; } }
+
+        /* --- Profile + Settings triggers --- */
+        .sidebar .profile-container {
+            position: relative; gap: 0.25rem; border-top-color: var(--divider);
+            flex-wrap: wrap; justify-content: center;
+            transition: padding var(--sb-dur) var(--sb-ease);
+        }
+        .profile-btn {
+            display: flex; align-items: center; gap: 0.625rem; flex: 1 1 0; min-width: 3rem;
+            padding: 0.25rem 0.375rem; border-radius: 0.5rem; text-align: left;
+            background: transparent; border: 1px solid transparent; cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, gap var(--sb-dur) var(--sb-ease), padding var(--sb-dur) var(--sb-ease);
+        }
+        .profile-btn:hover, .profile-btn[aria-expanded="true"] { background-color: var(--bg-hover); border-color: var(--border-color); }
+        .settings-btn {
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+            width: 2rem; height: 2rem; border-radius: 0.5rem; color: var(--text-secondary);
+            background: transparent; border: 1px solid transparent; cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+        .settings-btn:hover, .settings-btn[aria-expanded="true"], .settings-btn.is-current { background-color: var(--bg-hover); color: var(--text-primary); }
+        .settings-btn[aria-expanded="true"] { border-color: var(--border-color); }
+        .settings-btn i { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+        .settings-btn[aria-expanded="true"] i { transform: rotate(60deg); }
+        .profile-caret { transition: transform 0.2s ease; }
+        .profile-btn[aria-expanded="true"] .profile-caret { transform: rotate(90deg); }
+
+        /* --- Floating popovers (shared by Settings + Profile: identical size/position/style) ---
+           Mobile (<768px): opens upward inside the sidebar.
+           Tablet/Desktop (>=768px): opens as a flyout on the RIGHT of the sidebar, flush with its outer right edge. */
+        .popover {
+            position: absolute; bottom: calc(100% + 0.5rem); left: 0.5rem; right: auto;
+            width: 14.5rem; max-width: calc(100vw - 1.5rem);
+            background-color: var(--bg-input); border: 1px solid var(--border-color); border-radius: 0.75rem;
+            padding: 0.375rem; box-shadow: 0 12px 32px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.3);
+            z-index: 60; opacity: 0; visibility: hidden; pointer-events: none;
+            transform: translateY(8px) scale(0.97); transform-origin: bottom left;
+            transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.22s;
+        }
+        .popover.open {
+            opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1);
+            transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+        }
+        #settings-popover { left: auto; right: 0.5rem; transform-origin: bottom right; }
+
+        @media (min-width: 768px) {
+            .popover, #settings-popover, #profile-popover {
+                left: calc(100% + 1px + 0.375rem); /* 1px = sidebar border, so the gap starts at the outer edge */
+                right: auto; bottom: 0;
+                max-height: calc((100vh / var(--ui-scale)) - 1.5rem); overflow-y: auto;
+                transform: translateX(-10px) scale(0.97); transform-origin: left bottom;
+            }
+            .popover.open, #settings-popover.open, #profile-popover.open { transform: translateX(0) scale(1); }
+        }
+
+        /* Account menu: stacked directly ABOVE the profile card (position is set from the card's bounding rect in JS) */
+        #profile-popover.popover--above { transform: translateY(8px) scale(0.97); transform-origin: bottom left; }
+        #profile-popover.popover--above.open { transform: translateY(0) scale(1); }
+
+        .popover-header {
+            display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.375rem;
+            padding: 0.4rem 0.6rem 0.55rem; border-bottom: 1px solid var(--divider);
+            font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #7a7a7a;
+        }
+        .popover-header i { font-size: 13px; }
+        .popover-label {
+            padding: 0.4rem 0.6rem 0.25rem; font-size: 9.5px; font-weight: 600;
+            letter-spacing: 0.08em; text-transform: uppercase; color: #7a7a7a;
+        }
+        .popover-divider { height: 1px; background: var(--divider); margin: 0.375rem 0.25rem; }
+        .popover-item {
+            display: flex; align-items: center; gap: 0.625rem; width: 100%;
+            padding: 0.45rem 0.6rem; border-radius: 0.5rem; font-size: 13px; color: var(--text-secondary);
+            background: transparent; border: 0; text-align: left; cursor: pointer; text-decoration: none;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .popover-item:hover, .popover-item:focus-visible { background-color: var(--bg-hover); color: var(--text-primary); outline: none; }
+        .popover-item.active { background-color: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
+        .popover-item.active i { color: #10b981; }
+        .popover-item.danger:hover, .popover-item.danger:focus-visible { background-color: rgba(239,68,68,0.12); color: #f87171; }
+        .popover-item i { font-size: 15px; flex-shrink: 0; }
+
+        .pref-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.6rem; font-size: 12.5px; color: var(--text-secondary); }
+        .segmented { display: inline-flex; padding: 2px; border-radius: 0.5rem; background: var(--bg-sidebar); border: 1px solid var(--border-color); }
+        .segmented button {
+            padding: 0.15rem 0.55rem; border-radius: 0.375rem; font-size: 11.5px; color: var(--text-secondary);
+            background: transparent; border: 0; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .segmented button:hover { color: var(--text-primary); }
+        .segmented button.selected { background: var(--bg-hover); color: var(--text-primary); font-weight: 500; box-shadow: 0 0 0 1px var(--border-color); }
+        .switch { position: relative; width: 2rem; height: 1.1rem; border-radius: 999px; background: var(--bg-sidebar); border: 1px solid var(--border-color); cursor: pointer; padding: 0; transition: background-color 0.2s ease; flex-shrink: 0; }
+        .switch::after { content: ''; position: absolute; top: 1px; left: 1px; width: calc(1.1rem - 4px); height: calc(1.1rem - 4px); border-radius: 50%; background: #9e9e9e; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease; }
+        .switch[aria-checked="true"] { background: #10b981; border-color: #10b981; }
+        .switch[aria-checked="true"]::after { transform: translateX(0.9rem); background: #fff; }
+
+        @media (min-width: 768px) {
+            /* Collapsed header: only the toggle icon, centred in the rail */
+            body.sidebar-collapsed .header-container {
+                padding-inline: calc((4.5rem - 1px - var(--toggle-size)) / 2);   /* toggle centred in the rail */
+            }
+            body.sidebar-collapsed .brand-text {
+                max-width: 0; margin-left: 0; opacity: 0; visibility: hidden;
+                transition: max-width var(--sb-dur) var(--sb-ease), margin-left var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
+            }
+            body.sidebar-collapsed .brand-logo-btn {
+                max-width: 0; opacity: 0; visibility: hidden; pointer-events: none;
+                transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
+            }
+            /* Collapsed footer: avatar and gear wrap into a centred stack as the rail narrows */
+            body.sidebar-collapsed .sidebar .profile-container { padding: 0.5rem 0.25rem; }
+            body.sidebar-collapsed .sidebar .profile-btn { gap: 0; justify-content: center; padding: 0.25rem; }
+        }
+
         .prose strong { color: var(--text-primary); font-weight: 600; }
         .input-container { box-shadow: 0 -10px 40px var(--bg-main); }
     </style>
@@ -190,14 +414,16 @@
 
             <aside id="sidebar" class="sidebar flex-shrink-0 flex flex-col h-full border-r" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
                 <!-- Header -->
-                <div class="h-14 flex items-center justify-between px-4 header-container transition-all">
-                    <div class="flex items-center gap-2.5">
-                        <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
+                <div class="header-container">
+                    <div class="brand-row">
+                        <div id="brand-logo" class="brand-logo-btn">
+                            <svg viewBox="-200 -200 400 400" aria-hidden="true" focusable="false" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
                             <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                             <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
                         </svg>
+                        </div>
                         
-                        <div class="flex flex-col sidebar-text justify-center">
+                        <div class="flex flex-col justify-center brand-text">
                             <h1 id="global-gym-name" class="text-[14px] font-medium tracking-tight text-[#ececec] leading-tight truncate max-w-[120px]">
                                 Synco
                             </h1>
@@ -205,7 +431,7 @@
                         </div>
                     </div>
                     
-                    <button onclick="toggleSidebar()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors sidebar-extra always-tooltip" data-tooltip="Close Sidebar">
+                    <button onclick="toggleSidebar()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors sidebar-toggle always-tooltip" data-tooltip="Close Sidebar" data-tooltip-icon="ph-sidebar-simple" aria-label="Close sidebar">
                         <i class="ph ph-sidebar-simple text-[18px]"></i>
                     </button>
                 </div>
@@ -225,12 +451,12 @@
                     </a>
                     {% endif %}
 
-                    <div class="h-px bg-[#2a2a2a] my-2 mx-1 rounded-full"></div>
+                    <div class="h-px divider-line my-2 mx-1 rounded-full"></div>
 
                     <!-- Agent Desk Folder -->
                     <div class="flex flex-col mb-1">
                         <!-- Added data-is-folder="true" -->
-                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')" data-tooltip="Agent Desk" data-is-folder="true">
+                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('agent-desk-folder')" data-tooltip="Agent Desk" data-is-folder="true">
                             <div class="flex items-center gap-2.5">
                                 <i class="ph ph-robot text-[15px] shrink-0"></i>
                                 <span class="sidebar-text text-[13px]">Agent Desk</span>
@@ -255,66 +481,84 @@
                         </div>
                     </div>
 
-                    <!-- Settings Folder -->
-                    <div class="flex flex-col mt-1 mb-1">
-                        <!-- Added data-is-folder="true" -->
-                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md text-[#9e9e9e] hover:bg-[#2a2a2a] hover:text-[#ececec] cursor-pointer transition-colors w-full folder-row" onclick="toggleFolder('settings-folder')" data-tooltip="Settings" data-is-folder="true">
-                            <div class="flex items-center gap-2.5">
-                                <i class="ph ph-gear text-[15px] shrink-0"></i>
-                                <span class="sidebar-text text-[13px]">Settings</span>
-                            </div>
-                            <div class="flex items-center gap-1 sidebar-extra">
-                                <i id="settings-folder-caret" class="ph ph-caret-down text-[10px] transition-transform duration-200" style="transform: rotate(-90deg);"></i>
-                            </div>
-                        </div>
-                        
-                        <div id="settings-folder" class="flex-col mt-0.5 overflow-hidden transition-all duration-300 space-y-0.5" style="display: none;">
-                            {% if user.role.value == 'admin' %}
-                            <!-- Added data-tooltip-context="Settings" -->
-                            <a href="/settings/users" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/users' %}active{% endif %}" data-tooltip="User Management" data-tooltip-context="Settings">
-                                <i class="ph ph-users-three text-[14px] shrink-0"></i>
-                                <span class="truncate sidebar-text">User Management</span>
-                            </a>
-                            
-                            <a href="/settings/subscriptions" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/subscriptions' %}active{% endif %}" data-tooltip="Subscription Plans" data-tooltip-context="Settings">
-                                <i class="ph ph-ticket text-[14px] shrink-0"></i> 
-                                <span class="truncate sidebar-text">Subscription Plans</span>
-                            </a>
-                            {% endif %}
-                            
-                            <a href="/settings/profile" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/profile' %}active{% endif %}" data-tooltip="Profile System" data-tooltip-context="Settings">
-                                <i class="ph ph-user-circle text-[14px] shrink-0"></i>
-                                <span class="truncate sidebar-text">Profile System</span>
-                            </a>
-                            <a href="/settings/accessibility" class="nav-item w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/settings/accessibility' %}active{% endif %}" data-tooltip="Accessibility" data-tooltip-context="Settings">
-                                <i class="ph ph-text-aa text-[14px] shrink-0"></i>
-                                <span class="truncate sidebar-text">Accessibility</span>
-                            </a>
-                        </div>
-                    </div>
 
                 </nav>
 
-                <!-- Profile & Logout -->
-                <div class="p-3 profile-container flex justify-between items-center mb-1 border-t border-[#2a2a2a]">
-                    <div class="flex items-center gap-2.5 px-1 profile-info">
-                        <div class="w-7 h-7 rounded-md flex items-center justify-center text-[#ececec] text-[11px] font-bold shrink-0 uppercase border" style="background-color: #2a2a2a; border-color: var(--border-color);">
-                            {{ user.username[0] }}
+                <!-- Profile + Settings (floating popovers open upward) -->
+                <div class="p-3 profile-container flex justify-between items-center mb-1 border-t">
+
+                    <!-- Profile popover -->
+                    <div id="profile-popover" class="popover popover--above" role="menu" aria-label="Account menu">
+                        <div class="popover-header"><i class="ph ph-user-circle"></i><span>Account</span></div>
+                        <div class="px-2.5 pb-1 flex items-center gap-2">
+                            <span class="font-medium text-[#ececec] text-[13px] capitalize truncate">{{ user.username }}</span>
+                            <span class="text-[9px] text-[#7a7a7a] uppercase tracking-wide font-semibold border rounded px-1 py-px" style="border-color: var(--border-color);">{{ user.role.value }}</span>
                         </div>
-                        <div class="flex flex-col sidebar-text">
-                            <span class="font-medium text-[#ececec] text-[12.5px] capitalize leading-tight">{{ user.username }}</span>
-                            <span class="text-[10px] text-[#7a7a7a] uppercase tracking-wide font-medium leading-tight mt-0.5">{{ user.role.value }}</span>
+                        <div class="popover-divider"></div>
+                        <a href="/logout" role="menuitem" class="popover-item danger">
+                            <i class="ph ph-sign-out"></i>
+                            <span>Log Out</span>
+                        </a>
+                    </div>
+
+                    <!-- Settings popover (all original settings links preserved) -->
+                    <div id="settings-popover" class="popover" role="menu" aria-label="Settings">
+                        <div class="popover-header"><i class="ph ph-gear"></i><span>Settings</span></div>
+                        {% if user.role.value == 'admin' %}
+                        <a href="/settings/users" role="menuitem" class="popover-item {% if request.url.path == '/settings/users' %}active{% endif %}">
+                            <i class="ph ph-users-three"></i><span class="truncate">User Management</span>
+                        </a>
+                        <a href="/settings/subscriptions" role="menuitem" class="popover-item {% if request.url.path == '/settings/subscriptions' %}active{% endif %}">
+                            <i class="ph ph-ticket"></i><span class="truncate">Subscription Plans</span>
+                        </a>
+                        {% endif %}
+                        <a href="/settings/profile" role="menuitem" class="popover-item {% if request.url.path == '/settings/profile' %}active{% endif %}">
+                            <i class="ph ph-user-circle"></i><span class="truncate">Profile System</span>
+                        </a>
+                        <a href="/settings/accessibility" role="menuitem" class="popover-item {% if request.url.path == '/settings/accessibility' %}active{% endif %}">
+                            <i class="ph ph-text-aa"></i><span class="truncate">Accessibility</span>
+                        </a>
+
+                        <div class="popover-divider"></div>
+                        <div class="popover-label" style="padding-top:0">Quick preferences</div>
+                        <div class="pref-row">
+                            <span>Text size</span>
+                            <div class="segmented" id="pref-scale" role="group" aria-label="Text size">
+                                <button type="button" data-value="small" title="Compact (90%)" aria-label="Compact">S</button>
+                                <button type="button" data-value="default" title="Default (100%)" aria-label="Default">M</button>
+                                <button type="button" data-value="large" title="Large (110%)" aria-label="Large">L</button>
+                            </div>
+                        </div>
+                        <div class="pref-row">
+                            <span>OLED black</span>
+                            <button type="button" class="switch" id="pref-oled" role="switch" aria-checked="false" aria-label="OLED black theme"></button>
+                        </div>
+                        <div class="pref-row">
+                            <span>Reduce motion</span>
+                            <button type="button" class="switch" id="pref-motion" role="switch" aria-checked="false" aria-label="Reduce motion"></button>
                         </div>
                     </div>
-                    <a href="/logout" class="sidebar-text text-[#7a7a7a] hover:text-red-400 transition-colors p-1 always-tooltip" data-tooltip="Logout">
-                        <i class="ph ph-sign-out text-[16px]"></i>
-                    </a>
+
+                    <button type="button" id="profile-trigger" class="profile-btn profile-info" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-popover" data-tooltip="{{ user.username }}">
+                        <div class="w-7 h-7 rounded-md flex items-center justify-center text-[#ececec] text-[11px] font-bold shrink-0 uppercase border" style="background-color: var(--bg-hover); border-color: var(--border-color);">
+                            {{ user.username[0] }}
+                        </div>
+                        <div class="flex flex-col sidebar-text min-w-0 flex-1">
+                            <span class="font-medium text-[#ececec] text-[12.5px] capitalize leading-tight truncate">{{ user.username }}</span>
+                            <span class="text-[10px] text-[#7a7a7a] uppercase tracking-wide font-medium leading-tight mt-0.5">{{ user.role.value }}</span>
+                        </div>
+                        <i class="ph ph-caret-up text-[10px] text-[#7a7a7a] profile-caret sidebar-text"></i>
+                    </button>
+
+                    <button type="button" id="settings-trigger" class="settings-btn {% if request.url.path.startswith('/settings') %}is-current{% endif %}" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-popover" aria-label="Settings" data-tooltip="Settings">
+                        <i class="ph ph-gear text-[17px]"></i>
+                    </button>
                 </div>
             </aside>
 
             <main class="flex-1 relative flex flex-col h-full w-full" style="background-color: var(--bg-main);">
                 
-                <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors always-tooltip" data-tooltip="Expand Sidebar">
+                <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors always-tooltip" data-tooltip="Expand Sidebar" aria-label="Expand sidebar">
                     <i class="ph ph-sidebar-simple text-[20px]"></i>
                 </button>
 
@@ -360,12 +604,22 @@
                 }
             });
 
+            function syncToggleLabels() {
+                const collapsed = document.body.classList.contains('sidebar-collapsed');
+                document.querySelectorAll('.sidebar-toggle').forEach(b => {
+                    b.dataset.tooltip = collapsed ? 'Open Sidebar' : 'Close Sidebar';
+                    b.setAttribute('aria-label', collapsed ? 'Open sidebar' : 'Close sidebar');
+                    b.setAttribute('aria-expanded', String(!collapsed));
+                });
+            }
+
             function toggleSidebar() {
                 if (window.innerWidth < 768) {
                     document.body.classList.toggle('sidebar-mobile-open');
                 } else {
                     const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
                     localStorage.setItem('synco_sidebar_collapsed', isCollapsed);
+                    syncToggleLabels();
                 }
             }
 
@@ -374,6 +628,7 @@
                     document.body.classList.remove('sidebar-mobile-open');
                 } else {
                     document.body.classList.remove('sidebar-collapsed');
+                    syncToggleLabels();
                 }
             });
 
@@ -394,25 +649,11 @@
 
             // --- SYNCHRONOUS UI RESTORATION ---
             (function applyInitialStates() {
-                const root = document.documentElement;
-                
-                const scale = localStorage.getItem('synco_scale');
-                if (scale === 'small') root.style.setProperty('--ui-scale', '0.9');
-                else if (scale === 'large') root.style.setProperty('--ui-scale', '1.1');
-                else root.style.setProperty('--ui-scale', '1');
-                
-                const theme = localStorage.getItem('synco_theme');
-                if (theme === 'oled') {
-                    root.style.setProperty('--bg-main', '#000000');
-                    root.style.setProperty('--bg-sidebar', '#000000');
-                }
-
-                if (localStorage.getItem('synco_reduce_motion') === 'true') {
-                    document.body.classList.add('reduce-motion');
-                }
+                if (window.syncoPrefs) window.syncoPrefs.apply();
 
                 if (window.innerWidth >= 768 && localStorage.getItem('synco_sidebar_collapsed') === 'true') {
                     document.body.classList.add('sidebar-collapsed');
+                    syncToggleLabels();
                 }
 
                 ['agent-desk-folder', 'settings-folder'].forEach(folderId => {
@@ -431,6 +672,128 @@
                         caret.style.transform = 'rotate(-90deg)';
                     }
                 });
+            })();
+
+            // --- FLOATING POPOVERS (Settings + Profile) & QUICK PREFERENCES ---
+            (function initPopovers() {
+                const P = window.syncoPrefs;
+                const menus = [
+                    { trigger: document.getElementById('settings-trigger'), panel: document.getElementById('settings-popover'), mode: 'flyout' },
+                    { trigger: document.getElementById('profile-trigger'),  panel: document.getElementById('profile-popover'), mode: 'above' }
+                ].filter(m => m.trigger && m.panel);
+
+                function closeAll(except) {
+                    menus.forEach(m => {
+                        if (m === except) return;
+                        m.panel.classList.remove('open');
+                        m.trigger.setAttribute('aria-expanded', 'false');
+                    });
+                }
+                // Anchor positioning from the trigger's live bounding rect. Everything is measured in screen space and converted
+                // back through the current UI scale, so it holds at any zoom / interface scale / sidebar state.
+                //  - 'above'  (Account menu, all screen sizes): stacked directly above the profile card, left edges aligned.
+                //  - 'flyout' (Settings menu, >=768px): opens to the right of the sidebar, level with the gear.
+                const flyoutMq = window.matchMedia('(min-width: 768px)');
+                function positionPanel(menu) {
+                    const p = menu.panel;
+                    const host = p.offsetParent || p.parentElement;           // .profile-container
+                    const hostRect = host.getBoundingClientRect();
+                    const s = host.offsetWidth ? hostRect.width / host.offsetWidth : 1;   // current UI scale
+                    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+                    const margin = rem * 0.5;                                   // minimum distance from viewport edges
+                    const vw = window.innerWidth, vh = window.innerHeight;
+                    const t = menu.trigger.getBoundingClientRect();
+
+                    if (menu.mode === 'above') {
+                        const gap = rem * 0.625 * s;                            // ~10px gap between menu and profile card
+                        const wLocal = Math.min(Math.max(t.width / s, rem * 11.5), (vw - margin * 2) / s);
+                        p.style.width = wLocal + 'px';                         // as wide as the card (with a usable minimum)
+                        const maxH = Math.max(t.top - gap - margin, 0);        // room available above the card
+                        p.style.maxHeight = (maxH / s) + 'px';
+                        p.style.overflowY = 'auto';
+                        const h = Math.min(p.offsetHeight * s, maxH);
+                        const left = Math.max(margin, Math.min(t.left, vw - margin - wLocal * s));
+                        const top = t.top - gap - h;                           // bottom edge sits one gap above the card's top edge
+                        p.style.right = 'auto';
+                        p.style.bottom = 'auto';
+                        p.style.left = ((left - hostRect.left) / s - host.clientLeft) + 'px';
+                        p.style.top = ((top - hostRect.top) / s - host.clientTop) + 'px';
+                        return;
+                    }
+
+                    if (!flyoutMq.matches) { p.style.top = ''; p.style.bottom = ''; p.style.maxHeight = ''; return; }
+                    const maxH = vh - margin * 2;
+                    p.style.maxHeight = (maxH / s) + 'px';
+                    const h = Math.min(p.offsetHeight * s, maxH);
+                    // Preferred: panel top = trigger top. The gear sits at the bottom of the sidebar, so when the panel would
+                    // run off-screen it grows upward instead, with its bottom edge level with the trigger's bottom edge.
+                    let top = (t.top + h + margin <= vh) ? t.top : t.bottom - h;
+                    top = Math.max(margin, Math.min(top, vh - margin - h));    // never leave the viewport
+                    p.style.bottom = 'auto';
+                    p.style.top = ((top - hostRect.top) / s - host.clientTop) + 'px';
+                }
+
+                function toggle(menu) {
+                    const willOpen = !menu.panel.classList.contains('open');
+                    closeAll(menu);
+                    if (willOpen) positionPanel(menu);
+                    menu.panel.classList.toggle('open', willOpen);
+                    menu.trigger.setAttribute('aria-expanded', String(willOpen));
+                    const t = document.getElementById('synco-tooltip'); if (t) t.style.opacity = '0';
+                    if (willOpen) syncPrefs();
+                }
+
+                menus.forEach(menu => {
+                    menu.trigger.addEventListener('click', (e) => { e.stopPropagation(); toggle(menu); });
+                    menu.panel.addEventListener('click', (e) => e.stopPropagation());
+                });
+                document.addEventListener('click', () => closeAll());
+                document.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Escape') return;
+                    const open = menus.find(m => m.panel.classList.contains('open'));
+                    closeAll();
+                    if (open) open.trigger.focus();
+                });
+                window.addEventListener('resize', () => closeAll());
+                document.querySelectorAll('[onclick*="toggleSidebar"]').forEach(el => el.addEventListener('click', () => closeAll()));
+
+                // ----- Quick preferences (read/write through the shared engine) -----
+                const scaleGroup = document.getElementById('pref-scale');
+                const oledSwitch = document.getElementById('pref-oled');
+                const motionSwitch = document.getElementById('pref-motion');
+
+                function syncPrefs() {
+                    const p = P.read();
+                    if (scaleGroup) scaleGroup.querySelectorAll('button').forEach(b => {
+                        const on = b.dataset.value === p.scale;
+                        b.classList.toggle('selected', on);
+                        b.setAttribute('aria-pressed', String(on));
+                    });
+                    if (oledSwitch) oledSwitch.setAttribute('aria-checked', String(p.theme === 'oled'));
+                    if (motionSwitch) motionSwitch.setAttribute('aria-checked', String(p.motion));
+                }
+
+                if (scaleGroup) scaleGroup.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-value]');
+                    if (btn) P.save('scale', btn.dataset.value);
+                });
+                if (oledSwitch) oledSwitch.addEventListener('click', () => P.save('theme', P.read().theme === 'oled' ? 'default' : 'oled'));
+                if (motionSwitch) motionSwitch.addEventListener('click', () => P.save('motion', !P.read().motion));
+
+                // Anything that changes preferences (this menu, the Accessibility page, another tab) lands here
+                window.addEventListener('synco:prefs-changed', () => {
+                    syncPrefs();
+                    const open = menus.find(m => m.panel.classList.contains('open'));
+                    if (!open) return;
+                    positionPanel(open);   // scale change animates, so re-anchor once it settles too
+                    setTimeout(() => { if (open.panel.classList.contains('open')) positionPanel(open); }, 400);
+                });
+                window.addEventListener('storage', (e) => {
+                    if (e.key && e.key.indexOf('synco_') !== 0) return;
+                    P.apply();
+                    P.notify();
+                });
+                syncPrefs();
             })();
 
             requestAnimationFrame(() => {
@@ -467,6 +830,7 @@
                         const text = el.getAttribute('data-tooltip');
                         const context = el.getAttribute('data-tooltip-context');
                         const isFolder = el.getAttribute('data-is-folder') === 'true';
+                        const iconName = el.getAttribute('data-tooltip-icon');
                         
                         if (!text) return;
                         
@@ -476,6 +840,13 @@
                                 <div class="text-[9px] text-[#7a7a7a] font-bold uppercase tracking-widest mb-0.5 leading-none">Directory</div>
                                 <div class="flex items-center gap-1.5 text-[#ececec]">
                                     <i class="ph-fill ph-folder text-[#9e9e9e]"></i>
+                                    <span>${text}</span>
+                                </div>
+                            `;
+                        } else if (iconName) {
+                            tooltip.innerHTML = `
+                                <div class="flex items-center gap-2 text-[#ececec]">
+                                    <i class="ph ${iconName} text-[15px] text-[#9e9e9e]"></i>
                                     <span>${text}</span>
                                 </div>
                             `;
