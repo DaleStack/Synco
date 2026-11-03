@@ -14,7 +14,6 @@ class ChatRequest(BaseModel):
     message: str
     session_id: int | None = None
 
-
 @router.post("")
 def send_chat_message(
     payload: ChatRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_staff)
@@ -51,20 +50,23 @@ def send_chat_message(
     db.commit()
 
     # 2. PARSE AND STRIP ONLY FOR THE IMMEDIATE JSON RESPONSE
-    card_data = None
-    clean_response_text = ai_response_text
+    extracted_cards = []
     
-    card_match = re.search(r'<card>\s*({.*?})\s*</card>', ai_response_text, re.DOTALL)
-    if card_match:
+    # Use finditer to grab EVERY card block in the response
+    for match in re.finditer(r'<card>\s*(.*?)\s*</card>', ai_response_text, re.DOTALL | re.IGNORECASE):
         try:
-            card_data = json.loads(card_match.group(1).strip())
-            clean_response_text = re.sub(r'<card>.*?</card>', '', ai_response_text, flags=re.DOTALL).strip()
+            # Clean accidental markdown blockticks if the AI disobeys the system prompt
+            clean_json = match.group(1).replace("```json", "").replace("```", "").strip()
+            extracted_cards.append(json.loads(clean_json))
         except Exception as e:
             print(f"[Parser Error] Failed to decode card JSON: {e}")
+
+    # Strip all card tags from the conversational text so the UI doesn't display raw JSON
+    clean_response_text = re.sub(r'<card>.*?</card>', '', ai_response_text, flags=re.DOTALL | re.IGNORECASE).strip()
 
     return {
         "session_id": session.id, 
         "message": clean_response_text, 
         "title": session.title,
-        "card_data": card_data
+        "card_data": extracted_cards  # Now returning the full array of parsed dictionaries
     }

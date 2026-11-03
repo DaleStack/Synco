@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 from ollama import Client
-from core.mcp_tools import check_in_member, renew_subscription, register_member
+from core.mcp_tools import check_in_member, renew_subscription, batch_register_members, create_subscription_plan
 from core.database import SessionLocal
 from core.models import SubscriptionPlan, SystemConfig
 
@@ -19,12 +19,13 @@ if OLLAMA_API_KEY:
 
 client = Client(**client_kwargs)
 
-available_tools = [check_in_member, renew_subscription, register_member]
+available_tools = [check_in_member, renew_subscription, batch_register_members, create_subscription_plan]
 
 tool_map = {
     "check_in_member": check_in_member,
     "renew_subscription": renew_subscription,
-    "register_member": register_member
+    "batch_register_members": batch_register_members,
+    "create_subscription_plan": create_subscription_plan
 }
 
 def get_dynamic_system_prompt() -> dict:
@@ -46,7 +47,7 @@ def get_dynamic_system_prompt() -> dict:
         system_content = f"""You are Synco, a professional AI administrative assistant for {gym_name}.
 Your primary duties are managing gym memberships, checking in members, and processing subscription renewals.
 
-CURRENT SUBSCRIPTION PLANS:
+CURRENT SUBSCRIPTION PLANS: 
 {plan_list}
 
 STRICT INSTRUCTIONS:
@@ -56,15 +57,22 @@ STRICT INSTRUCTIONS:
 4. When registering or renewing someone, you must use the EXACT plan names listed above.
 
 UI CARD RENDERING (CRITICAL):
-Whenever you successfully complete an action that modifies or retrieves a specific member's data (like logging a visit, checking a status, or registering a user), you MUST append a JSON block at the very end of your response wrapped exactly in <card> tags.
+Whenever you successfully complete an action that modifies or retrieves a member's data, you MUST append a JSON block wrapped EXACTLY in <card> tags.
+If you process MULTIPLE members in a batch, you MUST output a SEPARATE <card> block for EACH member.
 
 Format example:
-Done! I have logged the visit.
+Done! I have registered the members.
 <card>
-{{"name": "Alex Mercer", "plan": "Monthly", "status": "Active", "action": "Check-in Logged", "time": "08:30 AM"}}
+{{"name": "Toni", "plan": "30-Day Monthly", "status": "Active", "action": "Registration Complete", "time": "08:30 AM"}}
+</card>
+<card>
+{{"name": "Jyn", "plan": "30-Day Monthly", "status": "Active", "action": "Registration Complete", "time": "08:30 AM"}}
 </card>
 
-Keep your conversational text brief when providing a card. Do not use markdown formatting inside the <card> tags.
+CRITICAL RULES:
+1. NEVER output raw JSON without the <card> tags.
+2. NEVER group names into an array like "members": ["Toni", "Jyn"]. You MUST use individual cards with the "name" key.
+3. NEVER use markdown blockticks (```json) inside or around the <card> tags.
 """
         return {"role": "system", "content": system_content}
     finally:

@@ -1,4 +1,4 @@
-from sqlalchemy import String, Integer, DateTime, ForeignKey, Float, Enum as SQLEnum, Text, Boolean
+from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Float, Enum as SQLEnum, Text, Boolean, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, timezone
 import enum
@@ -96,3 +96,17 @@ class SystemConfig(Base):
     value: Mapped[str] = mapped_column(String(255))
     description: Mapped[str] = mapped_column(String(255), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+# --- Logger ---
+class ActivityLog(Base):
+    __tablename__ = "activity_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True) # Who did it
+    action = Column(String, index=True)      # e.g., 'CREATE', 'UPDATE', 'DELETE'
+    target = Column(String)                  # e.g., 'Member', 'SubscriptionPlan'
+    description = Column(String)             # e.g., 'Added John Doe to 30-Day Monthly'
+    timestamp = Column(DateTime(timezone=True), server_default=func.now())
+    
+    # Optional: Relationship back to the user who performed the action
+    user = relationship("User")

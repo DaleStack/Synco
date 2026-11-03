@@ -413,26 +413,62 @@
         `;
     }
 
+    // --- Advanced Card Parser & Generator ---
     function extractCardData(content) {
-        const match = content.match(/<card>\s*([\s\S]*?)\s*<\/card>/i);
-        if (!match) return { text: content, cardData: null };
+        let text = content || '';
+        let cards = [];
 
-        try {
-            const cardData = JSON.parse(match[1]);
-            if (!cardData || typeof cardData !== 'object' || !cardData.name) {
-                return { text: content, cardData: null };
+        // 1. Standard <card> parsing (handles multiple cards)
+        const cardRegex = /<card>\s*([\s\S]*?)\s*<\/card>/gi;
+        let match;
+        while ((match = cardRegex.exec(text)) !== null) {
+            try {
+                // Clean accidental markdown blockticks inside tags
+                const cleanJson = match[1].replace(/```json|```/g, '').trim(); 
+                const data = JSON.parse(cleanJson);
+                
+                // If AI grouped them into a "members" array, split them into individual cards
+                if (data.members && Array.isArray(data.members)) {
+                    data.members.forEach(n => cards.push({ ...data, name: n }));
+                } else if (data.name) {
+                    cards.push(data);
+                }
+            } catch (e) {
+                console.error("Failed to parse card tag:", e);
             }
-
-            const text = (content.slice(0, match.index) + content.slice(match.index + match[0].length)).trim();
-            return { text, cardData };
-        } catch (error) {
-            return { text: content, cardData: null };
         }
+        
+        // Strip the extracted cards from the conversational text
+        text = text.replace(/<card>\s*([\s\S]*?)\s*<\/card>/gi, '').trim();
+
+        // 2. Aggressive Fallback: If AI forgot <card> tags and dumped raw JSON
+        if (cards.length === 0) {
+            const rawJsonMatch = text.match(/\{[\s\S]*"action"[\s\S]*\}/);
+            if (rawJsonMatch) {
+                try {
+                    const cleanRaw = rawJsonMatch[0].replace(/```json|```/g, '').trim();
+                    const data = JSON.parse(cleanRaw);
+                    
+                    if (data.members && Array.isArray(data.members)) {
+                        data.members.forEach(n => cards.push({ ...data, name: n }));
+                        text = text.replace(rawJsonMatch[0], '').trim();
+                    } else if (data.name) {
+                        cards.push(data);
+                        text = text.replace(rawJsonMatch[0], '').trim();
+                    }
+                } catch (e) {
+                    // Not valid JSON, ignore
+                }
+            }
+        }
+
+        return { text, cards };
     }
 
+    // Process old messages on page load
     document.querySelectorAll('.saved-message-content').forEach(element => {
         const originalContent = element.dataset.content || '';
-        const { text, cardData } = extractCardData(originalContent);
+        const { text, cards } = extractCardData(originalContent);
 
         element.replaceChildren();
 
@@ -443,20 +479,44 @@
             element.appendChild(textNode);
         }
 
-        if (cardData) {
-            const cardWrapper = document.createElement('div');
-            cardWrapper.innerHTML = generateMemberCard(cardData);
-            element.appendChild(cardWrapper);
+        if (cards && cards.length > 0) {
+            cards.forEach(cardData => {
+                const cardWrapper = document.createElement('div');
+                cardWrapper.innerHTML = generateMemberCard(cardData);
+                element.appendChild(cardWrapper);
+            });
         }
     });
 
+    // Process new incoming messages
     function appendMessage(text, sender = 'user', cardData = null) {
         const div = document.createElement('div');
         div.className = "flex w-full opacity-0 translate-y-2 transition-all duration-300";
         
-        let contentHtml = sender === 'user' ? escapeHtml(text) : text;
+        let contentHtml = "";
+        let cardsToRender = [];
+
+        if (sender === 'user') {
+            contentHtml = escapeHtml(text);
+        } else {
+            // FIX: Extract cards FIRST before DOMPurify destroys the <card> tags
+            const extracted = extractCardData(text);
+            // Only render markdown/purify on the leftover conversational text
+            contentHtml = extracted.text ? `<div class="markdown-body">${renderMarkdown(extracted.text)}</div>` : '';
+            cardsToRender = extracted.cards;
+        }
+        
+        // Fallback for explicit backend card_data (if provided)
         if (cardData) {
-            contentHtml += generateMemberCard(cardData);
+            if (Array.isArray(cardData)) cardsToRender.push(...cardData);
+            else cardsToRender.push(cardData);
+        }
+
+        // Render any UI cards found
+        if (cardsToRender.length > 0) {
+            cardsToRender.forEach(c => {
+                contentHtml += generateMemberCard(c);
+            });
         }
 
         if (sender === 'user') {
@@ -561,11 +621,8 @@
 
             document.getElementById(loadingId).remove();
             
-            const conversationalText = data.message
-                ? `<div class="markdown-body">${renderMarkdown(data.message)}</div>`
-                : '';
-            appendMessage(conversationalText, 'ai', data.card_data);
-
+            appendMessage(data.message || '', 'ai', data.card_data);
+            
         } catch (error) {
             if(document.getElementById(loadingId)) {
                 document.getElementById(loadingId).remove();
