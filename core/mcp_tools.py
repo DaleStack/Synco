@@ -1,11 +1,10 @@
-from datetime import datetime, timedelta, timezone
+from typing import List, Dict, Any
+from datetime import datetime, timedelta
 from fastmcp import FastMCP
 from core.database import SessionLocal
 from core.models import Member, Transaction, MemberStatus, SubscriptionPlan
-from typing import List, Dict, Any
 from core.logger import log_activity
 
-# Initialize the MCP Server
 mcp = FastMCP("Synco")
 
 @mcp.tool()
@@ -13,12 +12,9 @@ def batch_register_members(registrations: List[Dict[str, Any]]) -> str:
     """
     Registers one or multiple brand new gym members and logs their payments.
     Accepts a list of dictionaries containing 'name' and 'tier'.
-    Example: [{"name": "John Doe", "tier": "Daily Pass"}, {"name": "Jane Smith", "tier": "30-Day Monthly"}]
     """
     db = SessionLocal()
     results = []
-    
-    # We use User ID 1 (Admin) to track actions performed by the AI Agent
     AGENT_USER_ID = 1 
     
     try:
@@ -40,18 +36,17 @@ def batch_register_members(registrations: List[Dict[str, Any]]) -> str:
                 results.append(f"Failed ({name}): Member already exists. Use renew_subscription instead.")
                 continue
             
-            end_date = datetime.now(timezone.utc) + timedelta(days=plan.duration_days)
+            # FIX: Use naive UTC datetime to match SQLite
+            end_date = datetime.utcnow() + timedelta(days=plan.duration_days)
             
-            # 1. Create Member
             new_member = Member(
                 name=name,
                 status=MemberStatus.active,
                 subscription_end_date=end_date
             )
             db.add(new_member)
-            db.flush() # Get ID without committing
+            db.flush() 
             
-            # 2. Log Payment
             transaction = Transaction(
                 member_id=new_member.id,
                 amount=plan.price,
@@ -60,7 +55,6 @@ def batch_register_members(registrations: List[Dict[str, Any]]) -> str:
             )
             db.add(transaction)
             
-            # 3. Write to Activity Logs
             log_activity(
                 db=db,
                 user_id=AGENT_USER_ID,
@@ -75,6 +69,7 @@ def batch_register_members(registrations: List[Dict[str, Any]]) -> str:
         return "\n".join(results)
     except Exception as e:
         db.rollback()
+        print(f"TOOL ERROR (batch_register): {str(e)}") # Prints to your terminal
         return f"Database error during batch registration: {str(e)}"
     finally:
         db.close()
@@ -100,7 +95,6 @@ def create_subscription_plan(name: str, price: float, duration_days: int) -> str
         )
         db.add(new_plan)
         
-        # Log to Activity Table
         log_activity(
             db=db,
             user_id=AGENT_USER_ID,
@@ -113,21 +107,18 @@ def create_subscription_plan(name: str, price: float, duration_days: int) -> str
         return f"Success: Created new subscription plan '{name}'."
     except Exception as e:
         db.rollback()
+        print(f"TOOL ERROR (create_plan): {str(e)}")
         return f"Database error: {str(e)}"
     finally:
         db.close()
-
-
 
 @mcp.tool()
 def renew_subscription(name: str, tier: str) -> str:
     """
     Renews or changes an existing member's subscription tier and logs the payment.
-    The tier must exactly match one of the active subscription plans.
     """
     db = SessionLocal()
     try:
-        # Dynamically fetch the requested plan from the database
         plan = db.query(SubscriptionPlan).filter(SubscriptionPlan.name.ilike(tier), SubscriptionPlan.is_active).first()
         if not plan:
             active_plans = [p.name for p in db.query(SubscriptionPlan).filter(SubscriptionPlan.is_active).all()]
@@ -137,9 +128,8 @@ def renew_subscription(name: str, tier: str) -> str:
         if not member:
             return f"Error: Member '{name}' not found. Please register them first."
             
-        # If currently active, add days to existing end date. If expired, start from today.
         current_end = member.subscription_end_date
-        now = datetime.now(timezone.utc)
+        now = datetime.utcnow() # FIX: Naive datetime
         
         if current_end and current_end > now:
             new_end = current_end + timedelta(days=plan.duration_days)
@@ -149,7 +139,6 @@ def renew_subscription(name: str, tier: str) -> str:
         member.subscription_end_date = new_end
         member.status = MemberStatus.active
         
-        # Log the Transaction
         transaction = Transaction(
             member_id=member.id,
             amount=plan.price,
@@ -157,11 +146,14 @@ def renew_subscription(name: str, tier: str) -> str:
             description=f"Subscription renewal: {plan.name}"
         )
         db.add(transaction)
+        
+        log_activity(db=db, user_id=1, action="UPDATE", target="Member", description=f"Agent renewed {name} for {plan.name}")
         db.commit()
         
         return f"Success: Renewed {name} for '{plan.name}'. Subscription extended to {new_end.strftime('%Y-%m-%d')}. Logged payment of ₱{plan.price}."
     except Exception as e:
         db.rollback()
+        print(f"TOOL ERROR (renew): {str(e)}")
         return f"Database error: {str(e)}"
     finally:
         db.close()
@@ -173,19 +165,77 @@ def check_in_member(name: str) -> str:
     """
     db = SessionLocal()
     try:
-        member = db.query(Member).filter(Member.name.ilike(name)).first()
+        member = db.query(Member).filter(Member.name.ilike(f"%{name}%")).first()
         if not member:
             return f"Error: Member '{name}' not found."
             
-        now = datetime.now(timezone.utc)
+        now = datetime.utcnow() # FIX: Naive datetime
+        
         if member.subscription_end_date and member.subscription_end_date > now:
             days_left = (member.subscription_end_date - now).days
-            return f"Access Granted: {name} has an active subscription with {days_left} days remaining."
+            return f"Access Granted: {member.name} has an active subscription with {days_left} days remaining."
         else:
             member.status = MemberStatus.expired
             db.commit()
-            return f"Access Denied: {name}'s subscription has expired. They need to renew."
+            return f"Access Denied: {member.name}'s subscription has expired. They need to renew."
     except Exception as e:
+        print(f"TOOL ERROR (check_in): {str(e)}")
         return f"Database error: {str(e)}"
+    finally:
+        db.close()
+
+@mcp.tool()
+def search_member_details(name: str) -> str:
+    """
+    Searches for a specific gym member by name to retrieve their exact status, plan, and expiration date.
+    """
+    db = SessionLocal()
+    try:
+        member = db.query(Member).filter(Member.name.ilike(f"%{name}%")).first()
+        
+        if not member:
+            return f"No member found matching the name '{name}'."
+            
+        expiry = member.subscription_end_date.strftime('%Y-%m-%d') if member.subscription_end_date else "No expiration set"
+        status_val = member.status.value if hasattr(member.status, 'value') else str(member.status)
+        
+        return (f"Found Member: {member.name}\n"
+                f"Status: {status_val.capitalize()}\n"
+                f"Subscription Expires: {expiry}")
+    except Exception as e:
+        print(f"TOOL ERROR (search): {str(e)}")
+        return f"Database error during search: {str(e)}"
+    finally:
+        db.close()
+
+@mcp.tool()
+def get_expiring_members(days_out: int = 7) -> str:
+    """
+    Retrieves a list of all active members whose subscriptions will expire within the specified number of days.
+    """
+    db = SessionLocal()
+    try:
+        now = datetime.utcnow() # FIX: Naive datetime
+        target_date = now + timedelta(days=days_out)
+        
+        expiring = db.query(Member).filter(
+            Member.status == MemberStatus.active,
+            Member.subscription_end_date <= target_date,
+            Member.subscription_end_date >= now
+        ).all()
+        
+        if not expiring:
+            return f"No active members are expiring within the next {days_out} days."
+            
+        results = [f"Members expiring within {days_out} days:"]
+        for m in expiring:
+            expiry_str = m.subscription_end_date.strftime('%Y-%m-%d')
+            days_left = (m.subscription_end_date - now).days
+            results.append(f"- {m.name} (Expires in {days_left} days on {expiry_str})")
+            
+        return "\n".join(results)
+    except Exception as e:
+        print(f"TOOL ERROR (get_expiring): {str(e)}")
+        return f"Database error while fetching expiring members: {str(e)}"
     finally:
         db.close()

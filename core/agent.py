@@ -1,7 +1,14 @@
 import os
 from dotenv import load_dotenv
 from ollama import Client
-from core.mcp_tools import check_in_member, renew_subscription, batch_register_members, create_subscription_plan
+from core.mcp_tools import (
+    check_in_member, 
+    renew_subscription, 
+    batch_register_members, 
+    create_subscription_plan,
+    search_member_details,    
+    get_expiring_members      
+)
 from core.database import SessionLocal
 from core.models import SubscriptionPlan, SystemConfig
 
@@ -19,13 +26,22 @@ if OLLAMA_API_KEY:
 
 client = Client(**client_kwargs)
 
-available_tools = [check_in_member, renew_subscription, batch_register_members, create_subscription_plan]
+available_tools = [
+    check_in_member, 
+    renew_subscription, 
+    batch_register_members, 
+    create_subscription_plan,
+    search_member_details, 
+    get_expiring_members
+]
 
 tool_map = {
     "check_in_member": check_in_member,
     "renew_subscription": renew_subscription,
     "batch_register_members": batch_register_members,
-    "create_subscription_plan": create_subscription_plan
+    "create_subscription_plan": create_subscription_plan,
+    "search_member_details": search_member_details,
+    "get_expiring_members": get_expiring_members
 }
 
 def get_dynamic_system_prompt() -> dict:
@@ -73,6 +89,7 @@ CRITICAL RULES:
 1. NEVER output raw JSON without the <card> tags.
 2. NEVER group names into an array like "members": ["Toni", "Jyn"]. You MUST use individual cards with the "name" key.
 3. NEVER use markdown blockticks (```json) inside or around the <card> tags.
+4. When performing SEARCHES or listing multiple expiring members, DO NOT use <card> tags. Just list them clearly in standard text. ONLY use <card> tags for Registration, Renewal, or Check-in logs.
 """
         return {"role": "system", "content": system_content}
     finally:
