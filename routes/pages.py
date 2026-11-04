@@ -192,3 +192,16 @@ async def settings_accessibility_view(
         request=request, name="settings_accessibility.html", 
         context={"user": current_user, "sessions": sessions}
     )
+
+
+@router.get("/settings/archives")
+async def settings_archives_view(
+    request: Request, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)  # Strictly Admin Only
+):
+    sessions = db.query(ChatSession).filter(ChatSession.user_id == current_user.id).order_by(ChatSession.created_at.desc()).all()
+    return templates.TemplateResponse(
+        request=request, name="archives.html", 
+        context={"user": current_user, "sessions": sessions}
+    )

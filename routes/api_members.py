@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from core.database import get_db
 from core.models import Member, MemberStatus, SubscriptionPlan, Transaction, User
 from core.security import get_current_staff
-from core.logger import log_activity # <-- IMPORTED THE LOGGER
+from core.logger import log_activity 
 
 class MemberCreate(BaseModel):
     name: str
@@ -32,14 +32,25 @@ def api_members_list(
     current_user: User = Depends(get_current_staff)
 ):
     """Server-side filtering, sorting, and pagination for the Members table."""
-    query = db.query(Member)
+    
+    # 1. DYNAMIC ARCHIVE FILTERING
+    if status_filter == "Archived":
+        # Only show soft-deleted members
+        query = db.query(Member).filter(Member.status == MemberStatus.cancelled)
+    else:
+        # Normal view: Hide soft-deleted members
+        query = db.query(Member).filter(Member.status != MemberStatus.cancelled)
+        
+        if status_filter != "All":
+            if status_filter == "Active":
+                query = query.filter(Member.status == MemberStatus.active)
+            elif status_filter == "Expiring Soon":
+                query = query.filter(Member.status == MemberStatus.expiring_soon)
+            elif status_filter == "Expired":
+                query = query.filter(Member.status == MemberStatus.expired)
 
     if search:
         query = query.filter(Member.name.ilike(f"%{search}%"))
-
-    if status_filter != "All":
-        status_enum = MemberStatus.active if status_filter == "Active" else MemberStatus.expired
-        query = query.filter(Member.status == status_enum)
 
     all_members = query.all()
     
@@ -108,7 +119,7 @@ def create_member_manual(
     if not plan: 
         raise HTTPException(status_code=400, detail="Invalid or inactive subscription plan.")
         
-    if db.query(Member).filter(Member.name.ilike(payload.name)).first(): 
+    if db.query(Member).filter(Member.name.ilike(payload.name), Member.status != MemberStatus.cancelled).first(): 
         raise HTTPException(status_code=400, detail=f"Member '{payload.name}' already exists.")
         
     end_date = datetime.now(timezone.utc) + timedelta(days=plan.duration_days)
@@ -124,7 +135,6 @@ def create_member_manual(
         description=f"Manual registration: {plan.name}"
     ))
     
-    # <-- LOG MANUAL REGISTRATION -->
     log_activity(
         db=db,
         user_id=current_user.id,
@@ -142,22 +152,21 @@ def delete_member(member_id: int, db: Session = Depends(get_db), current_user: U
     if not member: 
         raise HTTPException(status_code=404, detail="Member not found.")
         
-    member_name = member.name # Store name before deletion for the log
+    member_name = member.name 
     
-    db.query(Transaction).filter(Transaction.member_id == member.id).delete()
-    db.delete(member)
+    # 2. SECURE SOFT DELETE: Change status instead of erasing data
+    member.status = MemberStatus.cancelled
     
-    # <-- LOG MANUAL HARD DELETE -->
     log_activity(
         db=db,
         user_id=current_user.id,
-        action="DELETE",
+        action="ARCHIVE",
         target="Member",
-        description=f"Staff '{current_user.username}' manually hard-deleted member '{member_name}'."
+        description=f"Staff '{current_user.username}' archived member '{member_name}'. Financial records preserved."
     )
     
     db.commit()
-    return {"status": "success", "message": "Member deleted."}
+    return {"status": "success", "message": "Member archived securely."}
 
 @router.get("/export")
 def export_members_csv(db: Session = Depends(get_db), current_user: User = Depends(get_current_staff)):
@@ -180,7 +189,6 @@ async def import_members_csv(file: UploadFile = File(...), db: Session = Depends
     if not file.filename.endswith('.csv'): 
         raise HTTPException(status_code=400, detail="Only .csv files are supported.")
     
-    # <-- LOG CSV IMPORT -->
     log_activity(
         db=db,
         user_id=current_user.id,
@@ -191,3 +199,26 @@ async def import_members_csv(file: UploadFile = File(...), db: Session = Depends
     db.commit()
     
     return {"status": "success", "message": "File received for processing."}
+
+@router.post("/{member_id}/restore")
+def restore_member(member_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_staff)):
+    member = db.query(Member).filter(Member.id == member_id).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found.")
+        
+    if member.status != MemberStatus.cancelled:
+        raise HTTPException(status_code=400, detail="Member is not archived.")
+
+    # Safely restore them to 'expired' so they can be renewed normally
+    member.status = MemberStatus.expired
+    
+    log_activity(
+        db=db,
+        user_id=current_user.id,
+        action="UPDATE",
+        target="Member",
+        description=f"Staff '{current_user.username}' restored member '{member.name}' from archives."
+    )
+    
+    db.commit()
+    return {"status": "success", "message": "Member restored successfully."}

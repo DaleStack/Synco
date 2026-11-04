@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Status Badges - Compact */
+    .status-cancelled { background-color: rgba(158, 158, 158, 0.1); color: #9e9e9e; border: 1px solid rgba(158, 158, 158, 0.15); }
+    
+    /* Legacy Tier Badges */
+    .tier-monthly { background-color: rgba(6, 182, 212, 0.08); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.15); }
+    .tier-half { background-color: rgba(168, 85, 247, 0.08); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.15); }
+    .tier-daily { background-color: rgba(255, 255, 255, 0.03); color: #d4d4d4; border: 1px solid rgba(255, 255, 255, 0.08); }
+
+    /* Layout Transitions */
+    .modal-overlay { transition: opacity 0.2s ease-in-out; }
+    .modal-content-box { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+    
+    #members-title-block {
+        transition: margin-left 0.3s ease;
+        margin-left: 2.5rem; 
+    }
+    @media (min-width: 768px) {
+        #members-title-block { margin-left: 0; }
+        body.sidebar-collapsed #members-title-block { margin-left: 2.5rem; }
+    }
+
+    th { font-weight: 500; }
+    .table-row { transition: background-color 0.15s ease; }
+    .table-row:hover { background-color: rgba(255,255,255,0.02); }
+    
+    .avatar-1 { background-color: rgba(99, 102, 241, 0.1); color: #818cf8; }
+    .avatar-2 { background-color: rgba(16, 185, 129, 0.1); color: #34d399; }
+    .avatar-3 { background-color: rgba(245, 158, 11, 0.1); color: #fbbf24; }
+    .avatar-4 { background-color: rgba(236, 72, 153, 0.1); color: #f472b6; }
+</style>
+
+<section class="flex flex-col h-full w-full relative" style="background-color: var(--bg-main);">
+    
+    <!-- Header Area -->
+    <div class="px-4 md:px-8 pt-4 md:pt-5 pb-3 border-b flex flex-col gap-3 shrink-0 z-10 w-full" style="border-color: #2a2a2a; background-color: var(--bg-main);">
+        
+        <!-- Title Block -->
+        <div id="members-title-block" class="flex items-center justify-between">
+            <div>
+                <div class="flex items-center gap-2.5 mb-0.5">
+                    <h2 class="text-lg md:text-xl font-medium tracking-tight text-[#ececec]">Archived Members</h2>
+                    <span id="total-count-badge" class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1a1a1a] text-[#7a7a7a] border border-[#2a2a2a]">0 records</span>
+                </div>
+                <p class="text-[12.5px] text-[#7a7a7a]">View and restore soft-deleted profiles. Financial history is preserved.</p>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center w-full gap-3 mt-1">
+            <div class="relative w-full md:w-auto grow md:grow-0">
+                <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[#7a7a7a] text-[13px]"></i>
+                <input type="text" id="search-input" placeholder="Search archives..." class="w-full pl-8 pr-3 py-1 rounded-md text-[12.5px] outline-none border transition-all md:w-72 focus:md:w-80" style="background-color: #1a1a1a; border-color: #2a2a2a; color: var(--text-primary);">
+            </div>
+        </div>
+    </div>
+    
+    <!-- Table Area -->
+    <div class="flex-1 overflow-y-auto px-4 md:px-8 pt-3 pb-24 w-full">
+        <div class="w-full overflow-x-auto pb-4 hide-scrollbar">
+            <table class="w-full text-left border-collapse min-w-[900px]" id="members-table">
+                <thead>
+                    <tr class="border-b text-[#7a7a7a] text-[10.5px] uppercase tracking-wider" style="border-color: #2a2a2a;">
+                        <th class="py-2.5 px-3 font-medium text-center w-10">#</th>
+                        <th class="py-2.5 px-3 font-medium cursor-pointer hover:text-[#ececec] transition-colors" onclick="handleSort('name')">Member <i class="ph ph-arrows-down-up text-[9px] ml-1 inline"></i></th>
+                        <th class="py-2.5 px-3 font-medium">Last Plan</th>
+                        <th class="py-2.5 px-3 font-medium">Status</th>
+                        <th class="py-2.5 px-3 font-medium cursor-pointer hover:text-[#ececec] transition-colors" onclick="handleSort('date')">Original Expiration <i class="ph ph-arrows-down-up text-[9px] ml-1 inline"></i></th>
+                        <th class="py-2.5 px-3 font-medium text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="text-[12.5px]" id="table-body">
+                    <!-- Filled dynamically by JS -->
+                </tbody>
+            </table>
+            
+            <div id="empty-state" class="hidden py-12 flex flex-col items-center justify-center text-[#7a7a7a]">
+                <div class="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] flex items-center justify-center mb-2.5">
+                    <i class="ph ph-archive text-lg opacity-60"></i>
+                </div>
+                <p class="text-[12.5px] font-medium text-[#ececec] mb-0.5">Archive is empty</p>
+                <p class="text-[11.5px] text-[#7a7a7a]">No deleted members found.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pagination Footer -->
+    <div class="absolute bottom-0 left-0 w-full px-4 md:px-8 py-2.5 border-t bg-[var(--bg-main)] flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-0 z-10 text-[12px]" style="border-color: #2a2a2a;">
+        <span class="text-[#7a7a7a]">Showing <span class="text-[#ececec] font-medium" id="page-info">0</span> results</span>
+        <div class="flex items-center gap-1">
+            <button id="prev-btn" onclick="changePage(-1)" class="px-2 md:px-2.5 py-1 rounded-md text-[#7a7a7a] hover:text-[#ececec] hover:bg-[#1a1a1a] transition-colors flex items-center gap-1 disabled:opacity-30 disabled:pointer-events-none">
+                <i class="ph ph-caret-left text-[12px]"></i> <span class="hidden sm:inline">Previous</span>
+            </button>
+            <div class="flex items-center gap-1.5 px-2" id="page-numbers"></div>
+            <button id="next-btn" onclick="changePage(1)" class="px-2 md:px-2.5 py-1 rounded-md text-[#ececec] hover:bg-[#1a1a1a] transition-colors flex items-center gap-1 disabled:opacity-30 disabled:pointer-events-none">
+                <span class="hidden sm:inline">Next</span> <i class="ph ph-caret-right text-[12px]"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirm Restore -->
+    <div id="restore-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
+        <div class="modal-content-box w-full max-w-sm rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: #2a2a2a;">
+            <div class="flex flex-col items-center text-center mb-5 pt-2">
+                <div class="w-10 h-10 rounded-full bg-green-500/10 border border-green-500/20 text-green-500 flex items-center justify-center mb-3">
+                    <i class="ph ph-clock-counter-clockwise text-xl"></i>
+                </div>
+                <h3 class="text-[15px] font-medium text-[#ececec] mb-1">Restore Member?</h3>
+                <p class="text-[#7a7a7a] text-[12px]">Do you want to restore <strong id="restore-member-name" class="text-[#ececec] font-medium"></strong> back to the active database?</p>
+            </div>
+            
+            <div class="flex gap-2.5">
+                <button type="button" onclick="closeRestoreModal()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium border hover:bg-[#1a1a1a] text-[#ececec] transition-colors" style="border-color: #2a2a2a;">Cancel</button>
+                <button type="button" id="confirm-restore-btn" onclick="confirmRestore()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium bg-green-500/10 text-green-500 hover:bg-green-500 hover:text-white border border-green-500/20 transition-colors flex justify-center items-center gap-1.5">
+                    Restore
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showToast(message, type = 'error') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const isError = type === 'error';
+        const bgColor = isError ? 'bg-red-500/10' : 'bg-green-500/10';
+        const borderColor = isError ? 'border-red-500/20' : 'border-green-500/20';
+        const textColor = isError ? 'text-red-400' : 'text-green-400';
+        const icon = isError ? 'ph-warning-circle' : 'ph-check-circle';
+
+        toast.className = `flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
+        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-lg shrink-0"></i><p class="text-[12.5px] font-medium ${textColor}">${message}</p>`;
+        
+        container.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
+        setTimeout(() => {
+            toast.classList.add('translate-y-10', 'opacity-0');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    let currentSortCol = 'name';
+    let sortAscending = true;
+    let currentPage = 1;
+    const rowsPerPage = 15;
+
+    window.addEventListener('DOMContentLoaded', fetchMembers);
+
+    function handleSort(colName) {
+        if (currentSortCol === colName) {
+            sortAscending = !sortAscending;
+        } else {
+            currentSortCol = colName;
+            sortAscending = true;
+        }
+        fetchMembers();
+    }
+
+    function formatTierBadges(rawTier) {
+        const lower = (rawTier || '').toLowerCase();
+        let badgeStyle = 'bg-[#1a1a1a] text-[#d4d4d4] border border-[#2a2a2a]';
+        if (lower.includes('monthly')) badgeStyle = 'tier-monthly';
+        else if (lower.includes('half')) badgeStyle = 'tier-half';
+        else if (lower.includes('daily') || lower.includes('treadmill')) badgeStyle = 'tier-daily';
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap inline-flex items-center ${badgeStyle}">${rawTier}</span>`;
+    }
+
+    async function fetchMembers() {
+        const query = document.getElementById('search-input').value;
+        // EXACT FIX: We force status_filter=Archived
+        const url = `/api/members/list?page=${currentPage}&limit=${rowsPerPage}&search=${encodeURIComponent(query)}&tab=All&status_filter=Archived&tier_filter=All&sort_col=${currentSortCol}&sort_asc=${sortAscending}`;
+        
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            renderTable(data);
+        } catch (error) {
+            showToast("Failed to fetch archives.", "error");
+        }
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = ''; 
+        document.getElementById('total-count-badge').textContent = `${data.total} record${data.total === 1 ? '' : 's'}`;
+
+        if (data.total === 0) {
+            document.getElementById('empty-state').style.display = 'flex';
+            document.getElementById('members-table').style.display = 'none';
+        } else {
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('members-table').style.display = 'table';
+
+            data.items.forEach((member, index) => {
+                const globalIndex = ((data.page - 1) * data.limit) + index + 1;
+                const avatarClass = `avatar-${(member.id % 4) + 1}`;
+                const initials = member.name.substring(0, 2).toUpperCase();
+
+                const tr = document.createElement('tr');
+                tr.id = `member-row-${member.id}`;
+                tr.className = 'table-row border-b group';
+                tr.style.borderColor = '#2a2a2a';
+                
+                tr.innerHTML = `
+                    <td class="py-2 px-3 text-[#7a7a7a] font-mono text-[11px] text-center">${globalIndex}</td>
+                    <td class="py-2 px-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-6 h-6 rounded-md flex items-center justify-center text-[9px] font-bold tracking-wider shrink-0 ${avatarClass}">${initials}</div>
+                            <span class="font-medium text-[#ececec] member-name whitespace-nowrap text-[12.5px]">${member.name}</span>
+                        </div>
+                    </td>
+                    <td class="py-2 px-3">${formatTierBadges(member.tier)}</td>
+                    <td class="py-2 px-3">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-cancelled inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-[#9e9e9e]"></span>Archived</span>
+                    </td>
+                    <td class="py-2 px-3 text-[#ececec] whitespace-nowrap text-[12.5px]">${member.date_str}</td>
+                    <td class="py-2 px-3 text-right">
+                        <div class="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button data-id="${member.id}" data-name="${member.name}" onclick="openRestoreModal(this.dataset.id, this.dataset.name)" class="p-1 rounded-md text-[#7a7a7a] hover:bg-green-500/10 hover:text-green-400 transition-colors" title="Restore Member">
+                                <i class="ph ph-clock-counter-clockwise text-[15px]"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        updatePaginationUI(data.total, data.total_pages, data.page);
+    }
+
+    function updatePaginationUI(totalItems, totalPages, actualPage) {
+        currentPage = actualPage;
+        const startText = totalItems === 0 ? 0 : ((currentPage - 1) * rowsPerPage) + 1;
+        const endText = Math.min(currentPage * rowsPerPage, totalItems);
+        document.getElementById('page-info').textContent = `${startText}-${endText} of ${totalItems}`;
+
+        document.getElementById('prev-btn').disabled = currentPage === 1;
+        document.getElementById('next-btn').disabled = currentPage === totalPages || totalPages === 0;
+        document.getElementById('page-numbers').innerHTML = `
+            <span class="w-6 h-6 rounded-md flex items-center justify-center bg-[#2a2a2a] text-[#ececec] text-[11.5px] font-medium border border-[#3b3b3b]">${currentPage}</span>
+            <span class="text-[#7a7a7a] text-[11.5px] px-1">of ${totalPages || 1}</span>
+        `;
+    }
+
+    function changePage(delta) {
+        currentPage += delta;
+        fetchMembers(); 
+    }
+
+    // --- Restore Modal Logic ---
+    const restoreModal = document.getElementById('restore-modal');
+    const restoreModalContent = restoreModal.querySelector('.modal-content-box');
+    let memberToRestoreId = null;
+
+    function openRestoreModal(id, name) {
+        memberToRestoreId = id;
+        document.getElementById('restore-member-name').textContent = name;
+        restoreModal.classList.remove('opacity-0', 'pointer-events-none');
+        restoreModalContent.classList.remove('scale-95');
+        restoreModalContent.classList.add('scale-100');
+    }
+
+    function closeRestoreModal() {
+        restoreModal.classList.add('opacity-0', 'pointer-events-none');
+        restoreModalContent.classList.remove('scale-100');
+        restoreModalContent.classList.add('scale-95');
+        memberToRestoreId = null;
+    }
+
+    restoreModal.addEventListener('click', (e) => { if (e.target === restoreModal) closeRestoreModal(); });
+
+    async function confirmRestore() {
+        if (!memberToRestoreId) return;
+
+        const btn = document.getElementById('confirm-restore-btn');
+        btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Restoring...`;
+        btn.disabled = true; 
+
+        try {
+            const res = await fetch(`/api/members/${memberToRestoreId}/restore`, { method: 'POST' });
+            let data = {};
+            try { data = await res.json(); } catch(e) {}
+
+            if (res.ok) {
+                const rowToRemove = document.getElementById(`member-row-${memberToRestoreId}`);
+                if (rowToRemove) {
+                    rowToRemove.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                    rowToRemove.style.opacity = '0';
+                    rowToRemove.style.transform = 'translateX(-10px)';
+                    setTimeout(() => {
+                        rowToRemove.remove();
+                        fetchMembers(); 
+                    }, 300);
+                }
+                
+                closeRestoreModal();
+                showToast("Member successfully restored to active database.", "success");
+            } else {
+                showToast(data.detail || "Failed to restore member.", "error");
+            }
+        } catch (error) {
+            showToast("Connection error.", "error");
+        } finally {
+            btn.innerHTML = `Restore`;
+            btn.disabled = false;
+        }
+    }
+
+    document.getElementById('search-input').addEventListener('keyup', (e) => {
+        clearTimeout(window.searchTimeout);
+        window.searchTimeout = setTimeout(() => {
+            currentPage = 1;
+            fetchMembers();
+        }, 300);
+    });
+</script>
+{% endblock %}

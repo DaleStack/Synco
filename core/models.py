@@ -53,7 +53,9 @@ class Transaction(Base):
     __tablename__ = "transactions"
     
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    member_id: Mapped[int] = mapped_column(ForeignKey("members.id"))
+    # ALLOW NULLS: Protects financial data if the member is permanently deleted!
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("members.id", ondelete="SET NULL"))
+    
     # Converted to String to preserve historical financial data independently of active plans
     tier_purchased: Mapped[str] = mapped_column(String(100))
     amount: Mapped[float] = mapped_column(Float)
