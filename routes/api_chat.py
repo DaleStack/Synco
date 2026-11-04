@@ -37,7 +37,7 @@ def send_chat_message(
     messages_for_llm = [{"role": m.role, "content": m.content} for m in history]
 
     try:
-        ai_response_text = process_chat_message(messages_for_llm)
+        ai_response_text = process_chat_message(messages_for_llm, user_role=current_user.role.value)
     except Exception as e:
         ai_response_text = f"System Error: Failed to process request. Details: {str(e)}"
 

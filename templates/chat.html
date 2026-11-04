@@ -413,6 +413,72 @@
         `;
     }
 
+    // --- Admin Confirmation Card Generator ---
+    function generateConfirmationCard(data) {
+        return `
+            <div class="mt-3 mb-1 w-full min-w-[280px] max-w-sm rounded-xl border border-red-500/30 bg-[#1a1a1a] p-4 shadow-md font-sans">
+                <div class="flex items-center gap-2 mb-3 text-red-400">
+                    <i class="ph-fill ph-warning-circle text-[16px]"></i>
+                    <span class="text-[11px] font-bold tracking-widest uppercase">Admin Approval Required</span>
+                </div>
+                
+                <div class="text-[13px] text-[#ececec] mb-4">
+                    <span class="font-medium text-[#ececec] block mb-1">Target: ${data.name}</span>
+                    <span class="text-[#9e9e9e]">${data.description || 'Are you sure you want to proceed with this action?'}</span>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <button onclick="executeAdminAction('${data.action}', '${data.name}', this)" class="flex-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 text-[12px] font-medium py-1.5 rounded-md transition-colors flex justify-center items-center gap-1.5">
+                        <i class="ph-bold ph-check"></i> Approve
+                    </button>
+                    <button onclick="this.closest('.flex.w-full').remove()" class="flex-1 bg-[#2a2a2a] hover:bg-[#3a3a3a] text-[#ececec] border border-[#3b3b3b] text-[12px] font-medium py-1.5 rounded-md transition-colors">
+                        Reject
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    // --- Secure Action Executor ---
+    window.executeAdminAction = async function(action, targetName, btnElement) {
+        // Change button to loading state
+        const originalText = btnElement.innerHTML;
+        btnElement.innerHTML = `<i class="ph ph-spinner animate-spin text-[14px]"></i> Processing...`;
+        btnElement.disabled = true;
+
+        try {
+            // We will build this backend route next!
+            const response = await fetch('/api/admin/execute-action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: action, target: targetName })
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                // Success: Transform the card into a green success state
+                const card = btnElement.closest('.border-red-500\\/30');
+                card.className = "mt-3 mb-1 w-full min-w-[280px] max-w-sm rounded-xl border border-green-500/30 bg-[#1a1a1a] p-4 shadow-md font-sans";
+                card.innerHTML = `
+                    <div class="flex items-center gap-2 text-green-400">
+                        <i class="ph-fill ph-check-circle text-[16px]"></i>
+                        <span class="text-[11px] font-bold tracking-widest uppercase">Action Completed</span>
+                    </div>
+                    <div class="text-[12.5px] text-[#9e9e9e] mt-2">${result.message || 'The database has been securely updated.'}</div>
+                `;
+            } else {
+                alert("Action Failed: " + result.detail);
+                btnElement.innerHTML = originalText;
+                btnElement.disabled = false;
+            }
+        } catch (error) {
+            alert("Network error: Could not reach the server.");
+            btnElement.innerHTML = originalText;
+            btnElement.disabled = false;
+        }
+    };
+
     // --- Advanced Card Parser & Generator ---
     function extractCardData(content) {
         let text = content || '';
@@ -479,10 +545,15 @@
             element.appendChild(textNode);
         }
 
+        // ROUTE: Render the appropriate card UI based on the JSON type
         if (cards && cards.length > 0) {
             cards.forEach(cardData => {
                 const cardWrapper = document.createElement('div');
-                cardWrapper.innerHTML = generateMemberCard(cardData);
+                if (cardData.type === 'confirmation') {
+                    cardWrapper.innerHTML = generateConfirmationCard(cardData);
+                } else {
+                    cardWrapper.innerHTML = generateMemberCard(cardData);
+                }
                 element.appendChild(cardWrapper);
             });
         }
@@ -499,7 +570,7 @@
         if (sender === 'user') {
             contentHtml = escapeHtml(text);
         } else {
-            // FIX: Extract cards FIRST before DOMPurify destroys the <card> tags
+            // Extract cards FIRST before DOMPurify destroys the <card> tags
             const extracted = extractCardData(text);
             // Only render markdown/purify on the leftover conversational text
             contentHtml = extracted.text ? `<div class="markdown-body">${renderMarkdown(extracted.text)}</div>` : '';
@@ -512,10 +583,14 @@
             else cardsToRender.push(cardData);
         }
 
-        // Render any UI cards found
+        // ROUTE: Render any UI cards found based on their type
         if (cardsToRender.length > 0) {
             cardsToRender.forEach(c => {
-                contentHtml += generateMemberCard(c);
+                if (c.type === 'confirmation') {
+                    contentHtml += generateConfirmationCard(c);
+                } else {
+                    contentHtml += generateMemberCard(c);
+                }
             });
         }
 

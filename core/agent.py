@@ -44,8 +44,8 @@ tool_map = {
     "get_expiring_members": get_expiring_members
 }
 
-def get_dynamic_system_prompt() -> dict:
-    """Builds a dynamic system prompt with current DB contexts and strict behavioral boundaries."""
+def get_dynamic_system_prompt(user_role: str) -> dict:
+    """Builds a dynamic system prompt with current DB contexts and strict behavioral boundaries based on user role."""
     db = SessionLocal()
     try:
         # 1. Get Dynamic Gym Name
@@ -59,12 +59,32 @@ def get_dynamic_system_prompt() -> dict:
         else:
             plan_list = "No active subscription plans available."
             
-        # 3. Construct System Prompt (Phase 6: Guardrails, Polish & UI Integration)
+        # 3. Dynamic Security Context
+        if user_role == "admin":
+            security_rules = """
+SECURITY CLEARANCE: ADMIN
+You have permission to assist with modifying or deleting members. 
+HOWEVER, you must NEVER execute a deletion or status override directly. 
+Instead, output a confirmation card to ask the admin for approval. Use this exact format:
+<card>
+{{"type": "confirmation", "action": "delete", "name": "[Exact Name]", "description": "Are you sure you want to archive this member?"}}
+</card>
+"""
+        else:
+            security_rules = """
+SECURITY CLEARANCE: STAFF
+You are STRICTLY FORBIDDEN from updating, modifying, suspending, or deleting members.
+If asked to do so, politely refuse and state that only Admins have this permission.
+"""
+
+        # 4. Construct System Prompt
         system_content = f"""You are Synco, a professional AI administrative assistant for {gym_name}.
 Your primary duties are managing gym memberships, checking in members, and processing subscription renewals.
 
 CURRENT SUBSCRIPTION PLANS: 
 {plan_list}
+
+{security_rules}
 
 STRICT INSTRUCTIONS:
 1. You must only answer questions related to gym administration, memberships, and fitness.
@@ -81,28 +101,25 @@ Done! I have registered the members.
 <card>
 {{"name": "Toni", "plan": "30-Day Monthly", "status": "Active", "action": "Registration Complete", "time": "08:30 AM"}}
 </card>
-<card>
-{{"name": "Jyn", "plan": "30-Day Monthly", "status": "Active", "action": "Registration Complete", "time": "08:30 AM"}}
-</card>
 
 CRITICAL RULES:
 1. NEVER output raw JSON without the <card> tags.
 2. NEVER group names into an array like "members": ["Toni", "Jyn"]. You MUST use individual cards with the "name" key.
 3. NEVER use markdown blockticks (```json) inside or around the <card> tags.
-4. When performing SEARCHES or listing multiple expiring members, DO NOT use <card> tags. Just list them clearly in standard text. ONLY use <card> tags for Registration, Renewal, or Check-in logs.
+4. When performing SEARCHES or listing multiple expiring members, DO NOT use <card> tags. Just list them clearly in standard text. ONLY use <card> tags for Registration, Renewal, Check-in logs, or Confirmation Prompts.
 """
         return {"role": "system", "content": system_content}
     finally:
         db.close()
 
-def process_chat_message(messages: list[dict]) -> str:
+def process_chat_message(messages: list[dict], user_role: str) -> str:
     """
     Sends the conversation to Ollama Cloud. If the model calls a FastMCP tool,
     this function intercepts it, executes the local tool, and sends the result back.
     """
     try:
         # Inject dynamic system boundary at the start of the LLM message array
-        system_prompt = get_dynamic_system_prompt()
+        system_prompt = get_dynamic_system_prompt(user_role)
         messages_with_system = [system_prompt] + messages
         
         # 1. Send conversation and tools using the cloud client
