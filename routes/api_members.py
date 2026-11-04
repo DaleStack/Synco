@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 
 from core.database import get_db
 from core.models import Member, MemberStatus, SubscriptionPlan, Transaction, User
-
 from core.security import get_current_staff
+from core.logger import log_activity # <-- IMPORTED THE LOGGER
 
 class MemberCreate(BaseModel):
     name: str
@@ -43,7 +43,6 @@ def api_members_list(
 
     all_members = query.all()
     
-    # Map necessary data and evaluate Tiers efficiently in Python
     data = []
     now = datetime.now(timezone.utc)
     
@@ -51,18 +50,14 @@ def api_members_list(
         tier = m.transactions[-1].tier_purchased if m.transactions else 'unknown'
         tier_group = 'Daily' if 'daily' in tier.lower() or 'treadmill only' in tier.lower() else 'Subscription'
         
-        # 1. Broad Group Filter (Tabs)
         if tab != 'All' and tier_group != tab:
             continue
             
-        # 2. Precise Tier Filter (Dropdown)
         if tier_filter != 'All' and tier.lower() != tier_filter.lower():
             continue
             
-        # Dynamic Expiring Status Override (3 Days or less)
         dynamic_status = m.status.value
         if m.status == MemberStatus.active and m.subscription_end_date:
-            # Ensure timezone awareness for subtraction
             end_date_aware = m.subscription_end_date.replace(tzinfo=timezone.utc) if not m.subscription_end_date.tzinfo else m.subscription_end_date
             days_left = (end_date_aware - now).days
             
@@ -78,7 +73,6 @@ def api_members_list(
             "date_str": m.subscription_end_date.strftime('%d %b %Y') if m.subscription_end_date else 'N/A'
         })
 
-    # Execute dynamic sort
     is_asc = sort_asc.lower() == "true"
     if sort_col == "name":
         data.sort(key=lambda x: x["name"].lower(), reverse=not is_asc)
@@ -87,7 +81,6 @@ def api_members_list(
     elif sort_col == "status":
         data.sort(key=lambda x: x["status"].lower(), reverse=not is_asc)
 
-    # Slice for strict server pagination
     total_items = len(data)
     total_pages = max(1, (total_items + limit - 1) // limit)
     page = min(max(1, page), total_pages)
@@ -103,13 +96,10 @@ def api_members_list(
         "limit": limit
     }
 
-
-
 @router.post("")
 def create_member_manual(
     payload: MemberCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_staff)
 ):
-    # Dynamically fetch the plan from the database instead of the hardcoded TIER_MAP
     plan = db.query(SubscriptionPlan).filter(
         SubscriptionPlan.name.ilike(payload.tier), 
         SubscriptionPlan.is_active
@@ -133,6 +123,16 @@ def create_member_manual(
         amount=plan.price, 
         description=f"Manual registration: {plan.name}"
     ))
+    
+    # <-- LOG MANUAL REGISTRATION -->
+    log_activity(
+        db=db,
+        user_id=current_user.id,
+        action="CREATE",
+        target="Member",
+        description=f"Staff '{current_user.username}' manually registered {new_member.name} for {plan.name}."
+    )
+    
     db.commit()
     return {"status": "success", "message": "Member registered successfully."}
 
@@ -141,8 +141,21 @@ def delete_member(member_id: int, db: Session = Depends(get_db), current_user: U
     member = db.query(Member).filter(Member.id == member_id).first()
     if not member: 
         raise HTTPException(status_code=404, detail="Member not found.")
+        
+    member_name = member.name # Store name before deletion for the log
+    
     db.query(Transaction).filter(Transaction.member_id == member.id).delete()
     db.delete(member)
+    
+    # <-- LOG MANUAL HARD DELETE -->
+    log_activity(
+        db=db,
+        user_id=current_user.id,
+        action="DELETE",
+        target="Member",
+        description=f"Staff '{current_user.username}' manually hard-deleted member '{member_name}'."
+    )
+    
     db.commit()
     return {"status": "success", "message": "Member deleted."}
 
@@ -154,7 +167,6 @@ def export_members_csv(db: Session = Depends(get_db), current_user: User = Depen
     writer.writerow(["ID", "Name", "Status", "Expiration Date", "Latest Tier"])
     
     for m in members:
-        # REMOVED .value HERE
         tier = m.transactions[-1].tier_purchased if m.transactions else 'Unknown'
         exp_date = m.subscription_end_date.strftime('%Y-%m-%d') if m.subscription_end_date else 'N/A'
         writer.writerow([m.id, m.name, m.status.value, exp_date, tier])
@@ -167,4 +179,15 @@ def export_members_csv(db: Session = Depends(get_db), current_user: User = Depen
 async def import_members_csv(file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User =  Depends(get_current_staff)):
     if not file.filename.endswith('.csv'): 
         raise HTTPException(status_code=400, detail="Only .csv files are supported.")
+    
+    # <-- LOG CSV IMPORT -->
+    log_activity(
+        db=db,
+        user_id=current_user.id,
+        action="CREATE",
+        target="Member",
+        description=f"Staff '{current_user.username}' executed a CSV bulk import."
+    )
+    db.commit()
+    
     return {"status": "success", "message": "File received for processing."}
