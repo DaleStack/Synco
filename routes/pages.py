@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Request, Depends
+from fastapi import APIRouter, Request, Depends, HTTPException
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
-from sqlalchemy import func
+from sqlalchemy import func, desc
 
 from core.database import get_db
-from core.models import ChatMessage, ChatSession, User, Member, Transaction, MemberStatus
+from core.models import ChatMessage, ChatSession, User, Member, Transaction, MemberStatus, ActivityLog
 from core.security import get_current_staff, get_current_admin
 
 router = APIRouter(tags=["UI Pages"])
@@ -114,11 +114,29 @@ async def admin_dashboard(
             "today_transactions": today_transactions, 
             "active_count": active_count,
             "expiring_count": expiring_count, 
-            "expiring_members": expiring_members,  # <-- ADDED to context
+            "expiring_members": expiring_members,  
             "trend_data": trend_data, 
             "expired_members": expired_members
         }
     )
+
+@router.get("/admin/logs")
+async def view_activity_logs(
+    request: Request, 
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_admin)
+):
+    sessions = db.query(ChatSession).filter(ChatSession.user_id == current_user.id).order_by(ChatSession.created_at.desc()).all()
+    
+    # Fetch the latest 100 logs
+    recent_logs = db.query(ActivityLog).order_by(desc(ActivityLog.timestamp)).limit(100).all()
+
+    return templates.TemplateResponse("logs.html", {
+        "request": request,
+        "logs": recent_logs,
+        "user": current_user,
+        "sessions": sessions
+    })
 
 @router.get("/settings/users")
 async def settings_users_view(

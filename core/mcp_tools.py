@@ -1,5 +1,5 @@
 from typing import List, Dict, Any
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from fastmcp import FastMCP
 from core.database import SessionLocal
 from core.models import Member, Transaction, MemberStatus, SubscriptionPlan
@@ -36,12 +36,16 @@ def batch_register_members(registrations: List[Dict[str, Any]]) -> str:
                 results.append(f"Failed ({name}): Member already exists. Use renew_subscription instead.")
                 continue
             
-            # FIX: Use naive UTC datetime to match SQLite
-            end_date = datetime.utcnow() + timedelta(days=plan.duration_days)
+            # Modern UTC datetime, stripped of tzinfo for SQLite compatibility
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            end_date = now + timedelta(days=plan.duration_days)
+            
+            # Smart Status Assignment: If the plan is short (e.g., 1 day), they are immediately 'expiring soon'
+            initial_status = MemberStatus.expiring_soon if plan.duration_days <= 1 else MemberStatus.active
             
             new_member = Member(
                 name=name,
-                status=MemberStatus.active,
+                status=initial_status,
                 subscription_end_date=end_date
             )
             db.add(new_member)
@@ -129,7 +133,7 @@ def renew_subscription(name: str, tier: str) -> str:
             return f"Error: Member '{name}' not found. Please register them first."
             
         current_end = member.subscription_end_date
-        now = datetime.utcnow() # FIX: Naive datetime
+        now = datetime.now(timezone.utc).replace(tzinfo=None) 
         
         if current_end and current_end > now:
             new_end = current_end + timedelta(days=plan.duration_days)
@@ -137,7 +141,9 @@ def renew_subscription(name: str, tier: str) -> str:
             new_end = now + timedelta(days=plan.duration_days)
             
         member.subscription_end_date = new_end
-        member.status = MemberStatus.active
+        
+        # Smart Status Assignment
+        member.status = MemberStatus.expiring_soon if plan.duration_days <= 1 else MemberStatus.active
         
         transaction = Transaction(
             member_id=member.id,
@@ -169,7 +175,7 @@ def check_in_member(name: str) -> str:
         if not member:
             return f"Error: Member '{name}' not found."
             
-        now = datetime.utcnow() # FIX: Naive datetime
+        now = datetime.now(timezone.utc).replace(tzinfo=None) 
         
         if member.subscription_end_date and member.subscription_end_date > now:
             days_left = (member.subscription_end_date - now).days
@@ -215,7 +221,7 @@ def get_expiring_members(days_out: int = 7) -> str:
     """
     db = SessionLocal()
     try:
-        now = datetime.utcnow() # FIX: Naive datetime
+        now = datetime.now(timezone.utc).replace(tzinfo=None) 
         target_date = now + timedelta(days=days_out)
         
         expiring = db.query(Member).filter(
@@ -237,5 +243,59 @@ def get_expiring_members(days_out: int = 7) -> str:
     except Exception as e:
         print(f"TOOL ERROR (get_expiring): {str(e)}")
         return f"Database error while fetching expiring members: {str(e)}"
+    finally:
+        db.close()
+
+@mcp.tool()
+def reconcile_member_statuses() -> str:
+    """
+    Scans the database and automatically corrects all member statuses based on their exact expiration dates.
+    - Changes to 'Expired' if their time has passed.
+    - Changes to 'Expiring Soon' if they expire within the next 24 hours (like Daily Passes).
+    - Ensures valid members are 'Active'.
+    Run this whenever asked to sweep, reconcile, or update statuses.
+    """
+    db = SessionLocal()
+    AGENT_USER_ID = 1
+    
+    try:
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        warning_threshold = now + timedelta(hours=24) # 24-hour warning window
+        
+        expired_count = 0
+        expiring_soon_count = 0
+        
+        # Get everyone who isn't permanently cancelled
+        members = db.query(Member).filter(Member.status != MemberStatus.cancelled).all()
+        
+        for member in members:
+            if not member.subscription_end_date:
+                continue
+                
+            # 1. Past their date -> Expired
+            if member.subscription_end_date < now:
+                if member.status != MemberStatus.expired:
+                    member.status = MemberStatus.expired
+                    expired_count += 1
+                    log_activity(db=db, user_id=AGENT_USER_ID, action="UPDATE", target="Member", description=f"Agent auto-reconciled {member.name} to Expired.")
+            
+            # 2. Within 24 hours -> Expiring Soon
+            elif member.subscription_end_date <= warning_threshold:
+                if member.status != MemberStatus.expiring_soon:
+                    member.status = MemberStatus.expiring_soon
+                    expiring_soon_count += 1
+                    log_activity(db=db, user_id=AGENT_USER_ID, action="UPDATE", target="Member", description=f"Agent auto-reconciled {member.name} to Expiring Soon.")
+            
+            # 3. Plenty of time left -> Active
+            else:
+                if member.status != MemberStatus.active:
+                    member.status = MemberStatus.active
+                    
+        db.commit()
+        return f"System Sweep Complete: Updated {expired_count} members to Expired, and {expiring_soon_count} members to Expiring Soon."
+    except Exception as e:
+        db.rollback()
+        print(f"TOOL ERROR (reconcile): {str(e)}")
+        return f"Database error during reconciliation: {str(e)}"
     finally:
         db.close()

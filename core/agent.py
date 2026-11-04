@@ -7,7 +7,8 @@ from core.mcp_tools import (
     batch_register_members, 
     create_subscription_plan,
     search_member_details,    
-    get_expiring_members      
+    get_expiring_members,
+    reconcile_member_statuses
 )
 from core.database import SessionLocal
 from core.models import SubscriptionPlan, SystemConfig
@@ -32,7 +33,8 @@ available_tools = [
     batch_register_members, 
     create_subscription_plan,
     search_member_details, 
-    get_expiring_members
+    get_expiring_members,
+    reconcile_member_statuses
 ]
 
 tool_map = {
@@ -41,7 +43,8 @@ tool_map = {
     "batch_register_members": batch_register_members,
     "create_subscription_plan": create_subscription_plan,
     "search_member_details": search_member_details,
-    "get_expiring_members": get_expiring_members
+    "get_expiring_members": get_expiring_members,
+    "reconcile_member_statuses": reconcile_member_statuses
 }
 
 def get_dynamic_system_prompt(user_role: str) -> dict:
@@ -67,7 +70,7 @@ You have permission to assist with modifying or deleting members.
 HOWEVER, you must NEVER execute a deletion or status override directly. 
 Instead, output a confirmation card to ask the admin for approval. Use this exact format:
 <card>
-{{"type": "confirmation", "action": "delete", "name": "[Exact Name]", "description": "Are you sure you want to archive this member?"}}
+{"type": "confirmation", "action": "[suspend or delete]", "name": "[Exact Name]", "description": "[Write a brief dynamic message here, e.g., 'Are you sure you want to expire Mark's account?' or 'Confirm archival of John.']"}
 </card>
 """
         else:

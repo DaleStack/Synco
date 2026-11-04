@@ -13,6 +13,7 @@ class MemberStatus(str, enum.Enum):
     active = "Active"
     expiring_soon = "Expiring Soon"
     expired = "Expired"
+    cancelled = "Cancelled"
 
 # --- Authentication & RBAC ---
 class User(Base):
