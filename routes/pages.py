@@ -131,12 +131,15 @@ async def view_activity_logs(
     # Fetch the latest 100 logs
     recent_logs = db.query(ActivityLog).order_by(desc(ActivityLog.timestamp)).limit(100).all()
 
-    return templates.TemplateResponse("logs.html", {
-        "request": request,
-        "logs": recent_logs,
-        "user": current_user,
-        "sessions": sessions
-    })
+    return templates.TemplateResponse(
+        request=request, 
+        name="logs.html", 
+        context={
+            "logs": recent_logs,
+            "user": current_user,
+            "sessions": sessions
+        }
+    )
 
 @router.get("/settings/users")
 async def settings_users_view(

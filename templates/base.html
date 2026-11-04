@@ -344,6 +344,11 @@
                         <i class="ph ph-chart-bar text-[15px] shrink-0"></i>
                         <span class="sidebar-text">Dashboard</span>
                     </a>
+                    
+                    <a href="/admin/logs" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/admin/logs' %}active{% endif %}" data-tooltip="Activity Logs">
+                        <i class="ph ph-list-dashes text-[15px] shrink-0"></i>
+                        <span class="sidebar-text">Activity Logs</span>
+                    </a>
                     {% endif %}
 
                     <div class="h-px divider-line my-2 mx-1 rounded-full"></div>
