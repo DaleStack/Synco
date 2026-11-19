@@ -13,9 +13,13 @@ templates = Jinja2Templates(directory="templates")
 
 # --- Public & Authentication Routes ---
 
+
 @router.get("/")
 async def landing_page(request: Request):
-    return {"message": "Welcome to Synco Gym Management. Go to /login to access the system."}
+    return {
+        "message": "Welcome to Synco Gym Management. Go to /login to access the system."
+    }
+
 
 @router.get("/login")
 async def login_page(request: Request):
@@ -25,26 +29,30 @@ async def login_page(request: Request):
         return RedirectResponse(url="/chat", status_code=303)
     return templates.TemplateResponse(request=request, name="login.html", context={})
 
+
 @router.post("/login")
 async def process_login(
     request: Request,
     username: str = Form(...),
     password: str = Form(...),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     user = db.query(User).filter(User.username == username).first()
-    
+
     if not user or not verify_password(password, user.password_hash):
         return templates.TemplateResponse(
-            request=request, name="login.html", context={"error": "Invalid username or password"}
+            request=request,
+            name="login.html",
+            context={"error": "Invalid username or password"},
         )
-    
+
     request.session["user_id"] = user.id
     request.session["role"] = user.role.value
-    
+
     if user.role.value == "admin":
         return RedirectResponse(url="/admin/dashboard", status_code=303)
     return RedirectResponse(url="/chat", status_code=303)
+
 
 @router.get("/logout")
 async def logout(request: Request):

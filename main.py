@@ -2,13 +2,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from starlette.middleware.sessions import SessionMiddleware
 from core.database import engine, Base
-import core.models  # Import models so Base knows about them
 from routes import api_router
 from core.background import start_scheduler, shutdown_scheduler
 from core.admin import setup_admin
 
 # Create all tables in the SQLite database
 Base.metadata.create_all(bind=engine)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -17,6 +17,7 @@ async def lifespan(app: FastAPI):
     yield
     # Shutdown: Stop the scheduler gracefully
     shutdown_scheduler()
+
 
 app = FastAPI(title="Synco Gym Management System", lifespan=lifespan)
 

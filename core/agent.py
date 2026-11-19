@@ -2,13 +2,13 @@ import os
 from dotenv import load_dotenv
 from ollama import Client
 from core.mcp_tools import (
-    check_in_member, 
-    renew_subscription, 
-    batch_register_members, 
+    check_in_member,
+    renew_subscription,
+    batch_register_members,
     create_subscription_plan,
-    search_member_details,    
+    search_member_details,
     get_expiring_members,
-    reconcile_member_statuses
+    reconcile_member_statuses,
 )
 from core.database import SessionLocal
 from core.models import SubscriptionPlan, SystemConfig
@@ -23,19 +23,16 @@ OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "").strip()
 if not OLLAMA_API_KEY:
     raise RuntimeError("OLLAMA_API_KEY is missing from environment / .env file.")
 
-client = Client(
-    host=OLLAMA_HOST,
-    headers={"Authorization": f"Bearer {OLLAMA_API_KEY}"}
-)
+client = Client(host=OLLAMA_HOST, headers={"Authorization": f"Bearer {OLLAMA_API_KEY}"})
 
 available_tools = [
-    check_in_member, 
-    renew_subscription, 
-    batch_register_members, 
+    check_in_member,
+    renew_subscription,
+    batch_register_members,
     create_subscription_plan,
-    search_member_details, 
+    search_member_details,
     get_expiring_members,
-    reconcile_member_statuses
+    reconcile_member_statuses,
 ]
 
 tool_map = {
@@ -45,24 +42,29 @@ tool_map = {
     "create_subscription_plan": create_subscription_plan,
     "search_member_details": search_member_details,
     "get_expiring_members": get_expiring_members,
-    "reconcile_member_statuses": reconcile_member_statuses
+    "reconcile_member_statuses": reconcile_member_statuses,
 }
+
 
 def get_dynamic_system_prompt(user_role: str) -> dict:
     """Builds a dynamic system prompt with current DB contexts and strict behavioral boundaries based on user role."""
     db = SessionLocal()
     try:
         # 1. Get Dynamic Gym Name
-        gym_name_config = db.query(SystemConfig).filter(SystemConfig.key == "gym_name").first()
+        gym_name_config = (
+            db.query(SystemConfig).filter(SystemConfig.key == "gym_name").first()
+        )
         gym_name = gym_name_config.value if gym_name_config else "Synco"
-        
+
         # 2. Get Live Subscription Plans
         plans = db.query(SubscriptionPlan).filter(SubscriptionPlan.is_active).all()
         if plans:
-            plan_list = "\n".join([f"- {p.name}: ₱{p.price} ({p.duration_days} days)" for p in plans])
+            plan_list = "\n".join(
+                [f"- {p.name}: ₱{p.price} ({p.duration_days} days)" for p in plans]
+            )
         else:
             plan_list = "No active subscription plans available."
-            
+
         # 3. Dynamic Security Context
         if user_role == "admin":
             security_rules = """
@@ -116,6 +118,7 @@ CRITICAL RULES:
     finally:
         db.close()
 
+
 def process_chat_message(messages: list[dict], user_role: str) -> str:
     """
     Sends the conversation to Ollama Cloud. If the model calls a FastMCP tool,
@@ -125,26 +128,24 @@ def process_chat_message(messages: list[dict], user_role: str) -> str:
         # Inject dynamic system boundary at the start of the LLM message array
         system_prompt = get_dynamic_system_prompt(user_role)
         messages_with_system = [system_prompt] + messages
-        
+
         # 1. Send conversation and tools using the cloud client
         response = client.chat(
-            model=MODEL_NAME,
-            messages=messages_with_system,
-            tools=available_tools
+            model=MODEL_NAME, messages=messages_with_system, tools=available_tools
         )
 
         # 2. Check if the model wants to call a tool
         if response.get("message", {}).get("tool_calls"):
             tool_calls = response["message"]["tool_calls"]
-            
+
             # We append to both tracking arrays so the AI keeps history context
-            messages.append(response["message"]) 
-            messages_with_system.append(response["message"]) 
-            
+            messages.append(response["message"])
+            messages_with_system.append(response["message"])
+
             for tool_call in tool_calls:
                 func_name = tool_call["function"]["name"]
                 arguments = tool_call["function"]["arguments"]
-                
+
                 try:
                     if func_name in tool_map:
                         tool_result = tool_map[func_name](**arguments)
@@ -152,24 +153,23 @@ def process_chat_message(messages: list[dict], user_role: str) -> str:
                         tool_result = f"Error: Tool {func_name} is not available."
                 except Exception as e:
                     tool_result = f"Tool execution failed: {str(e)}"
-                
+
                 tool_message = {
                     "role": "tool",
                     "content": str(tool_result),
-                    "name": func_name
+                    "name": func_name,
                 }
                 messages.append(tool_message)
                 messages_with_system.append(tool_message)
-            
+
             # 3. Send the local tool results back to the cloud to generate a final response
             final_response = client.chat(
-                model=MODEL_NAME,
-                messages=messages_with_system
+                model=MODEL_NAME, messages=messages_with_system
             )
             return final_response["message"]["content"]
-        
+
         return response["message"]["content"]
-        
+
     except Exception as e:
         # Phase 6: Graceful fallback error handling so the UI doesn't break
         return f"I'm sorry, but I'm having trouble connecting to my processing unit right now. Please ensure Ollama is running. (Details: {str(e)})"

@@ -11,9 +11,12 @@ engine = create_engine(
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
+
 class Base(DeclarativeBase):
     """Base class for all SQLAlchemy models."""
+
     pass
+
 
 def get_db():
     """Dependency to yield a database session per request."""

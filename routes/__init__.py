@@ -1,7 +1,13 @@
 from fastapi import APIRouter
 from . import (
-    auth, pages, api_chat, api_members, 
-    api_users, api_subscriptions, api_system, api_admin
+    auth,
+    pages,
+    api_chat,
+    api_members,
+    api_users,
+    api_subscriptions,
+    api_system,
+    api_admin,
 )
 
 # This is the api_router you are importing in main.py

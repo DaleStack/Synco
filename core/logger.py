@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from core.models import ActivityLog
 
+
 def log_activity(db: Session, user_id: int, action: str, target: str, description: str):
     """
     Inserts a standardized activity log into the database.
@@ -10,7 +11,7 @@ def log_activity(db: Session, user_id: int, action: str, target: str, descriptio
             user_id=user_id,
             action=action.upper(),
             target=target,
-            description=description
+            description=description,
         )
         db.add(new_log)
         db.commit()
