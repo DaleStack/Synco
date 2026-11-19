@@ -13,19 +13,20 @@ from core.mcp_tools import (
 from core.database import SessionLocal
 from core.models import SubscriptionPlan, SystemConfig
 
-# Load environment variables from .env file
-load_dotenv()
+load_dotenv(override=True)
 
-MODEL_NAME = "gemma4:31b-cloud"
-OLLAMA_HOST = os.getenv("OLLAMA_HOST", "https://ollama.com")
-OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "")
+MODEL_NAME = "deepseek-v4.1-flash:1017"
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", "https://ollama.com").rstrip("/")
+OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "").strip()
 
-# Initialize the official cloud client
-client_kwargs = {"host": OLLAMA_HOST}
-if OLLAMA_API_KEY:
-    client_kwargs["headers"] = {"Authorization": f"Bearer {OLLAMA_API_KEY}"}
 
-client = Client(**client_kwargs)
+if not OLLAMA_API_KEY:
+    raise RuntimeError("OLLAMA_API_KEY is missing from environment / .env file.")
+
+client = Client(
+    host=OLLAMA_HOST,
+    headers={"Authorization": f"Bearer {OLLAMA_API_KEY}"}
+)
 
 available_tools = [
     check_in_member, 

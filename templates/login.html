@@ -64,7 +64,7 @@
 
     <!-- FULL SCREEN LOADER OVERLAY (Updated Background Color) -->
     <div id="loader-overlay" class="fixed inset-0 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-700 ease-in-out" style="background-color: var(--bg-main);">
-        <svg viewBox="-200 -200 400 400" aria-label="Synco logo" style="width: min(80vw, 80vh); height: min(80vw, 80vh); display: block;">
+        <svg viewBox="-200 -200 400 400" aria-label="Synco logo" style="width: 400px; height: 400px; display: block;">
             <defs>
                 <filter id="mb" filterUnits="userSpaceOnUse" x="-300" y="-60" width="600" height="120">
                     <feGaussianBlur id="blur" stdDeviation="0 0"/>
@@ -194,7 +194,6 @@
             animationFrameId = requestAnimationFrame(loop);
         }
 
-        // --- 2. The Interceptor Form Submit with Staged Animations ---
         async function handleFormSubmit(event) {
             event.preventDefault();
             const form = event.target;
@@ -208,57 +207,43 @@
             btn.classList.add('opacity-80', 'cursor-not-allowed');
             btn.disabled = true;
 
-            // Wait briefly to let the user register the button state change
-            await new Promise(resolve => setTimeout(resolve, 800));
-
-            // Stage 2: Smoothly fade in the full-screen SVG loader overlay
-            overlay.classList.remove('opacity-0', 'pointer-events-none');
-            overlay.classList.add('opacity-100', 'pointer-events-auto');
-            
-            startLoader(); // Start SVG physics engine
-
-            // Stage 3: Wait for animation cycle + execute backend login
-            const minWait = new Promise(resolve => setTimeout(resolve, 2800));
-
             try {
+                // Stage 2: Verify credentials with the backend FIRST
                 const response = await fetch('/login', {
                     method: 'POST',
                     body: formData,
                     redirect: 'follow'
                 });
 
-                await minWait;
-
-                // Check if login was successful (redirected)
+                // Check if login was successful (redirected to workspace)
                 if (response.redirected || response.url.includes('/chat') || response.url.includes('/dashboard')) {
                     
-                    // Stage 4: Fade the ENTIRE body to black before navigating 
-                    // (prevents a harsh white flash on page load)
+                    // Stage 3: Credentials are valid — now play the logo animation
+                    overlay.classList.remove('opacity-0', 'pointer-events-none');
+                    overlay.classList.add('opacity-100', 'pointer-events-auto');
+                    startLoader();
+
+                    // Let the animation cycle complete
+                    await new Promise(resolve => setTimeout(resolve, 2800));
+
+                    // Stage 4: Fade body to black before navigating
                     document.body.style.opacity = '0';
-                    
                     setTimeout(() => {
                         window.location.href = response.url;
                     }, 500);
 
                 } else {
-                    // Login Failed (Wrong password)
-                    // Stage 4a: Fade out the overlay and reset
-                    overlay.classList.remove('opacity-100', 'pointer-events-auto');
-                    overlay.classList.add('opacity-0', 'pointer-events-none');
-                    
-                    setTimeout(async () => {
-                        cancelAnimationFrame(animationFrameId); // stop battery drain
-                        
-                        // Replace document with the new HTML containing the error message
-                        const html = await response.text();
-                        document.open();
-                        document.write(html);
-                        document.close();
-                    }, 700);
+                    // Login Failed: Skip the animation completely and show the error immediately
+                    const html = await response.text();
+                    document.open();
+                    document.write(html);
+                    document.close();
                 }
             } catch (error) {
                 console.error("Login failed:", error);
-                window.location.reload();
+                btn.innerHTML = originalBtnHTML;
+                btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                btn.disabled = false;
             }
         }
     </script>
