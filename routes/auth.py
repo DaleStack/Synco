@@ -16,9 +16,7 @@ templates = Jinja2Templates(directory="templates")
 
 @router.get("/")
 async def landing_page(request: Request):
-    return {
-        "message": "Welcome to Synco Gym Management. Go to /login to access the system."
-    }
+    return templates.TemplateResponse(request=request, name="landing.html", context={})
 
 
 @router.get("/login")
