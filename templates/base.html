@@ -25,8 +25,6 @@
                     var p = this.read(), root = document.documentElement;
                     root.style.setProperty('--ui-scale', p.scale === 'small' ? '0.9' : p.scale === 'large' ? '1.1' : '1');
                     root.setAttribute('data-theme', p.theme);
-                    root.style.removeProperty('--bg-main');
-                    root.style.removeProperty('--bg-sidebar');
                     if (document.body) document.body.classList.toggle('reduce-motion', p.motion);
                 },
                 notify: function () { window.dispatchEvent(new CustomEvent('synco:prefs-changed')); },
@@ -40,767 +38,1196 @@
             --bg-sidebar: #1e1e1e;
             --bg-main: #252525;
             --bg-input: #303030;
-            --bg-hover: #2a2a2a; 
+            --bg-popover: #303030;
+            --bg-hover: #2a2a2a;
             --border-color: #3b3b3b;
+            --divider: #2a2a2a;
             --text-primary: #ececec;
             --text-secondary: #9e9e9e;
             --accent: #d4d4d4;
-            --divider: #2a2a2a;
+            --accent-active: #10b981;
+
+            /* Unified Sidebar Geometry */
+            --sb-w: 14.5rem;
+            --sb-w-collapsed: calc(4rem + 1px);
+            --sb-px: 0.75rem;
+            --sb-item-h: 2.25rem;
+            --sb-item-px: 0.375rem;
+            --sb-icon-slot: 1.75rem;
             --header-h: 3.5rem;
-            --logo-size: 1.5rem;
-            --toggle-size: 1.75rem;
-            --sb-dur: 0.3s;
+            --sb-dur: 0.28s;
             --sb-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
             --font-sans: 'Inter', sans-serif;
             --font-serif: 'Newsreader', serif;
             --ui-scale: 1;
+            --page-px: 1rem;
+            --page-title-inset: 2.5rem;
         }
 
         :root[data-theme="oled"] {
             --bg-sidebar: #000000;
             --bg-main: #000000;
             --bg-input: #0e0e0e;
+            --bg-popover: #0e0e0e;
             --bg-hover: #161616;
             --border-color: #262626;
             --divider: #1c1c1c;
         }
 
+        @media (min-width: 768px) {
+            :root { --page-px: 2rem; --page-title-inset: 0rem; }
+        }
+
         .preload * { transition: none !important; }
 
         body {
-            font-family: var(--font-sans); background-color: var(--bg-main); color: var(--text-primary);
-            width: 100vw; height: 100vh; overflow: hidden !important; margin: 0; padding: 0;
+            font-family: var(--font-sans);
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden !important;
+            margin: 0;
+            padding: 0;
         }
 
         #ui-scale-wrapper {
-            display: flex; position: relative;
-            width: calc(100vw / var(--ui-scale)); height: calc(100vh / var(--ui-scale));
-            transform: scale(var(--ui-scale)); transform-origin: top left;
-            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), 
-                        width 0.4s cubic-bezier(0.22, 1, 0.36, 1), 
-                        height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            display: flex;
+            position: relative;
+            width: calc(100vw / var(--ui-scale));
+            height: calc(100vh / var(--ui-scale));
+            transform: scale(var(--ui-scale));
+            transform-origin: top left;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                        width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                        height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .font-editorial { font-family: var(--font-serif); }
 
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
 
-        .nav-item { color: var(--text-secondary); transition: all 0.15s ease; }
-        .nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
-        .nav-item.active { background-color: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
-        .nav-item.active i.ph, .nav-item.active i.ph-fill { color: #10b981; }
-
-        .sidebar { 
-            position: absolute; top: 0; left: 0; z-index: 40; width: 14rem; height: 100%;
-            transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width var(--sb-dur) var(--sb-ease);
-        }
-
-        body.sidebar-mobile-open .sidebar { transform: translateX(0); }
-
-        #mobile-backdrop {
-            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px);
-            z-index: 35; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
-        }
-        body.sidebar-mobile-open #mobile-backdrop { opacity: 1; pointer-events: auto; }
-
         body.reduce-motion * {
-            animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
-            transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
         }
         body.reduce-motion #ui-scale-wrapper { transition: none !important; }
 
-        .expand-btn {
-            position: absolute; top: calc((var(--header-h) - var(--toggle-size)) / 2); left: 0.75rem;
-            display: flex; align-items: center; justify-content: center;
-            width: var(--toggle-size); height: var(--toggle-size); border-radius: 0.5rem;
-            opacity: 1; pointer-events: auto; transition: opacity 0.3s ease; z-index: 30;
+        /* --- Sidebar Shell --- */
+        .sidebar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 40;
+            width: var(--sb-w);
+            height: 100%;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            transform: translateX(-100%);
+            transition: transform var(--sb-dur) var(--sb-ease), width var(--sb-dur) var(--sb-ease);
         }
-        .expand-btn:hover { background-color: var(--bg-hover); }
+        body.sidebar-mobile-open .sidebar { transform: translateX(0); }
+
+        #mobile-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 35;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        body.sidebar-mobile-open #mobile-backdrop { opacity: 1; pointer-events: auto; }
+
+        /* Mobile Expand Button */
+        .expand-btn {
+            position: absolute;
+            top: calc((var(--header-h) - var(--sb-item-h)) / 2);
+            left: var(--sb-px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--sb-item-h);
+            height: var(--sb-item-h);
+            border-radius: 0.5rem;
+            color: var(--text-secondary);
+            opacity: 1;
+            pointer-events: auto;
+            transition: opacity 0.25s ease, background-color 0.15s ease, color 0.15s ease;
+            z-index: 30;
+        }
+        .expand-btn:hover { background-color: var(--bg-hover); color: var(--text-primary); }
         body.sidebar-mobile-open .expand-btn { opacity: 0; pointer-events: none; }
 
-        @media (min-width: 768px) {
-            .sidebar { position: relative; transform: translateX(0); width: 14rem; }
-            #mobile-backdrop { display: none; }
-            .expand-btn { display: none; } 
+        /* --- Unified Icon Slot (Keeps Every Icon on Exact Same Centerline) --- */
+        .sb-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--sb-icon-slot);
+            height: var(--sb-icon-slot);
+            flex-shrink: 0;
+        }
 
-            body.sidebar-collapsed .sidebar { width: 4.5rem; }
+        /* --- Sidebar Header --- */
+        .header-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: var(--header-h);
+            padding-inline: var(--sb-px);
+            flex-shrink: 0;
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+            padding-left: var(--sb-item-px);
+            gap: 0.5rem;
+            overflow: hidden;
+            opacity: 1;
+            visibility: visible;
+            transition: max-width var(--sb-dur) var(--sb-ease),
+                        padding var(--sb-dur) var(--sb-ease),
+                        gap var(--sb-dur) var(--sb-ease),
+                        opacity 0.18s ease 0.08s,
+                        visibility 0s;
+            max-width: 11rem;
+        }
+
+        .sidebar-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: var(--sb-item-h);
+            height: var(--sb-item-h);
+            border-radius: 0.5rem;
+            color: var(--text-secondary);
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, width var(--sb-dur) var(--sb-ease);
+        }
+        .sidebar-toggle:hover { background-color: var(--bg-hover); color: var(--text-primary); }
+
+        /* --- Sidebar Navigation --- */
+        .sidebar-nav {
+            flex: 1;
+            padding: 0.5rem var(--sb-px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 0.125rem;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            height: var(--sb-item-h);
+            padding-inline: var(--sb-item-px);
+            gap: 0.5rem;
+            border-radius: 0.5rem;
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, gap var(--sb-dur) var(--sb-ease);
+        }
+        .nav-item:hover { background-color: var(--bg-hover); color: var(--text-primary); }
+        .nav-item.active { background-color: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
+        .nav-item.active i.ph, .nav-item.active i.ph-fill { color: var(--accent-active); }
+
+        .sidebar-text, .sidebar-extra {
+            overflow: hidden;
+            white-space: nowrap;
+            opacity: 1;
+            visibility: visible;
+            transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.18s ease 0.08s, visibility 0s;
+        }
+        .sidebar-text { max-width: 11rem; }
+        .sidebar-extra { max-width: 3rem; }
+
+        .divider-line {
+            height: 1px;
+            background-color: var(--divider);
+            margin: 0.5rem var(--sb-item-px);
+            flex-shrink: 0;
+        }
+
+        .folder-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            height: 1.75rem;
+            padding-inline: calc(var(--sb-item-px) + 0.375rem);
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            user-select: none;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+        .folder-toggle:hover { color: var(--text-primary); }
+
+        .session-menu-btn {
+            position: absolute;
+            right: 0.25rem;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 0.375rem;
+            color: var(--text-secondary);
+            background: transparent;
+            border: 0;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+        .session-row:hover .session-menu-btn,
+        .session-menu-btn[aria-expanded="true"] { opacity: 1; }
+        .session-menu-btn:hover { background-color: var(--border-color); color: var(--text-primary); }
+
+        /* --- Sidebar Footer (Profile + Settings) --- */
+        .profile-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.25rem;
+            padding: 0.625rem var(--sb-px);
+            border-top: 1px solid var(--divider);
+            flex-shrink: 0;
+        }
+
+        .profile-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1 1 0;
+            min-width: 0;
+            height: var(--sb-item-h);
+            padding-inline: var(--sb-item-px);
+            border-radius: 0.5rem;
+            text-align: left;
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, gap var(--sb-dur) var(--sb-ease);
+        }
+        .profile-btn:hover,
+        .profile-btn[aria-expanded="true"] {
+            background-color: var(--bg-hover);
+            border-color: var(--border-color);
+        }
+
+        .settings-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: var(--sb-item-h);
+            height: var(--sb-item-h);
+            border-radius: 0.5rem;
+            color: var(--text-secondary);
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, width var(--sb-dur) var(--sb-ease);
+        }
+        .settings-btn:hover,
+        .settings-btn[aria-expanded="true"],
+        .settings-btn.is-current {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        .settings-btn[aria-expanded="true"] { border-color: var(--border-color); }
+        .settings-btn i { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+        .settings-btn[aria-expanded="true"] i { transform: rotate(60deg); }
+
+        .profile-caret { transition: transform 0.2s ease; flex-shrink: 0; }
+        .profile-btn[aria-expanded="true"] .profile-caret { transform: rotate(90deg); }
+
+        /* --- Desktop Collapsed State (Zero Horizontal Jump) --- */
+        @media (min-width: 768px) {
+            .sidebar { position: relative; transform: translateX(0); }
+            #mobile-backdrop, .expand-btn { display: none; }
+
+            body.sidebar-collapsed .sidebar { width: var(--sb-w-collapsed); }
+
+            body.sidebar-collapsed .brand-row {
+                max-width: 0;
+                padding-left: 0;
+                gap: 0;
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                transition: max-width var(--sb-dur) var(--sb-ease), padding var(--sb-dur) var(--sb-ease), gap var(--sb-dur) var(--sb-ease), opacity 0.12s ease, visibility 0s linear var(--sb-dur);
+            }
+
+            body.sidebar-collapsed .sidebar-toggle { width: 100%; }
 
             body.sidebar-collapsed .sidebar-text,
             body.sidebar-collapsed .sidebar-extra {
-                max-width: 0; opacity: 0; visibility: hidden;
-                transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
+                max-width: 0;
+                opacity: 0;
+                visibility: hidden;
+                transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.12s ease, visibility 0s linear var(--sb-dur);
             }
 
-            body.sidebar-collapsed .sidebar .nav-item,
-            body.sidebar-collapsed .sidebar .folder-row {
-                gap: 0; padding-left: calc((4.5rem - 1px) / 2 - 0.625rem - var(--nav-icon, 15px) / 2); padding-right: 0;
-            }
-            
-            /* THIS HIDES THE CHAT FOLDER & ICONS ENTIRELY WHEN COLLAPSED */
+            body.sidebar-collapsed .nav-item { gap: 0; }
+
             body.sidebar-collapsed .all-chats-section {
-                opacity: 0; visibility: hidden; max-height: 0; margin: 0; padding: 0; overflow: hidden;
-                transition: all var(--sb-dur) var(--sb-ease);
+                opacity: 0;
+                visibility: hidden;
+                max-height: 0;
+                margin: 0;
+                padding: 0;
+                overflow: hidden;
+                transition: opacity 0.15s ease, max-height var(--sb-dur) var(--sb-ease), visibility 0s linear var(--sb-dur);
             }
-            
-            body.sidebar-collapsed .sidebar .profile-container { 
-                padding: 0.5rem 0.25rem; 
-                flex-direction: column-reverse; 
-                flex-wrap: nowrap;
-            }
-            body.sidebar-collapsed .sidebar .profile-btn { gap: 0; justify-content: center; padding: 0.25rem; }
-            body.sidebar-collapsed .sidebar .settings-btn { margin-bottom: 0.25rem; width: 100%; }
 
-            body.sidebar-collapsed .header-container {
-                padding-inline: calc((4.5rem - 1px - var(--toggle-size)) / 2); 
+            body.sidebar-collapsed .profile-container {
+                flex-direction: column-reverse;
+                gap: 0.25rem;
             }
-            body.sidebar-collapsed .brand-text {
-                max-width: 0; margin-left: 0; opacity: 0; visibility: hidden;
-                transition: max-width var(--sb-dur) var(--sb-ease), margin-left var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
+            body.sidebar-collapsed .profile-btn {
+                flex: 0 0 auto;
+                width: 100%;
+                gap: 0;
             }
-            body.sidebar-collapsed .brand-logo-btn {
-                max-width: 0; opacity: 0; visibility: hidden; pointer-events: none;
-                transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.15s ease, visibility 0s linear var(--sb-dur);
-            }
+            body.sidebar-collapsed .settings-btn { width: 100%; }
         }
 
-        .header-container {
-            display: flex; align-items: center; justify-content: space-between;
-            height: var(--header-h); padding-inline: calc(1rem - (var(--toggle-size) - var(--logo-size)) / 2); flex-shrink: 0;
-            transition: padding var(--sb-dur) var(--sb-ease);
-        }
-        .brand-row { display: flex; align-items: center; min-width: 0; }
-        .brand-row svg { display: block; width: var(--logo-size); height: var(--logo-size); flex-shrink: 0; }
-        .brand-text {
-            min-height: var(--logo-size); margin-left: calc(0.625rem - (var(--toggle-size) - var(--logo-size)) / 2); max-width: 7.5rem;
-            overflow: hidden; white-space: nowrap; opacity: 1; visibility: visible;
-            transition: max-width var(--sb-dur) var(--sb-ease), margin-left var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
-        }
-        .brand-logo-btn {
-            display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
-            width: var(--toggle-size); max-width: var(--toggle-size); height: var(--toggle-size);
-            opacity: 1; visibility: visible;
-            transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
-        }
-        .sidebar-toggle {
-            display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
-            width: var(--toggle-size); max-width: var(--toggle-size); height: var(--toggle-size); border-radius: 0.5rem;
-            opacity: 1; visibility: visible;
-            transition: background-color 0.15s ease, color 0.15s ease, max-width var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
-        }
-        .sidebar-toggle:hover { background-color: var(--bg-hover); }
-
-        .sidebar-text, .sidebar-extra {
-            overflow: hidden; white-space: nowrap; opacity: 1; visibility: visible;
-            transition: max-width var(--sb-dur) var(--sb-ease), opacity 0.2s ease 0.1s, visibility 0s;
-        }
-        .sidebar-text { max-width: 14rem; }
-        .sidebar-extra { max-width: 6rem; }
-        
-        .sidebar .nav-item { transition: background-color 0.15s ease, color 0.15s ease, padding var(--sb-dur) var(--sb-ease), gap var(--sb-dur) var(--sb-ease); }
-        .divider-line { background-color: var(--divider); }
-
-        :root { --page-px: 1rem; --page-title-inset: 2.5rem; }         
-        @media (min-width: 768px) { :root { --page-px: 2rem; --page-title-inset: 0rem; } }
+        /* --- Page Layout Helpers --- */
         .page-header {
-            flex-shrink: 0; z-index: 10; width: 100%;
-            padding: 1rem var(--page-px) 0.75rem; border-bottom: 1px solid var(--divider); background-color: var(--bg-main);
+            flex-shrink: 0;
+            z-index: 10;
+            width: 100%;
+            padding: 1rem var(--page-px) 0.75rem;
+            border-bottom: 1px solid var(--divider);
+            background-color: var(--bg-main);
         }
         @media (min-width: 768px) { .page-header { padding-top: 1.25rem; } }
         .page-body { padding-inline: var(--page-px); }
         .page-title-block { margin-left: var(--page-title-inset); }
         @media (min-width: 768px) { body [id$="title-block"] { margin-left: 0 !important; } }
 
-        .sidebar .profile-container {
-            position: relative; gap: 0.25rem; border-top-color: var(--divider);
-            flex-wrap: wrap; justify-content: center; transition: padding var(--sb-dur) var(--sb-ease);
-        }
-        .profile-btn {
-            display: flex; align-items: center; gap: 0.625rem; flex: 1 1 0; min-width: 3rem;
-            padding: 0.25rem 0.375rem; border-radius: 0.5rem; text-align: left;
-            background: transparent; border: 1px solid transparent; cursor: pointer;
-            transition: background-color 0.15s ease, border-color 0.15s ease, gap var(--sb-dur) var(--sb-ease), padding var(--sb-dur) var(--sb-ease);
-        }
-        .profile-btn:hover, .profile-btn[aria-expanded="true"] { background-color: var(--bg-hover); border-color: var(--border-color); }
-        .settings-btn {
-            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-            width: 2rem; height: 2rem; border-radius: 0.5rem; color: var(--text-secondary);
-            background: transparent; border: 1px solid transparent; cursor: pointer;
-            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-        }
-        .settings-btn:hover, .settings-btn[aria-expanded="true"], .settings-btn.is-current { background-color: var(--bg-hover); color: var(--text-primary); }
-        .settings-btn[aria-expanded="true"] { border-color: var(--border-color); }
-        .settings-btn i { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
-        .settings-btn[aria-expanded="true"] i { transform: rotate(60deg); }
-        .profile-caret { transition: transform 0.2s ease; }
-        .profile-btn[aria-expanded="true"] .profile-caret { transform: rotate(90deg); }
-
+        /* --- Unified Popovers --- */
         .popover {
-            position: absolute; bottom: calc(100% + 0.5rem); left: 0.5rem; right: auto;
-            width: 14.5rem; max-width: calc(100vw - 1.5rem);
-            background-color: var(--bg-input); border: 1px solid var(--border-color); border-radius: 0.75rem;
-            padding: 0.375rem; box-shadow: 0 12px 32px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.3);
-            z-index: 60; opacity: 0; visibility: hidden; pointer-events: none;
-            transform: translateY(8px) scale(0.97); transform-origin: bottom left;
-            transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.22s;
+            position: fixed;
+            width: 14.5rem;
+            max-width: calc(100vw - 1.5rem);
+            background-color: var(--bg-popover);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 0.375rem;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+            z-index: 60;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateX(-6px) scale(0.97);
+            transform-origin: left bottom;
+            transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.2s;
         }
         .popover.open {
-            opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1);
-            transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateX(0) scale(1);
+            transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
         }
-        #settings-popover { left: auto; right: 0.5rem; transform-origin: bottom right; }
-
-        @media (min-width: 768px) {
-            .popover, #settings-popover, #profile-popover, #session-popover {
-                left: calc(100% + 1px + 0.375rem); right: auto; bottom: 0;
-                max-height: calc((100vh / var(--ui-scale)) - 1.5rem); overflow-y: auto;
-                transform: translateX(-10px) scale(0.97); transform-origin: left bottom;
-            }
-            .popover.open, #settings-popover.open, #profile-popover.open, #session-popover.open { transform: translateX(0) scale(1); }
-        }
-
-        #profile-popover.popover--above { transform: translateY(8px) scale(0.97); transform-origin: bottom left; }
-        #profile-popover.popover--above.open { transform: translateY(0) scale(1); }
 
         .popover-header {
-            display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.375rem;
-            padding: 0.4rem 0.6rem 0.55rem; border-bottom: 1px solid var(--divider);
-            font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #7a7a7a;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.375rem 0.625rem 0.5rem;
+            margin-bottom: 0.25rem;
+            border-bottom: 1px solid var(--divider);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
         }
         .popover-header i { font-size: 13px; }
-        .popover-label { padding: 0.4rem 0.6rem 0.25rem; font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #7a7a7a; }
+
+        .popover-label {
+            padding: 0.375rem 0.625rem 0.25rem;
+            font-size: 9.5px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
         .popover-divider { height: 1px; background: var(--divider); margin: 0.375rem 0.25rem; }
+
         .popover-item {
-            display: flex; align-items: center; gap: 0.625rem; width: 100%;
-            padding: 0.45rem 0.6rem; border-radius: 0.5rem; font-size: 13px; color: var(--text-secondary);
-            background: transparent; border: 0; text-align: left; cursor: pointer; text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            width: 100%;
+            height: 2rem;
+            padding: 0 0.625rem;
+            border-radius: 0.5rem;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            background: transparent;
+            border: 0;
+            text-align: left;
+            cursor: pointer;
+            text-decoration: none;
             transition: background-color 0.15s ease, color 0.15s ease;
         }
-        .popover-item:hover, .popover-item:focus-visible { background-color: var(--bg-hover); color: var(--text-primary); outline: none; }
+        .popover-item:hover, .popover-item:focus-visible {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+            outline: none;
+        }
         .popover-item.active { background-color: var(--bg-hover); color: var(--text-primary); font-weight: 500; }
-        .popover-item.active i { color: #10b981; }
-        .popover-item.danger:hover, .popover-item.danger:focus-visible { background-color: rgba(239,68,68,0.12); color: #f87171; }
+        .popover-item.active i { color: var(--accent-active); }
+        .popover-item.danger:hover, .popover-item.danger:focus-visible {
+            background-color: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+        }
         .popover-item i { font-size: 15px; flex-shrink: 0; }
 
-        .pref-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.6rem; font-size: 12.5px; color: var(--text-secondary); }
-        .segmented { display: inline-flex; padding: 2px; border-radius: 0.5rem; background: var(--bg-sidebar); border: 1px solid var(--border-color); }
+        .pref-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            height: 2rem;
+            padding: 0 0.625rem;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+        .segmented {
+            display: inline-flex;
+            padding: 2px;
+            border-radius: 0.5rem;
+            background: var(--bg-sidebar);
+            border: 1px solid var(--border-color);
+        }
         .segmented button {
-            padding: 0.15rem 0.55rem; border-radius: 0.375rem; font-size: 11.5px; color: var(--text-secondary);
-            background: transparent; border: 0; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease;
+            padding: 0.125rem 0.5rem;
+            border-radius: 0.375rem;
+            font-size: 11px;
+            color: var(--text-secondary);
+            background: transparent;
+            border: 0;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
         }
         .segmented button:hover { color: var(--text-primary); }
-        .segmented button.selected { background: var(--bg-hover); color: var(--text-primary); font-weight: 500; box-shadow: 0 0 0 1px var(--border-color); }
-        .switch { position: relative; width: 2rem; height: 1.1rem; border-radius: 999px; background: var(--bg-sidebar); border: 1px solid var(--border-color); cursor: pointer; padding: 0; transition: background-color 0.2s ease; flex-shrink: 0; }
-        .switch::after { content: ''; position: absolute; top: 1px; left: 1px; width: calc(1.1rem - 4px); height: calc(1.1rem - 4px); border-radius: 50%; background: #9e9e9e; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease; }
-        .switch[aria-checked="true"] { background: #10b981; border-color: #10b981; }
-        .switch[aria-checked="true"]::after { transform: translateX(0.9rem); background: #fff; }
+        .segmented button.selected {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            font-weight: 500;
+            box-shadow: 0 0 0 1px var(--border-color);
+        }
+
+        .switch {
+            position: relative;
+            width: 2rem;
+            height: 1.125rem;
+            border-radius: 999px;
+            background: var(--bg-sidebar);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            padding: 0;
+            flex-shrink: 0;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .switch::after {
+            content: '';
+            position: absolute;
+            top: 1px;
+            left: 1px;
+            width: calc(1.125rem - 4px);
+            height: calc(1.125rem - 4px);
+            border-radius: 50%;
+            background: var(--text-secondary);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+        }
+        .switch[aria-checked="true"] { background: var(--accent-active); border-color: var(--accent-active); }
+        .switch[aria-checked="true"]::after { transform: translateX(0.875rem); background: #fff; }
+
+        /* --- Unified Tooltip --- */
+        #synco-tooltip {
+            position: fixed;
+            z-index: 100;
+            padding: 0.375rem 0.625rem;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.25;
+            color: var(--text-primary);
+            background-color: var(--bg-popover);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+            white-space: nowrap;
+            opacity: 0;
+            transform: translateY(-50%) translateX(-4px);
+            transition: opacity 0.14s ease, transform 0.14s ease;
+        }
+        #synco-tooltip.visible {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+        }
+
+        /* --- Shared Modal Primitives (for child templates) --- */
+        .synco-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease;
+        }
+        .synco-modal-overlay.open { opacity: 1; pointer-events: auto; }
+        .synco-modal-box {
+            width: 100%;
+            max-width: 24rem;
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            background-color: var(--bg-popover);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+            transform: scale(0.96);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .synco-modal-overlay.open .synco-modal-box { transform: scale(1); }
     </style>
 </head>
 
-    <body class="flex h-screen w-full antialiased text-sm preload">
-        <div id="ui-scale-wrapper">
+<body class="flex h-screen w-full antialiased text-sm preload">
+    <div id="ui-scale-wrapper">
 
-            <!-- Mobile Dimming Backdrop -->
-            <div id="mobile-backdrop" onclick="toggleSidebar()"></div>
+        <!-- Mobile Dimming Backdrop -->
+        <div id="mobile-backdrop" onclick="toggleSidebar()"></div>
 
-            <aside id="sidebar" class="sidebar flex-shrink-0 flex flex-col h-full border-r" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
-                <!-- Header -->
-                <div class="header-container">
-                    <div class="brand-row">
-                        <div id="brand-logo" class="brand-logo-btn">
-                            <svg viewBox="-200 -200 400 400" aria-hidden="true" focusable="false" class="w-6 h-6 shrink-0 text-[#d4d4d4]" style="fill: none; stroke: currentColor; stroke-width: 25; stroke-linecap: round; stroke-linejoin: round;">
+        <aside id="sidebar" class="sidebar flex-shrink-0 flex flex-col h-full">
+            <!-- Header -->
+            <div class="header-container">
+                <div class="brand-row">
+                    <div id="brand-logo" class="sb-icon">
+                        <svg viewBox="-200 -200 400 400" aria-hidden="true" focusable="false" class="w-5 h-5 shrink-0 text-[#ececec]" style="fill: none; stroke: currentColor; stroke-width: 26; stroke-linecap: round; stroke-linejoin: round;">
                             <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                             <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
                         </svg>
-                        </div>
-                        
-                        <div class="flex flex-col justify-center brand-text">
-                            <h1 id="global-gym-name" class="text-[14px] font-medium tracking-tight text-[#ececec] leading-tight truncate max-w-[120px]">Synco</h1>
-                        </div>
                     </div>
-                    
-                    <button onclick="toggleSidebar()" class="text-[#7a7a7a] hover:text-[#ececec] transition-colors sidebar-toggle always-tooltip" data-tooltip="Close Sidebar" data-tooltip-icon="ph-sidebar-simple" aria-label="Close sidebar">
-                        <i class="ph ph-sidebar-simple text-[18px]"></i>
-                    </button>
+                    <h1 id="global-gym-name" class="text-[14px] font-medium tracking-tight text-[#ececec] leading-none truncate">Synco</h1>
                 </div>
 
-                <!-- Navigation Links -->
-                <nav class="flex-1 px-2.5 py-2 space-y-0.5 overflow-y-auto flex flex-col">
-
-                    <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] hover:text-[#ececec]" data-tooltip="New Chat">
-                        <i class="ph ph-pencil-simple text-[15px] shrink-0"></i>
-                        <span class="sidebar-text font-medium">New chat</span>
-                    </a>
-
-                    <a href="/members" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/members' %}active{% endif %}" data-tooltip="Members">
-                        <i class="ph ph-users text-[15px] shrink-0"></i>
-                        <span class="sidebar-text">Members</span>
-                    </a>
-
-                    {% if user.role.value == 'admin' %}
-                    <a href="/admin/dashboard" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/admin/dashboard' %}active{% endif %}" data-tooltip="Dashboard">
-                        <i class="ph ph-chart-bar text-[15px] shrink-0"></i>
-                        <span class="sidebar-text">Dashboard</span>
-                    </a>
-                    
-                    <a href="/admin/logs" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] {% if request.url.path == '/admin/logs' %}active{% endif %}" data-tooltip="Activity Logs">
-                        <i class="ph ph-list-dashes text-[15px] shrink-0"></i>
-                        <span class="sidebar-text">Activity Logs</span>
-                    </a>
-                    {% endif %}
-
-                    <div class="h-px divider-line my-2 mx-1 rounded-full"></div>
-
-                    <!-- "ALL" Folder Label (Text-Style Toggle) -->
-                    <div class="flex flex-col mb-1 all-chats-section">
-                        <div class="flex items-center gap-1.5 px-2.5 py-1.5 mt-2 w-full select-none cursor-pointer text-[#7a7a7a] hover:text-[#ececec] transition-colors" onclick="toggleFolder('agent-desk-folder')" data-tooltip="All Chats" data-is-folder="true">
-                            <span class="sidebar-text text-[11px] font-bold uppercase tracking-wider">All</span>
-                            <i id="agent-desk-folder-caret" class="ph-bold ph-caret-down text-[10px] transition-transform duration-200 sidebar-text"></i>
-                        </div>
-                        
-                        <div id="agent-desk-folder" class="flex flex-col mt-0.5 transition-all duration-300 space-y-0.5 relative">
-                            {% for session in sessions %}
-                            <div class="relative group w-full flex items-center justify-between">
-                                <a href="/chat?session_id={{ session.id }}" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] pr-8 {% if current_session and current_session.id == session.id %}active{% endif %}" data-tooltip="{{ session.title }}" data-tooltip-context="Chat">
-                                    <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
-                                    <span class="truncate sidebar-text">{{ session.title }}</span>
-                                </a>
-                                <button onclick="openSessionMenu(event, '{{ session.id }}', this)" class="absolute right-1 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] sidebar-extra shrink-0" aria-label="Session Options">
-                                    <i class="ph-bold ph-dots-three-vertical text-[14px]"></i>
-                                </button>
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                </nav>
-
-                <!-- Profile + Settings -->
-                <div class="p-3 profile-container flex justify-between items-center mb-1 border-t">
-
-                    <div id="profile-popover" class="popover popover--above" role="menu" aria-label="Account menu">
-                        <div class="popover-header"><i class="ph ph-user-circle"></i><span>Account</span></div>
-                        <div class="px-2.5 pb-1 flex items-center gap-2">
-                            <span class="font-medium text-[#ececec] text-[13px] capitalize truncate">{{ user.username }}</span>
-                            <span class="text-[9px] text-[#7a7a7a] uppercase tracking-wide font-semibold border rounded px-1 py-px" style="border-color: var(--border-color);">{{ user.role.value }}</span>
-                        </div>
-                        <div class="popover-divider"></div>
-                        <a href="/logout" role="menuitem" class="popover-item danger">
-                            <i class="ph ph-sign-out"></i>
-                            <span>Log Out</span>
-                        </a>
-                    </div>
-
-                    <div id="settings-popover" class="popover" role="menu" aria-label="Settings">
-                        <div class="popover-header"><i class="ph ph-gear"></i><span>Settings</span></div>
-                        {% if user.role.value == 'admin' %}
-                        <a href="/settings/users" role="menuitem" class="popover-item {% if request.url.path == '/settings/users' %}active{% endif %}">
-                            <i class="ph ph-users-three"></i><span class="truncate">User Management</span>
-                        </a>
-                        <a href="/settings/subscriptions" role="menuitem" class="popover-item {% if request.url.path == '/settings/subscriptions' %}active{% endif %}">
-                            <i class="ph ph-ticket"></i><span class="truncate">Subscription Plans</span>
-                        </a>
-                        <a href="/settings/archives" role="menuitem" class="popover-item {% if request.url.path == '/settings/archives' %}active{% endif %}">
-                            <i class="ph ph-archive"></i><span class="truncate">Archived Members</span>
-                        </a>
-                        {% endif %}
-                        <a href="/settings/profile" role="menuitem" class="popover-item {% if request.url.path == '/settings/profile' %}active{% endif %}">
-                            <i class="ph ph-user-circle"></i><span class="truncate">Profile System</span>
-                        </a>
-                        <a href="/settings/accessibility" role="menuitem" class="popover-item {% if request.url.path == '/settings/accessibility' %}active{% endif %}">
-                            <i class="ph ph-text-aa"></i><span class="truncate">Accessibility</span>
-                        </a>
-
-                        <div class="popover-divider"></div>
-                        <div class="popover-label" style="padding-top:0">Quick preferences</div>
-                        <div class="pref-row">
-                            <span>Text size</span>
-                            <div class="segmented" id="pref-scale" role="group" aria-label="Text size">
-                                <button type="button" data-value="small" title="Compact (90%)" aria-label="Compact">S</button>
-                                <button type="button" data-value="default" title="Default (100%)" aria-label="Default">M</button>
-                                <button type="button" data-value="large" title="Large (110%)" aria-label="Large">L</button>
-                            </div>
-                        </div>
-                        <div class="pref-row">
-                            <span>OLED black</span>
-                            <button type="button" class="switch" id="pref-oled" role="switch" aria-checked="false" aria-label="OLED black theme"></button>
-                        </div>
-                        <div class="pref-row">
-                            <span>Reduce motion</span>
-                            <button type="button" class="switch" id="pref-motion" role="switch" aria-checked="false" aria-label="Reduce motion"></button>
-                        </div>
-                    </div>
-
-                    <button type="button" id="profile-trigger" class="profile-btn profile-info" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-popover" data-tooltip="{{ user.username }}">
-                        <div class="w-7 h-7 rounded-md flex items-center justify-center text-[#ececec] text-[11px] font-bold shrink-0 uppercase border" style="background-color: var(--bg-hover); border-color: var(--border-color);">
-                            {{ user.username[0] }}
-                        </div>
-                        <div class="flex flex-col sidebar-text min-w-0 flex-1">
-                            <span class="font-medium text-[#ececec] text-[12.5px] capitalize leading-tight truncate">{{ user.username }}</span>
-                            <span class="text-[10px] text-[#7a7a7a] uppercase tracking-wide font-medium leading-tight mt-0.5">{{ user.role.value }}</span>
-                        </div>
-                        <i class="ph ph-caret-up text-[10px] text-[#7a7a7a] profile-caret sidebar-text"></i>
-                    </button>
-
-                    <button type="button" id="settings-trigger" class="settings-btn {% if request.url.path.startswith('/settings') %}is-current{% endif %}" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-popover" aria-label="Settings" data-tooltip="Settings">
-                        <i class="ph ph-gear text-[17px]"></i>
-                    </button>
-                </div>
-            </aside>
-
-            <main class="flex-1 relative flex flex-col h-full w-full" style="background-color: var(--bg-main);">
-                <button onclick="toggleSidebar()" class="expand-btn text-[#9e9e9e] hover:text-[#ececec] transition-colors always-tooltip" data-tooltip="Expand Sidebar" aria-label="Expand sidebar">
-                    <i class="ph ph-sidebar-simple text-[20px]"></i>
-                </button>
-
-                {% block content %}{% endblock %}
-            </main>
-
-            <!-- THIS IS THE FIX: The Popover is now outside the sidebar entirely -->
-            <div id="session-popover" class="popover flex flex-col" style="width: 10.5rem;" role="menu" aria-label="Session options">
-                <button class="popover-item" onclick="handleSessionAction('pin')">
-                    <i class="ph ph-push-pin text-[15px]"></i><span>Pin</span>
-                </button>
-                <button class="popover-item" onclick="handleSessionAction('rename')">
-                    <i class="ph ph-pencil-simple text-[15px]"></i><span>Rename</span>
-                </button>
-                <button class="popover-item danger" onclick="handleSessionAction('delete')">
-                    <i class="ph ph-trash text-[15px]"></i><span>Delete</span>
+                <button type="button" onclick="toggleSidebar()" class="sidebar-toggle always-tooltip" data-tooltip="Close Sidebar" data-tooltip-icon="ph-sidebar-simple" aria-label="Close sidebar">
+                    <i class="ph ph-sidebar-simple text-[17px]"></i>
                 </button>
             </div>
 
-        </div> <!-- End of ui-scale-wrapper -->
+            <!-- Navigation Links -->
+            <nav class="sidebar-nav">
+                <a href="/chat" onclick="if(window.createNewChat) { event.preventDefault(); event.stopPropagation(); createNewChat(); }" class="nav-item {% if request.url.path == '/chat' and not current_session %}active{% endif %}" data-tooltip="New Chat">
+                    <span class="sb-icon"><i class="ph ph-pencil-simple text-[16px]"></i></span>
+                    <span class="sidebar-text font-medium">New chat</span>
+                </a>
 
-        <script>
-            window.addEventListener('DOMContentLoaded', async () => {
-                const titleEl = document.getElementById('global-gym-name');
-                if (!titleEl) return;
+                <a href="/members" class="nav-item {% if request.url.path == '/members' %}active{% endif %}" data-tooltip="Members">
+                    <span class="sb-icon"><i class="ph ph-users text-[16px]"></i></span>
+                    <span class="sidebar-text">Members</span>
+                </a>
 
-                const updateSidebarBranding = (name) => {
-                    const cleanName = (name || '').trim() || 'Synco';
-                    titleEl.innerText = cleanName;
-                };
+                {% if user.role.value == 'admin' %}
+                <a href="/admin/dashboard" class="nav-item {% if request.url.path == '/admin/dashboard' %}active{% endif %}" data-tooltip="Dashboard">
+                    <span class="sb-icon"><i class="ph ph-chart-bar text-[16px]"></i></span>
+                    <span class="sidebar-text">Dashboard</span>
+                </a>
 
-                const cachedName = sessionStorage.getItem('gym_name');
-                if (cachedName) updateSidebarBranding(cachedName);
+                <a href="/admin/logs" class="nav-item {% if request.url.path == '/admin/logs' %}active{% endif %}" data-tooltip="Activity Logs">
+                    <span class="sb-icon"><i class="ph ph-list-dashes text-[16px]"></i></span>
+                    <span class="sidebar-text">Activity Logs</span>
+                </a>
+                {% endif %}
 
-                try {
-                    const res = await fetch('/api/system/config');
-                    if (res.ok) {
-                        const config = await res.json();
-                        if (config['gym_name']) {
-                            updateSidebarBranding(config['gym_name']);
-                            sessionStorage.setItem('gym_name', config['gym_name']);
-                        }
+                <div class="divider-line"></div>
+
+                <!-- Chat Sessions Folder -->
+                <div class="flex flex-col all-chats-section">
+                    <div class="folder-toggle" onclick="toggleFolder('agent-desk-folder')" data-is-folder="true">
+                        <span class="sidebar-text">Chats</span>
+                        <i id="agent-desk-folder-caret" class="ph-bold ph-caret-down text-[10px] transition-transform duration-200 sidebar-text"></i>
+                    </div>
+
+                    <div id="agent-desk-folder" class="flex flex-col gap-0.5 mt-0.5">
+                        {% for session in sessions %}
+                        <div class="session-row relative w-full" data-session-id="{{ session.id }}" data-session-title="{{ session.title }}" data-session-pinned="{{ 'true' if session.is_pinned else 'false' }}">
+                            <a href="/chat?session_id={{ session.id }}" class="nav-item pr-7 {% if current_session and current_session.id == session.id %}active{% endif %}" data-tooltip="{{ session.title }}" data-tooltip-context="Chat">
+                                <span class="sb-icon">
+                                    {% if session.is_pinned %}
+                                    <i class="ph-fill ph-push-pin text-[14px] text-[#10b981]"></i>
+                                    {% else %}
+                                    <i class="ph ph-chat-teardrop text-[15px]"></i>
+                                    {% endif %}
+                                </span>
+                                <span class="truncate sidebar-text session-title-text">{{ session.title }}</span>
+                            </a>
+                            <button type="button" onclick="openSessionMenu(event, '{{ session.id }}', this)" class="session-menu-btn sidebar-extra" aria-haspopup="menu" aria-expanded="false" aria-label="Session Options">
+                                <i class="ph-bold ph-dots-three-vertical text-[14px]"></i>
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Profile + Settings Footer -->
+            <div class="profile-container">
+                <button type="button" id="profile-trigger" class="profile-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-popover" data-tooltip="{{ user.username }}">
+                    <span class="sb-icon">
+                        <span class="w-6 h-6 rounded-md flex items-center justify-center text-[#ececec] text-[11px] font-semibold uppercase border" style="background-color: var(--bg-hover); border-color: var(--border-color);">
+                            {{ user.username[0] }}
+                        </span>
+                    </span>
+                    <div class="flex flex-col sidebar-text min-w-0 flex-1">
+                        <span class="font-medium text-[#ececec] text-[12.5px] capitalize leading-tight truncate">{{ user.username }}</span>
+                        <span class="text-[10px] text-[#8a8a8a] uppercase tracking-wide font-medium leading-tight">{{ user.role.value }}</span>
+                    </div>
+                    <i class="ph ph-caret-right text-[11px] text-[#8a8a8a] profile-caret sidebar-text"></i>
+                </button>
+
+                <button type="button" id="settings-trigger" class="settings-btn {% if request.url.path.startswith('/settings') %}is-current{% endif %}" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-popover" aria-label="Settings" data-tooltip="Settings">
+                    <i class="ph ph-gear text-[17px]"></i>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 relative flex flex-col h-full w-full overflow-hidden" style="background-color: var(--bg-main);">
+            <button type="button" onclick="toggleSidebar()" class="expand-btn always-tooltip" data-tooltip="Open Sidebar" data-tooltip-icon="ph-sidebar-simple" aria-label="Open sidebar">
+                <i class="ph ph-sidebar-simple text-[18px]"></i>
+            </button>
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Unified Global Popovers (Outside Sidebar to Prevent Clipping) -->
+        <div id="profile-popover" class="popover" role="menu" aria-label="Account menu">
+            <div class="popover-header"><i class="ph ph-user-circle"></i><span>Account</span></div>
+            <div class="px-2.5 py-1.5 flex items-center justify-between gap-2">
+                <span class="font-medium text-[#ececec] text-[13px] capitalize truncate">{{ user.username }}</span>
+                <span class="text-[9.5px] text-[#8a8a8a] uppercase tracking-wider font-semibold border rounded px-1.5 py-0.5 shrink-0" style="border-color: var(--border-color);">{{ user.role.value }}</span>
+            </div>
+            <div class="popover-divider"></div>
+            <a href="/logout" role="menuitem" class="popover-item danger">
+                <i class="ph ph-sign-out"></i>
+                <span>Log Out</span>
+            </a>
+        </div>
+
+        <div id="settings-popover" class="popover" role="menu" aria-label="Settings">
+            <div class="popover-header"><i class="ph ph-gear"></i><span>Settings</span></div>
+            {% if user.role.value == 'admin' %}
+            <a href="/settings/users" role="menuitem" class="popover-item {% if request.url.path == '/settings/users' %}active{% endif %}">
+                <i class="ph ph-users-three"></i><span class="truncate">User Management</span>
+            </a>
+            <a href="/settings/subscriptions" role="menuitem" class="popover-item {% if request.url.path == '/settings/subscriptions' %}active{% endif %}">
+                <i class="ph ph-ticket"></i><span class="truncate">Subscription Plans</span>
+            </a>
+            <a href="/settings/archives" role="menuitem" class="popover-item {% if request.url.path == '/settings/archives' %}active{% endif %}">
+                <i class="ph ph-archive"></i><span class="truncate">Archived Members</span>
+            </a>
+            {% endif %}
+            <a href="/settings/profile" role="menuitem" class="popover-item {% if request.url.path == '/settings/profile' %}active{% endif %}">
+                <i class="ph ph-user-circle"></i><span class="truncate">Profile System</span>
+            </a>
+            <a href="/settings/accessibility" role="menuitem" class="popover-item {% if request.url.path == '/settings/accessibility' %}active{% endif %}">
+                <i class="ph ph-text-aa"></i><span class="truncate">Accessibility</span>
+            </a>
+
+            <div class="popover-divider"></div>
+            <div class="popover-label" style="padding-top: 0;">Preferences</div>
+            <div class="pref-row">
+                <span>Text size</span>
+                <div class="segmented" id="pref-scale" role="group" aria-label="Text size">
+                    <button type="button" data-value="small" title="Compact (90%)" aria-label="Compact">S</button>
+                    <button type="button" data-value="default" title="Default (100%)" aria-label="Default">M</button>
+                    <button type="button" data-value="large" title="Large (110%)" aria-label="Large">L</button>
+                </div>
+            </div>
+            <div class="pref-row">
+                <span>OLED black</span>
+                <button type="button" class="switch" id="pref-oled" role="switch" aria-checked="false" aria-label="OLED black theme"></button>
+            </div>
+            <div class="pref-row">
+                <span>Reduce motion</span>
+                <button type="button" class="switch" id="pref-motion" role="switch" aria-checked="false" aria-label="Reduce motion"></button>
+            </div>
+        </div>
+
+        <div id="session-popover" class="popover" style="width: 11rem;" role="menu" aria-label="Session options">
+            <div class="popover-header"><i class="ph ph-chat-teardrop"></i><span>Chat Options</span></div>
+            <button type="button" class="popover-item" onclick="handleSessionAction('pin')">
+                <i class="ph ph-push-pin"></i><span>Pin</span>
+            </button>
+            <button type="button" class="popover-item" onclick="handleSessionAction('rename')">
+                <i class="ph ph-pencil-simple"></i><span>Rename</span>
+            </button>
+            <div class="popover-divider"></div>
+            <button type="button" class="popover-item danger" onclick="handleSessionAction('delete')">
+                <i class="ph ph-trash"></i><span>Delete</span>
+            </button>
+        </div>
+
+        <!-- Rename Session Modal -->
+        <div id="rename-session-modal" class="synco-modal-overlay" onclick="if(event.target===this) closeSessionModals()">
+            <div class="synco-modal-box">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-[14px] font-medium text-[#ececec]">Rename Chat</h3>
+                    <button type="button" onclick="closeSessionModals()" class="text-[#9e9e9e] hover:text-[#ececec]"><i class="ph ph-x text-base"></i></button>
+                </div>
+                <input type="text" id="rename-session-input" maxlength="100" class="w-full rounded-md px-3 py-2 text-[13px] text-[#ececec] outline-none border" style="background-color: var(--bg-sidebar); border-color: var(--border-color);" placeholder="Enter chat title...">
+                <div class="flex justify-end gap-2 mt-4">
+                    <button type="button" onclick="closeSessionModals()" class="px-3 py-1.5 rounded-md text-[12px] border text-[#ececec] hover:bg-[#2a2a2a]" style="border-color: var(--border-color);">Cancel</button>
+                    <button type="button" onclick="confirmRenameSession()" class="px-3.5 py-1.5 rounded-md text-[12px] font-medium bg-[#ececec] text-[#121212] hover:bg-white">Save</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delete Session Modal -->
+        <div id="delete-session-modal" class="synco-modal-overlay" onclick="if(event.target===this) closeSessionModals()">
+            <div class="synco-modal-box">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-[14px] font-medium text-[#ececec]">Delete Chat</h3>
+                    <button type="button" onclick="closeSessionModals()" class="text-[#9e9e9e] hover:text-[#ececec]"><i class="ph ph-x text-base"></i></button>
+                </div>
+                <p class="text-[12.5px] text-[#9e9e9e] leading-relaxed">
+                    Permanently delete <strong id="delete-session-name" class="text-[#ececec]"></strong>? This cannot be undone.
+                </p>
+                <div class="flex justify-end gap-2 mt-4">
+                    <button type="button" onclick="closeSessionModals()" class="px-3 py-1.5 rounded-md text-[12px] border text-[#ececec] hover:bg-[#2a2a2a]" style="border-color: var(--border-color);">Cancel</button>
+                    <button type="button" onclick="confirmDeleteSession()" class="px-3.5 py-1.5 rounded-md text-[12px] font-medium bg-red-500/90 text-white hover:bg-red-500">Delete</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        window.addEventListener('DOMContentLoaded', async () => {
+            const titleEl = document.getElementById('global-gym-name');
+            if (!titleEl) return;
+
+            const updateSidebarBranding = (name) => {
+                titleEl.innerText = (name || '').trim() || 'Synco';
+            };
+
+            const cachedName = sessionStorage.getItem('gym_name');
+            if (cachedName) updateSidebarBranding(cachedName);
+
+            try {
+                const res = await fetch('/api/system/config');
+                if (res.ok) {
+                    const config = await res.json();
+                    if (config['gym_name']) {
+                        updateSidebarBranding(config['gym_name']);
+                        sessionStorage.setItem('gym_name', config['gym_name']);
                     }
-                } catch (e) {
-                    console.error("Could not load system config.");
                 }
-            });
+            } catch (e) {
+                console.error("Could not load system config.");
+            }
+        });
 
-            function syncToggleLabels() {
-                const collapsed = document.body.classList.contains('sidebar-collapsed');
-                document.querySelectorAll('.sidebar-toggle').forEach(b => {
-                    b.dataset.tooltip = collapsed ? 'Open Sidebar' : 'Close Sidebar';
-                    b.setAttribute('aria-label', collapsed ? 'Open sidebar' : 'Close sidebar');
-                    b.setAttribute('aria-expanded', String(!collapsed));
-                });
+        function hideGlobalTooltip() {
+            const t = document.getElementById('synco-tooltip');
+            if (t) t.classList.remove('visible');
+        }
+
+        function syncToggleLabels() {
+            const collapsed = document.body.classList.contains('sidebar-collapsed');
+            document.querySelectorAll('.sidebar-toggle').forEach(b => {
+                b.dataset.tooltip = collapsed ? 'Open Sidebar' : 'Close Sidebar';
+                b.setAttribute('aria-label', collapsed ? 'Open sidebar' : 'Close sidebar');
+                b.setAttribute('aria-expanded', String(!collapsed));
+            });
+        }
+
+        function toggleSidebar() {
+            hideGlobalTooltip();
+            if (window.innerWidth < 768) {
+                document.body.classList.toggle('sidebar-mobile-open');
+            } else {
+                const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
+                localStorage.setItem('synco_sidebar_collapsed', isCollapsed);
+                syncToggleLabels();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 768) {
+                document.body.classList.remove('sidebar-mobile-open');
+            } else {
+                document.body.classList.remove('sidebar-collapsed');
+                syncToggleLabels();
+            }
+        });
+
+        window.toggleFolder = function(folderId) {
+            const folder = document.getElementById(folderId);
+            const caret = document.getElementById(folderId + '-caret');
+            if (!folder) return;
+
+            if (folder.style.display === 'none') {
+                folder.style.display = 'flex';
+                if (caret) caret.style.transform = 'rotate(0deg)';
+                localStorage.setItem('synco_folder_' + folderId, 'open');
+            } else {
+                folder.style.display = 'none';
+                if (caret) caret.style.transform = 'rotate(-90deg)';
+                localStorage.setItem('synco_folder_' + folderId, 'closed');
+            }
+        };
+
+        (function applyInitialStates() {
+            if (window.syncoPrefs) window.syncoPrefs.apply();
+
+            if (window.innerWidth >= 768 && localStorage.getItem('synco_sidebar_collapsed') === 'true') {
+                document.body.classList.add('sidebar-collapsed');
+                syncToggleLabels();
             }
 
-            function toggleSidebar() {
-                if (window.innerWidth < 768) {
-                    document.body.classList.toggle('sidebar-mobile-open');
-                } else {
-                    const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
-                    localStorage.setItem('synco_sidebar_collapsed', isCollapsed);
-                    syncToggleLabels();
-                }
-            }
-
-            window.addEventListener('resize', () => {
-                if (window.innerWidth >= 768) {
-                    document.body.classList.remove('sidebar-mobile-open');
-                } else {
-                    document.body.classList.remove('sidebar-collapsed');
-                    syncToggleLabels();
-                }
-            });
-
-            // Make sure toggleFolder is exposed globally for the onclick attribute
-            window.toggleFolder = function(folderId) {
+            ['agent-desk-folder'].forEach(folderId => {
                 const folder = document.getElementById(folderId);
                 const caret = document.getElementById(folderId + '-caret');
-                
-                if (folder.style.display === 'none') {
+                if (!folder) return;
+
+                const state = localStorage.getItem('synco_folder_' + folderId);
+                if (state === 'open' || !state) {
                     folder.style.display = 'flex';
                     if (caret) caret.style.transform = 'rotate(0deg)';
-                    localStorage.setItem('synco_folder_' + folderId, 'open');
                 } else {
                     folder.style.display = 'none';
                     if (caret) caret.style.transform = 'rotate(-90deg)';
-                    localStorage.setItem('synco_folder_' + folderId, 'closed');
+                }
+            });
+        })();
+
+        /* --- Unified Popover Engine --- */
+        (function initPopovers() {
+            const P = window.syncoPrefs;
+            const sidebar = document.getElementById('sidebar');
+            const sessionMenu = { trigger: null, panel: document.getElementById('session-popover') };
+            const menus = [
+                { trigger: document.getElementById('settings-trigger'), panel: document.getElementById('settings-popover') },
+                { trigger: document.getElementById('profile-trigger'),  panel: document.getElementById('profile-popover') },
+                sessionMenu
+            ].filter(m => m.panel);
+
+            function closeAll(except) {
+                menus.forEach(m => {
+                    if (m === except) return;
+                    m.panel.classList.remove('open');
+                    if (m.trigger) m.trigger.setAttribute('aria-expanded', 'false');
+                });
+            }
+
+            function positionPopover(menu) {
+                if (!menu.trigger) return;
+                const p = menu.panel;
+                const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+                const vw = window.innerWidth / scale;
+                const vh = window.innerHeight / scale;
+                const margin = 8;
+                const gap = 8;
+
+                const tRect = menu.trigger.getBoundingClientRect();
+                const sRect = sidebar.getBoundingClientRect();
+
+                const tTop = tRect.top / scale;
+                const tBottom = tRect.bottom / scale;
+                const tLeft = tRect.left / scale;
+                const sRight = sRect.right / scale;
+
+                const pW = p.offsetWidth;
+                const pH = Math.min(p.scrollHeight, vh - margin * 2);
+                p.style.maxHeight = (vh - margin * 2) + 'px';
+                p.style.overflowY = 'auto';
+
+                let left, top;
+
+                if (window.innerWidth >= 768) {
+                    // Desktop: Always fly out uniformly to the right of the sidebar
+                    left = sRight + gap;
+                    // Align bottom of popover with bottom of trigger for footer menus, or top for session menus
+                    top = (menu === sessionMenu) ? tTop : (tBottom - pH);
+                } else {
+                    // Mobile: Open cleanly above footer triggers or below session trigger
+                    left = Math.max(margin, Math.min(tLeft, vw - pW - margin));
+                    top = (menu === sessionMenu) ? (tBottom + gap) : (tTop - pH - gap);
+                }
+
+                // Clamp strictly inside viewport
+                left = Math.max(margin, Math.min(left, vw - pW - margin));
+                top = Math.max(margin, Math.min(top, vh - pH - margin));
+
+                p.style.left = left + 'px';
+                p.style.top = top + 'px';
+                p.style.right = 'auto';
+                p.style.bottom = 'auto';
+            }
+
+            function toggle(menu) {
+                const willOpen = !menu.panel.classList.contains('open');
+                closeAll(menu);
+                hideGlobalTooltip();
+                if (willOpen) {
+                    positionPopover(menu);
+                    syncPrefs();
+                }
+                menu.panel.classList.toggle('open', willOpen);
+                if (menu.trigger) menu.trigger.setAttribute('aria-expanded', String(willOpen));
+            }
+
+            window.openSessionMenu = function(e, sessionId, btnEl) {
+                e.preventDefault();
+                e.stopPropagation();
+                const isSameOpen = sessionMenu.panel.classList.contains('open') && sessionMenu.trigger === btnEl;
+                if (sessionMenu.trigger && sessionMenu.trigger !== btnEl) {
+                    sessionMenu.trigger.setAttribute('aria-expanded', 'false');
+                }
+                window.activeSessionId = sessionId;
+
+                const row = btnEl.closest('.session-row');
+                const isPinned = row && row.dataset.sessionPinned === 'true';
+                const pinBtnSpan = sessionMenu.panel.querySelector('[onclick*="pin"] span');
+                if (pinBtnSpan) pinBtnSpan.textContent = isPinned ? 'Unpin' : 'Pin';
+
+                sessionMenu.trigger = btnEl;
+                if (isSameOpen) {
+                    closeAll();
+                } else {
+                    closeAll(sessionMenu);
+                    hideGlobalTooltip();
+                    positionPopover(sessionMenu);
+                    sessionMenu.panel.classList.add('open');
+                    btnEl.setAttribute('aria-expanded', 'true');
                 }
             };
 
-            (function applyInitialStates() {
-                if (window.syncoPrefs) window.syncoPrefs.apply();
+            window.closeSessionModals = function() {
+                document.getElementById('rename-session-modal').classList.remove('open');
+                document.getElementById('delete-session-modal').classList.remove('open');
+            };
 
-                if (window.innerWidth >= 768 && localStorage.getItem('synco_sidebar_collapsed') === 'true') {
-                    document.body.classList.add('sidebar-collapsed');
-                    syncToggleLabels();
+            window.handleSessionAction = async function(action) {
+                const id = window.activeSessionId;
+                if (!id) return;
+                const row = document.querySelector(`.session-row[data-session-id="${id}"]`);
+                closeAll();
+
+                if (action === 'pin') {
+                    const res = await fetch(`/api/chat/sessions/${id}/pin`, { method: 'PATCH' });
+                    if (res.ok) window.location.reload();
+                } else if (action === 'rename') {
+                    const input = document.getElementById('rename-session-input');
+                    input.value = row ? row.dataset.sessionTitle : '';
+                    document.getElementById('rename-session-modal').classList.add('open');
+                    setTimeout(() => { input.focus(); input.select(); }, 50);
+                } else if (action === 'delete') {
+                    document.getElementById('delete-session-name').textContent = row ? row.dataset.sessionTitle : 'this chat';
+                    document.getElementById('delete-session-modal').classList.add('open');
                 }
-                
-                ['agent-desk-folder'].forEach(folderId => {
-                    const folder = document.getElementById(folderId);
-                    const caret = document.getElementById(folderId + '-caret');
-                    if (!folder) return;
-                    
-                    const state = localStorage.getItem('synco_folder_' + folderId);
-                    const defaultState = 'open'; 
-                    
-                    if (state === 'open' || (!state && defaultState === 'open')) {
-                        folder.style.display = 'flex';
-                        if (caret) caret.style.transform = 'rotate(0deg)';
+            };
+
+            window.confirmRenameSession = async function() {
+                const id = window.activeSessionId;
+                const input = document.getElementById('rename-session-input');
+                const title = input.value.trim();
+                if (!id || !title) return;
+
+                const res = await fetch(`/api/chat/sessions/${id}/rename`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title })
+                });
+                if (res.ok) {
+                    const row = document.querySelector(`.session-row[data-session-id="${id}"]`);
+                    if (row) {
+                        row.dataset.sessionTitle = title;
+                        const label = row.querySelector('.session-title-text');
+                        if (label) label.textContent = title;
+                        const link = row.querySelector('a.nav-item');
+                        if (link) link.setAttribute('data-tooltip', title);
+                    }
+
+                    const headerTitle = document.getElementById('header-chat-title');
+                    const params = new URLSearchParams(window.location.search);
+                    if (headerTitle && params.get('session_id') === String(id)) {
+                        headerTitle.textContent = title;
+                    }
+
+                    closeSessionModals();
+                }
+            };
+
+            window.confirmDeleteSession = async function() {
+                const id = window.activeSessionId;
+                if (!id) return;
+
+                const res = await fetch(`/api/chat/sessions/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    const params = new URLSearchParams(window.location.search);
+                    if (params.get('session_id') === String(id)) {
+                        window.location.href = '/chat';
                     } else {
-                        folder.style.display = 'none';
-                        if (caret) caret.style.transform = 'rotate(-90deg)';
+                        const row = document.querySelector(`.session-row[data-session-id="${id}"]`);
+                        if (row) row.remove();
+                        closeSessionModals();
+                    }
+                }
+            };
+
+            const renameInput = document.getElementById('rename-session-input');
+            if (renameInput) {
+                renameInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        confirmRenameSession();
                     }
                 });
-            })();
+            }
 
-            (function initPopovers() {
-                const P = window.syncoPrefs;
-                const sessionMenu = { trigger: null, panel: document.getElementById('session-popover'), mode: 'flyout' };
-                const menus = [
-                    { trigger: document.getElementById('settings-trigger'), panel: document.getElementById('settings-popover'), mode: 'flyout' },
-                    { trigger: document.getElementById('profile-trigger'),  panel: document.getElementById('profile-popover'), mode: 'above' },
-                    sessionMenu
-                ].filter(m => m.panel);
-
-                function closeAll(except) {
-                    menus.forEach(m => {
-                        if (m === except) return;
-                        m.panel.classList.remove('open');
-                        if(m.trigger) m.trigger.setAttribute('aria-expanded', 'false');
-                    });
+            menus.forEach(menu => {
+                if (menu.trigger && menu !== sessionMenu) {
+                    menu.trigger.addEventListener('click', (e) => { e.stopPropagation(); toggle(menu); });
                 }
+                menu.panel.addEventListener('click', (e) => e.stopPropagation());
+            });
 
-                // Properly calculates where the popover should appear globally
-                window.openSessionMenu = function(e, sessionId, btnEl) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    window.activeSessionId = sessionId;
-                    sessionMenu.trigger = btnEl;
-                    
-                    const willOpen = !sessionMenu.panel.classList.contains('open');
-                    closeAll(sessionMenu);
-                    
-                    if (willOpen) {
-                        const wrapper = document.getElementById('ui-scale-wrapper');
-                        const rect = btnEl.getBoundingClientRect();
-                        const wrapperRect = wrapper.getBoundingClientRect();
-                        const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
-                        
-                        const top = (rect.bottom - wrapperRect.top) / scale;
-                        const left = (rect.right - wrapperRect.left) / scale - 120; // 120px offset to left-align below the button
-                        
-                        sessionMenu.panel.style.top = top + 'px';
-                        sessionMenu.panel.style.left = left + 'px';
-                        sessionMenu.panel.style.bottom = 'auto';
-                        sessionMenu.panel.style.right = 'auto';
-                        
-                        sessionMenu.panel.classList.add('open');
-                    } else {
-                        sessionMenu.panel.classList.remove('open');
-                    }
-                };
+            document.addEventListener('click', () => closeAll());
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                const open = menus.find(m => m.panel.classList.contains('open'));
+                closeAll();
+                closeSessionModals();
+                if (open && open.trigger) open.trigger.focus();
+            });
+            window.addEventListener('resize', () => closeAll());
+            document.querySelectorAll('[onclick*="toggleSidebar"]').forEach(el => el.addEventListener('click', () => closeAll()));
 
-                window.handleSessionAction = function(action) {
-                    if (!window.activeSessionId) return;
-                    alert(`Action [${action}] executed on session [${window.activeSessionId}]`);
-                    closeAll();
-                };
+            const scaleGroup = document.getElementById('pref-scale');
+            const oledSwitch = document.getElementById('pref-oled');
+            const motionSwitch = document.getElementById('pref-motion');
 
-                const flyoutMq = window.matchMedia('(min-width: 768px)');
-                function positionPanel(menu) {
-                    if(menu === sessionMenu) return; 
-
-                    const p = menu.panel;
-                    const host = p.offsetParent || p.parentElement;
-                    const hostRect = host.getBoundingClientRect();
-                    const s = host.offsetWidth ? hostRect.width / host.offsetWidth : 1; 
-                    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-                    const margin = rem * 0.5;
-                    const vw = window.innerWidth, vh = window.innerHeight;
-                    const t = menu.trigger.getBoundingClientRect();
-
-                    if (menu.mode === 'above') {
-                        const gap = rem * 0.625 * s;
-                        const wLocal = Math.min(Math.max(t.width / s, rem * 11.5), (vw - margin * 2) / s);
-                        p.style.width = wLocal + 'px'; 
-                        const maxH = Math.max(t.top - gap - margin, 0); 
-                        p.style.maxHeight = (maxH / s) + 'px';
-                        p.style.overflowY = 'auto';
-                        const h = Math.min(p.offsetHeight * s, maxH);
-                        const left = Math.max(margin, Math.min(t.left, vw - margin - wLocal * s));
-                        const top = t.top - gap - h; 
-                        p.style.right = 'auto';
-                        p.style.bottom = 'auto';
-                        p.style.left = ((left - hostRect.left) / s - host.clientLeft) + 'px';
-                        p.style.top = ((top - hostRect.top) / s - host.clientTop) + 'px';
-                        return;
-                    }
-
-                    if (!flyoutMq.matches) { p.style.top = ''; p.style.bottom = ''; p.style.maxHeight = ''; return; }
-                    const maxH = vh - margin * 2;
-                    p.style.maxHeight = (maxH / s) + 'px';
-                    const h = Math.min(p.offsetHeight * s, maxH);
-                    let top = (t.top + h + margin <= vh) ? t.top : t.bottom - h;
-                    top = Math.max(margin, Math.min(top, vh - margin - h));
-                    p.style.bottom = 'auto';
-                    p.style.top = ((top - hostRect.top) / s - host.clientTop) + 'px';
-                }
-
-                function toggle(menu) {
-                    const willOpen = !menu.panel.classList.contains('open');
-                    closeAll(menu);
-                    if (willOpen) positionPanel(menu);
-                    menu.panel.classList.toggle('open', willOpen);
-                    if (menu.trigger) menu.trigger.setAttribute('aria-expanded', String(willOpen));
-                    const t = document.getElementById('synco-tooltip'); if (t) t.style.opacity = '0';
-                    if (willOpen) syncPrefs();
-                }
-
-                menus.forEach(menu => {
-                    if (menu.trigger && menu !== sessionMenu) {
-                        menu.trigger.addEventListener('click', (e) => { e.stopPropagation(); toggle(menu); });
-                    }
-                    menu.panel.addEventListener('click', (e) => e.stopPropagation());
+            function syncPrefs() {
+                const p = P.read();
+                if (scaleGroup) scaleGroup.querySelectorAll('button').forEach(b => {
+                    const on = b.dataset.value === p.scale;
+                    b.classList.toggle('selected', on);
+                    b.setAttribute('aria-pressed', String(on));
                 });
-                document.addEventListener('click', () => closeAll());
-                document.addEventListener('keydown', (e) => {
-                    if (e.key !== 'Escape') return;
-                    const open = menus.find(m => m.panel.classList.contains('open'));
-                    closeAll();
-                    if (open && open.trigger) open.trigger.focus();
-                });
-                window.addEventListener('resize', () => closeAll());
-                document.querySelectorAll('[onclick*="toggleSidebar"]').forEach(el => el.addEventListener('click', () => closeAll()));
+                if (oledSwitch) oledSwitch.setAttribute('aria-checked', String(p.theme === 'oled'));
+                if (motionSwitch) motionSwitch.setAttribute('aria-checked', String(p.motion));
+            }
 
-                const scaleGroup = document.getElementById('pref-scale');
-                const oledSwitch = document.getElementById('pref-oled');
-                const motionSwitch = document.getElementById('pref-motion');
+            if (scaleGroup) scaleGroup.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-value]');
+                if (btn) P.save('scale', btn.dataset.value);
+            });
+            if (oledSwitch) oledSwitch.addEventListener('click', () => P.save('theme', P.read().theme === 'oled' ? 'default' : 'oled'));
+            if (motionSwitch) motionSwitch.addEventListener('click', () => P.save('motion', !P.read().motion));
 
-                function syncPrefs() {
-                    const p = P.read();
-                    if (scaleGroup) scaleGroup.querySelectorAll('button').forEach(b => {
-                        const on = b.dataset.value === p.scale;
-                        b.classList.toggle('selected', on);
-                        b.setAttribute('aria-pressed', String(on));
-                    });
-                    if (oledSwitch) oledSwitch.setAttribute('aria-checked', String(p.theme === 'oled'));
-                    if (motionSwitch) motionSwitch.setAttribute('aria-checked', String(p.motion));
-                }
-
-                if (scaleGroup) scaleGroup.addEventListener('click', (e) => {
-                    const btn = e.target.closest('button[data-value]');
-                    if (btn) P.save('scale', btn.dataset.value);
-                });
-                if (oledSwitch) oledSwitch.addEventListener('click', () => P.save('theme', P.read().theme === 'oled' ? 'default' : 'oled'));
-                if (motionSwitch) motionSwitch.addEventListener('click', () => P.save('motion', !P.read().motion));
-
-                window.addEventListener('synco:prefs-changed', () => {
-                    syncPrefs();
-                    const open = menus.find(m => m.panel.classList.contains('open'));
-                    if (!open || open === sessionMenu) return; 
-                    positionPanel(open); 
-                    setTimeout(() => { if (open.panel.classList.contains('open')) positionPanel(open); }, 400);
-                });
-                window.addEventListener('storage', (e) => {
-                    if (e.key && e.key.indexOf('synco_') !== 0) return;
-                    P.apply();
-                    P.notify();
-                });
+            window.addEventListener('synco:prefs-changed', () => {
                 syncPrefs();
-            })();
-
-            requestAnimationFrame(() => {
-                setTimeout(() => {
-                    document.body.classList.remove('preload');
-                }, 50);
+                const open = menus.find(m => m.panel.classList.contains('open'));
+                if (!open) return;
+                positionPopover(open);
+                setTimeout(() => { if (open.panel.classList.contains('open')) positionPopover(open); }, 360);
             });
+            window.addEventListener('storage', (e) => {
+                if (e.key && e.key.indexOf('synco_') !== 0) return;
+                P.apply();
+                P.notify();
+            });
+            syncPrefs();
+        })();
 
-            document.addEventListener('DOMContentLoaded', () => {
-                const tooltip = document.createElement('div');
-                tooltip.id = 'synco-tooltip';
-                tooltip.className = 'fixed z-[100] px-3.5 py-2 text-[12px] font-medium rounded-md shadow-lg pointer-events-none opacity-0 transition-all duration-150 flex flex-col justify-center';
-                tooltip.style.backgroundColor = 'var(--bg-input)';
-                tooltip.style.border = '1px solid var(--border-color)';
-                tooltip.style.transform = 'translateY(-50%) translateX(-5px)';
-                tooltip.style.whiteSpace = 'nowrap';
-                
-                document.getElementById('ui-scale-wrapper').appendChild(tooltip);
+        requestAnimationFrame(() => {
+            setTimeout(() => document.body.classList.remove('preload'), 50);
+        });
 
-                const hideTooltip = () => {
-                    tooltip.style.opacity = '0';
-                    tooltip.style.transform = `translateY(-50%) translateX(-5px)`;
-                };
+        /* --- Unified Hover Tooltip Engine --- */
+        document.addEventListener('DOMContentLoaded', () => {
+            const tooltip = document.createElement('div');
+            tooltip.id = 'synco-tooltip';
+            document.getElementById('ui-scale-wrapper').appendChild(tooltip);
 
-                document.querySelectorAll('[data-tooltip]').forEach(el => {
-                    el.addEventListener('mouseenter', () => {
-                        const isCollapsed = document.body.classList.contains('sidebar-collapsed');
-                        const alwaysShow = el.classList.contains('always-tooltip');
-                        
-                        if (!isCollapsed && !alwaysShow) return;
-                        
-                        const text = el.getAttribute('data-tooltip');
-                        const context = el.getAttribute('data-tooltip-context');
-                        const iconName = el.getAttribute('data-tooltip-icon');
-                        
-                        if (!text) return;
-                        
-                        if (iconName) {
-                            tooltip.innerHTML = `
-                                <div class="flex items-center gap-2 text-[#ececec]">
-                                    <i class="ph ${iconName} text-[15px] text-[#9e9e9e]"></i>
-                                    <span>${text}</span>
-                                </div>
-                            `;
-                        } else if (context) {
-                            tooltip.innerHTML = `
-                                <div class="text-[9px] text-[#7a7a7a] font-bold uppercase tracking-widest mb-0.5 leading-none">${context}</div>
-                                <div class="flex items-center gap-1.5 text-[#ececec]">
-                                    <i class="ph-bold ph-arrow-elbow-down-right text-[#7a7a7a]"></i>
-                                    <span class="truncate max-w-[200px]">${text}</span>
-                                </div>
-                            `;
-                        } else {
-                            tooltip.innerHTML = `<div class="text-[#ececec]">${text}</div>`;
-                        }
-                        
-                        const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
-                        const rect = el.getBoundingClientRect();
-                        
-                        const top = (rect.top / scale) + ((rect.height / scale) / 2);
-                        const left = (rect.right / scale) + 12;
+            const sidebar = document.getElementById('sidebar');
 
-                        tooltip.style.top = `${top}px`;
-                        tooltip.style.left = `${left}px`;
-                        tooltip.style.transform = `translateY(-50%) translateX(0)`;
-                        tooltip.style.opacity = '1';
-                    });
+            document.querySelectorAll('[data-tooltip]').forEach(el => {
+                el.addEventListener('mouseenter', () => {
+                    if (document.querySelector('.popover.open')) return;
+                    const isCollapsed = document.body.classList.contains('sidebar-collapsed');
+                    const alwaysShow = el.classList.contains('always-tooltip');
+                    if (!isCollapsed && !alwaysShow) return;
 
-                    el.addEventListener('mouseleave', hideTooltip);
+                    const text = el.getAttribute('data-tooltip');
+                    const context = el.getAttribute('data-tooltip-context');
+                    const iconName = el.getAttribute('data-tooltip-icon');
+                    if (!text) return;
+
+                    if (iconName) {
+                        tooltip.innerHTML = `<div class="flex items-center gap-1.5"><i class="ph ${iconName} text-[14px] text-[#8a8a8a]"></i><span>${text}</span></div>`;
+                    } else if (context) {
+                        tooltip.innerHTML = `<div class="text-[9px] text-[#8a8a8a] font-semibold uppercase tracking-wider mb-0.5 leading-none">${context}</div><div class="truncate max-w-[190px]">${text}</div>`;
+                    } else {
+                        tooltip.textContent = text;
+                    }
+
+                    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+                    const rect = el.getBoundingClientRect();
+                    const inSidebar = sidebar && sidebar.contains(el);
+                    const anchorRight = inSidebar ? sidebar.getBoundingClientRect().right : rect.right;
+
+                    tooltip.style.top = ((rect.top + rect.height / 2) / scale) + 'px';
+                    tooltip.style.left = ((anchorRight / scale) + 10) + 'px';
+                    tooltip.classList.add('visible');
                 });
 
-                const sidebarNav = document.querySelector('.sidebar nav');
-                if (sidebarNav) {
-                    sidebarNav.addEventListener('scroll', hideTooltip, { passive: true });
-                }
+                el.addEventListener('mouseleave', hideGlobalTooltip);
+                el.addEventListener('mousedown', hideGlobalTooltip);
             });
-        </script>
-        {% block scripts %}{% endblock %}
-    </body>
+
+            const sidebarNav = document.querySelector('.sidebar-nav');
+            if (sidebarNav) {
+                sidebarNav.addEventListener('scroll', hideGlobalTooltip, { passive: true });
+            }
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
 </html>

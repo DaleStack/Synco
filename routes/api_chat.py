@@ -100,3 +100,69 @@ def send_chat_message(
         "title": session.title,
         "card_data": extracted_cards,  # Now returning the full array of parsed dictionaries
     }
+
+
+class SessionRenameRequest(BaseModel):
+    title: str
+
+
+@router.patch("/sessions/{session_id}/pin")
+def toggle_pin_session(
+    session_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff),
+):
+    session = (
+        db.query(ChatSession)
+        .filter(ChatSession.id == session_id, ChatSession.user_id == current_user.id)
+        .first()
+    )
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    session.is_pinned = not bool(session.is_pinned)
+    db.commit()
+    return {"status": "success", "is_pinned": session.is_pinned}
+
+
+@router.patch("/sessions/{session_id}/rename")
+def rename_session(
+    session_id: int,
+    payload: SessionRenameRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff),
+):
+    clean_title = payload.title.strip()
+    if not clean_title:
+        raise HTTPException(status_code=400, detail="Title cannot be empty")
+
+    session = (
+        db.query(ChatSession)
+        .filter(ChatSession.id == session_id, ChatSession.user_id == current_user.id)
+        .first()
+    )
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    session.title = clean_title[:100]
+    db.commit()
+    return {"status": "success", "title": session.title}
+
+
+@router.delete("/sessions/{session_id}")
+def delete_session(
+    session_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_staff),
+):
+    session = (
+        db.query(ChatSession)
+        .filter(ChatSession.id == session_id, ChatSession.user_id == current_user.id)
+        .first()
+    )
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    db.delete(session)
+    db.commit()
+    return {"status": "success"}

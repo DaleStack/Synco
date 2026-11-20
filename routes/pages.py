@@ -19,6 +19,14 @@ from core.security import get_current_staff, get_current_admin
 router = APIRouter(tags=["UI Pages"])
 templates = Jinja2Templates(directory="templates")
 
+def get_user_sessions(db: Session, user_id: int):
+    return (
+        db.query(ChatSession)
+        .filter(ChatSession.user_id == user_id)
+        .order_by(ChatSession.is_pinned.desc(), ChatSession.created_at.desc())
+        .all()
+    )
+
 
 @router.get("/chat")
 async def staff_chat_interface(
@@ -27,12 +35,7 @@ async def staff_chat_interface(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_staff),
 ):
-    sessions = (
-        db.query(ChatSession)
-        .filter(ChatSession.user_id == current_user.id)
-        .order_by(ChatSession.created_at.desc())
-        .all()
-    )
+    sessions = get_user_sessions(db, current_user.id)
     messages = []
     current_session = None
     if session_id:
@@ -69,12 +72,7 @@ async def members_view(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_staff),
 ):
-    sessions = (
-        db.query(ChatSession)
-        .filter(ChatSession.user_id == current_user.id)
-        .order_by(ChatSession.created_at.desc())
-        .all()
-    )
+    sessions = get_user_sessions(db, current_user.id)
     return templates.TemplateResponse(
         request=request,
         name="members.html",
@@ -88,12 +86,7 @@ async def admin_dashboard(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin),
 ):
-    sessions = (
-        db.query(ChatSession)
-        .filter(ChatSession.user_id == current_user.id)
-        .order_by(ChatSession.created_at.desc())
-        .all()
-    )
+    sessions = get_user_sessions(db, current_user.id)
 
     now = datetime.now(timezone.utc)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -213,12 +206,7 @@ async def view_activity_logs(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin),
 ):
-    sessions = (
-        db.query(ChatSession)
-        .filter(ChatSession.user_id == current_user.id)
-        .order_by(ChatSession.created_at.desc())
-        .all()
-    )
+    sessions = get_user_sessions(db, current_user.id)
 
     # Fetch the latest 100 logs
     recent_logs = (
@@ -238,12 +226,7 @@ async def settings_users_view(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin),
 ):
-    sessions = (
-        db.query(ChatSession)
-        .filter(ChatSession.user_id == current_user.id)
-        .order_by(ChatSession.created_at.desc())
-        .all()
-    )
+    sessions = get_user_sessions(db, current_user.id)
     all_users = db.query(User).order_by(User.id.asc()).all()
 
     return templates.TemplateResponse(
@@ -259,12 +242,7 @@ async def settings_profile_view(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_staff),
 ):
-    sessions = (
-        db.query(ChatSession)
-        .filter(ChatSession.user_id == current_user.id)
-        .order_by(ChatSession.created_at.desc())
-        .all()
-    )
+    sessions = get_user_sessions(db, current_user.id)
 
     return templates.TemplateResponse(
         request=request,
@@ -279,12 +257,7 @@ async def settings_subscriptions_view(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin),
 ):
-    sessions = (
-        db.query(ChatSession)
-        .filter(ChatSession.user_id == current_user.id)
-        .order_by(ChatSession.created_at.desc())
-        .all()
-    )
+    sessions = get_user_sessions(db, current_user.id)
     return templates.TemplateResponse(
         request=request,
         name="settings_subscriptions.html",
@@ -298,12 +271,7 @@ async def settings_accessibility_view(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_staff),
 ):
-    sessions = (
-        db.query(ChatSession)
-        .filter(ChatSession.user_id == current_user.id)
-        .order_by(ChatSession.created_at.desc())
-        .all()
-    )
+    sessions = get_user_sessions(db, current_user.id)
 
     return templates.TemplateResponse(
         request=request,
@@ -318,12 +286,7 @@ async def settings_archives_view(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin),  # Strictly Admin Only
 ):
-    sessions = (
-        db.query(ChatSession)
-        .filter(ChatSession.user_id == current_user.id)
-        .order_by(ChatSession.created_at.desc())
-        .all()
-    )
+    sessions = get_user_sessions(db, current_user.id)
     return templates.TemplateResponse(
         request=request,
         name="archives.html",

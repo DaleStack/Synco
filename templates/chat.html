@@ -250,52 +250,64 @@
     window.openChatHeaderMenu = function(e, btnEl) {
         e.preventDefault();
         e.stopPropagation();
-        
+
         const panel = document.getElementById('chat-header-popover');
-        const willOpen = !panel.classList.contains('open');
-        
-        // Dispatch a global click to close sidebar popovers seamlessly
-        document.dispatchEvent(new Event('click'));
-        
-        if (willOpen) {
-            const rect = btnEl.getBoundingClientRect();
-            // FIX: Calculate position relative to the popover's actual container, not the whole screen
-            const host = panel.offsetParent || document.body;
-            const hostRect = host.getBoundingClientRect();
-            const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
-            
-            // Map the coordinates locally inside the <section>
-            const top = (rect.bottom - hostRect.top) / scale + 4; // 4px gap below the button
-            const left = (rect.left - hostRect.left) / scale;
-            
-            panel.style.top = top + 'px';
-            panel.style.left = left + 'px';
-            panel.style.bottom = 'auto';
-            panel.style.right = 'auto';
-            
-            setTimeout(() => {
-                panel.classList.add('open');
-            }, 10); // Tiny delay ensures the global click doesn't instantly close it
+        if (!panel) return;
+
+        // If already open, close it immediately and stop
+        if (panel.classList.contains('open')) {
+            panel.classList.remove('open');
+            return;
         }
+
+        // Close any open sidebar popovers first
+        document.querySelectorAll('.popover.open').forEach(p => p.classList.remove('open'));
+
+        // Sync Pin / Unpin label with the sidebar row
+        const row = document.querySelector(`.session-row[data-session-id="${currentSessionId}"]`);
+        const isPinned = row && row.dataset.sessionPinned === 'true';
+        const pinSpan = panel.querySelector('[onclick*="pin"] span');
+        if (pinSpan) pinSpan.textContent = isPinned ? 'Unpin Chat' : 'Pin Chat';
+
+        const rect = btnEl.getBoundingClientRect();
+        const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+
+        panel.style.top = ((rect.bottom / scale) + 4) + 'px';
+        panel.style.left = (rect.left / scale) + 'px';
+        panel.style.bottom = 'auto';
+        panel.style.right = 'auto';
+
+        panel.classList.add('open');
     };
 
     window.handleChatHeaderAction = function(action) {
+        const panel = document.getElementById('chat-header-popover');
+        if (panel) panel.classList.remove('open');
         if (!currentSessionId) return;
-        
+
         if (action === 'export_pdf') {
-            window.print(); // Temporarily uses the native browser PDF/Print engine!
+            window.print();
         } else {
-            alert(`Placeholder: Execute [${action}] on session [${currentSessionId}]`);
+            window.activeSessionId = currentSessionId;
+            if (window.handleSessionAction) {
+                window.handleSessionAction(action);
+            }
         }
-        
-        document.getElementById('chat-header-popover').classList.remove('open');
     };
 
-    // Close header menu when clicking outside
+    // Close header menu when clicking outside or pressing Escape
     document.addEventListener('click', (e) => {
         const panel = document.getElementById('chat-header-popover');
-        if (panel && !panel.contains(e.target)) {
+        const headerTrigger = document.querySelector('#chat-header [onclick*="openChatHeaderMenu"]');
+        if (panel && panel.classList.contains('open') && !panel.contains(e.target) && (!headerTrigger || !headerTrigger.contains(e.target))) {
             panel.classList.remove('open');
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const panel = document.getElementById('chat-header-popover');
+            if (panel) panel.classList.remove('open');
         }
     });
 
@@ -697,15 +709,15 @@
                 let tempWrapper = document.querySelector('.temp-chat-wrapper');
                 if (!tempWrapper) {
                     const folder = document.getElementById('agent-desk-folder');
-                    if(folder) {
+                    if (folder) {
                         tempWrapper = document.createElement('div');
-                        tempWrapper.className = 'relative group w-full flex items-center justify-between temp-chat-wrapper';
+                        tempWrapper.className = 'session-row relative w-full';
                         tempWrapper.innerHTML = `
-                            <a href="/chat?session_id=${currentSessionId}" class="nav-item active w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] pr-8">
-                                <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
-                                <span class="truncate sidebar-text temp-chat-title">New Chat</span>
+                            <a href="/chat?session_id=${currentSessionId}" class="nav-item pr-7 active" data-tooltip="${escapeHtml(data.title)}" data-tooltip-context="Chat">
+                                <span class="sb-icon"><i class="ph ph-chat-teardrop text-[15px]"></i></span>
+                                <span class="truncate sidebar-text session-title-text temp-chat-title">New Chat</span>
                             </a>
-                            <button onclick="openSessionMenu(event, '${currentSessionId}', this)" class="absolute right-1 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] sidebar-extra shrink-0 temp-chat-kebab">
+                            <button type="button" onclick="openSessionMenu(event, '${currentSessionId}', this)" class="session-menu-btn sidebar-extra" aria-haspopup="menu" aria-expanded="false" aria-label="Session Options">
                                 <i class="ph-bold ph-dots-three-vertical text-[14px]"></i>
                             </button>
                         `;
@@ -713,20 +725,35 @@
                     }
                 } else {
                     tempWrapper.classList.remove('temp-chat-wrapper');
+                    tempWrapper.classList.add('session-row');
                     const link = tempWrapper.querySelector('a');
-                    if (link) link.href = `/chat?session_id=${currentSessionId}`;
+                    if (link) {
+                        link.href = `/chat?session_id=${currentSessionId}`;
+                        link.setAttribute('data-tooltip', data.title);
+                        link.setAttribute('data-tooltip-context', 'Chat');
+                    }
                     const kebab = tempWrapper.querySelector('button');
-                    if (kebab) kebab.setAttribute('onclick', `openSessionMenu(event, '${currentSessionId}', this)`);
+                    if (kebab) {
+                        kebab.className = 'session-menu-btn sidebar-extra';
+                        kebab.setAttribute('onclick', `openSessionMenu(event, '${currentSessionId}', this)`);
+                    }
                 }
-                
-                const titleSpan = tempWrapper ? tempWrapper.querySelector('.temp-chat-title') : null;
-                if (titleSpan) {
-                    titleSpan.style.transition = 'opacity 0.2s ease';
-                    titleSpan.style.opacity = '0';
-                    setTimeout(() => {
-                        titleSpan.innerText = data.title;
-                        titleSpan.style.opacity = '1';
-                    }, 200);
+
+                if (tempWrapper) {
+                    tempWrapper.dataset.sessionId = currentSessionId;
+                    tempWrapper.dataset.sessionTitle = data.title;
+                    tempWrapper.dataset.sessionPinned = 'false';
+
+                    const titleSpan = tempWrapper.querySelector('.temp-chat-title, .session-title-text');
+                    if (titleSpan) {
+                        titleSpan.classList.add('session-title-text');
+                        titleSpan.style.transition = 'opacity 0.2s ease';
+                        titleSpan.style.opacity = '0';
+                        setTimeout(() => {
+                            titleSpan.innerText = data.title;
+                            titleSpan.style.opacity = '1';
+                        }, 200);
+                    }
                 }
                 
                 headerTitle.innerText = data.title;
@@ -738,7 +765,7 @@
             appendMessage(data.message || '', 'ai', data.card_data);
             
         } catch (error) {
-            if(document.getElementById(loadingId)) {
+            if (document.getElementById(loadingId)) {
                 document.getElementById(loadingId).remove();
             }
             appendMessage('Connection error with AI Agent. Is Ollama running?', 'ai');
