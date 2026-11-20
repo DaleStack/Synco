@@ -19,6 +19,7 @@ from core.security import get_current_staff, get_current_admin
 router = APIRouter(tags=["UI Pages"])
 templates = Jinja2Templates(directory="templates")
 
+
 def get_user_sessions(db: Session, user_id: int):
     return (
         db.query(ChatSession)
