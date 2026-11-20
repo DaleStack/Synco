@@ -3,21 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Synco - Staff & Admin Login</title>
+    <title>Synco — Staff & Admin Login</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     
     <style>
         :root {
             --bg-main: #121212;
             --bg-card: #1a1a1a;
-            --bg-input: #161616;
+            --bg-recessed: #161616;
             --border-color: #2a2a2a;
             --text-primary: #ececec;
             --text-secondary: #7a7a7a;
-            --accent-cyan: #06b6d4;
         }
 
         body {
@@ -26,9 +25,11 @@
             color: var(--text-primary);
             margin: 0;
             transition: opacity 0.5s ease-out;
+            -webkit-font-smoothing: antialiased;
         }
 
-        /* Tech-inspired dot matrix background for the branding side */
+        .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
         .dot-pattern {
             background-image: radial-gradient(#2a2a2a 1px, transparent 1px);
             background-size: 24px 24px;
@@ -40,10 +41,10 @@
         }
 
         .input-field {
-            background-color: var(--bg-input);
+            background-color: var(--bg-recessed);
             border: 1px solid var(--border-color);
             color: var(--text-primary);
-            transition: all 0.2s ease;
+            transition: border-color 0.2s ease;
         }
 
         .input-field:focus {
@@ -53,16 +54,18 @@
 
         .input-field::placeholder { color: #555555; }
         
-        .brand-svg path { fill: none; stroke: var(--text-primary); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
-        
-        .glow-cyan {
-            background: radial-gradient(circle at center, rgba(6, 182, 212, 0.15) 0%, transparent 60%);
+        .brand-svg path {
+            fill: none;
+            stroke: var(--text-primary);
+            stroke-width: 6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
     </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-white/20 opacity-100 flex flex-col md:flex-row">
 
-    <!-- FULL SCREEN LOADER OVERLAY (Updated Background Color) -->
+    <!-- FULL SCREEN LOADER OVERLAY -->
     <div id="loader-overlay" class="fixed inset-0 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-700 ease-in-out" style="background-color: var(--bg-main);">
         <svg viewBox="-200 -200 400 400" aria-label="Synco logo" style="width: 400px; height: 400px; display: block;">
             <defs>
@@ -70,41 +73,46 @@
                     <feGaussianBlur id="blur" stdDeviation="0 0"/>
                 </filter>
             </defs>
-            <path id="ring" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" d="M -49.497 49.497 A 70 70 0 0 1 49.497 -49.497 A 70 70 0 0 1 -49.497 49.497" style="fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
-            <g transform="rotate(-45)"><line id="slash" x1="0" y1="0" x2="0" y2="0" filter="url(#mb)" style="fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
-            <g id="A" style="display:none"><path d="M -49.497 49.497 A 70 70 0 0 1 49.497 -49.497 Z" style="fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
-            <g id="B" style="display:none"><path d="M 49.497 -49.497 A 70 70 0 0 1 -49.497 49.497 Z" style="fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
+            <path id="ring" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" d="M -49.497 49.497 A 70 70 0 0 1 49.497 -49.497 A 70 70 0 0 1 -49.497 49.497" style="fill:none;stroke:#ececec;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+            <g transform="rotate(-45)"><line id="slash" x1="0" y1="0" x2="0" y2="0" filter="url(#mb)" style="fill:none;stroke:#ececec;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
+            <g id="A" style="display:none"><path d="M -49.497 49.497 A 70 70 0 0 1 49.497 -49.497 Z" style="fill:none;stroke:#ececec;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
+            <g id="B" style="display:none"><path d="M 49.497 -49.497 A 70 70 0 0 1 -49.497 49.497 Z" style="fill:none;stroke:#ececec;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
         </svg>
     </div>
 
-    <!-- Left Side: Branding / Logo -->
-    <div class="w-full md:w-[45%] flex items-center justify-center p-12 min-h-[30vh] md:min-h-screen relative overflow-hidden border-b md:border-b-0 md:border-r" style="border-color: var(--border-color); background-color: #0a0a0a;">
-        <div class="absolute inset-0 dot-pattern opacity-40"></div>
-        <div class="absolute inset-0 glow-cyan pointer-events-none"></div>
+    <!-- Left Side: Monochrome Branding Panel -->
+    <div class="w-full md:w-[45%] flex items-center justify-center p-12 min-h-[28vh] md:min-h-screen relative overflow-hidden border-b md:border-b-0 md:border-r border-[#2a2a2a] bg-[#161616]">
+        <div class="absolute inset-0 dot-pattern opacity-35 pointer-events-none"></div>
+
+        <!-- Back to Landing Link -->
+        <a href="/" class="absolute top-6 left-6 z-20 inline-flex items-center gap-1.5 text-[12px] text-[#7a7a7a] hover:text-[#ececec] transition-colors">
+            <i class="ph ph-arrow-left text-[14px]"></i>
+            <span>Back</span>
+        </a>
         
         <div class="relative z-10 flex flex-col items-center">
-            <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="brand-svg w-32 h-32 sm:w-48 sm:h-48 lg:w-64 lg:h-64">
+            <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="brand-svg w-28 h-28 sm:w-44 sm:h-44 lg:w-56 lg:h-56">
                 <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
                 <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
             </svg>
             <div class="mt-4 text-center">
-                <h2 class="text-xl font-medium tracking-widest uppercase text-[#ececec]">Synco</h2>
-                <p class="text-[11px] tracking-widest uppercase text-cyan-500 mt-1 font-medium">Core System</p>
+                <h2 class="text-lg font-medium tracking-widest uppercase text-[#ececec]">Synco</h2>
+                <p class="text-[10.5px] font-mono-tech tracking-widest uppercase text-[#7a7a7a] mt-1">Internal Portal</p>
             </div>
         </div>
     </div>
 
     <!-- Right Side: Login Form -->
-    <div class="w-full md:w-[55%] flex items-center justify-center p-6 sm:p-12 relative" style="background-color: var(--bg-main);">
+    <div class="w-full md:w-[55%] flex items-center justify-center p-6 sm:p-12 relative bg-[#121212]">
         <div class="auth-card w-full max-w-[380px] rounded-xl p-8 shadow-sm">
             
-            <div class="mb-8">
-                <div class="w-8 h-8 rounded bg-[#161616] border border-[#2a2a2a] flex items-center justify-center mb-4 text-[#ececec]">
-                    <i class="ph ph-lock-key text-lg"></i>
+            <div class="mb-7">
+                <div class="w-8 h-8 rounded-md bg-[#161616] border border-[#2a2a2a] flex items-center justify-center mb-4 text-[#ececec]">
+                    <i class="ph ph-lock-key text-base"></i>
                 </div>
-                <h1 class="text-xl font-medium tracking-tight text-[#ececec]">Secure Access</h1>
-                <p class="text-[12.5px] mt-1.5 leading-relaxed" style="color: var(--text-secondary);">
-                    Enter your staff or admin credentials to access the gym management workspace.
+                <h1 class="text-xl font-medium tracking-tight text-[#ececec]">Staff & Admin Login</h1>
+                <p class="text-[12.5px] mt-1.5 leading-relaxed text-[#7a7a7a]">
+                    Sign in with your credentials to access the workspace.
                 </p>
             </div>
 
@@ -117,12 +125,12 @@
 
             <form id="form-login" class="space-y-4" onsubmit="handleFormSubmit(event)">
                 <div>
-                    <label for="username" class="block text-[10px] font-semibold tracking-wider uppercase mb-1.5" style="color: var(--text-secondary);">System ID / Email</label>
+                    <label for="username" class="block text-[10px] font-mono-tech font-medium tracking-wider uppercase mb-1.5 text-[#7a7a7a]">Username</label>
                     <input type="text" id="username" name="username" required class="input-field w-full rounded-md px-3 py-2 text-[13.5px]" placeholder="admin">
                 </div>
                 
                 <div>
-                    <label for="password" class="block text-[10px] font-semibold tracking-wider uppercase mb-1.5" style="color: var(--text-secondary);">Passkey</label>
+                    <label for="password" class="block text-[10px] font-mono-tech font-medium tracking-wider uppercase mb-1.5 text-[#7a7a7a]">Passkey</label>
                     <input type="password" id="password" name="password" required class="input-field w-full rounded-md px-3 py-2 text-[13.5px]" placeholder="••••••••">
                 </div>
 
@@ -132,14 +140,12 @@
                 </button>
             </form>
             
-            <div class="mt-8 pt-5 border-t text-center text-[10.5px]" style="border-color: var(--border-color); color: var(--text-secondary);">
-                Synco Operations &copy; 2026 <br class="hidden sm:block">
-                Unauthorized entry is logged and prohibited.
+            <div class="mt-8 pt-5 border-t border-[#2a2a2a] text-center text-[10.5px] text-[#7a7a7a]">
+                &copy; 2026 Synco &bull; Authorized personnel only
             </div>
         </div>
     </div>
 
-    <!-- JS Logic Remains Unchanged -->
     <script>
         // --- 1. The SVG Animation Engine ---
         let animationFrameId;

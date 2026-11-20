@@ -6,7 +6,7 @@
     <title>Synco</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
     <style>
@@ -14,198 +14,129 @@
             --bg-main: #121212;
             --bg-card: #1a1a1a;
             --bg-recessed: #161616;
-            --bg-elevated: #252525;
             --border-color: #2a2a2a;
-            --border-strong: #3b3b3b;
             --text-primary: #ececec;
             --text-secondary: #7a7a7a;
-            --accent-cyan: #06b6d4;
         }
 
         body {
             font-family: 'Inter', sans-serif;
             background-color: var(--bg-main);
             color: var(--text-primary);
-            overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
         }
 
         .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
-
-        /* Exact Dashboard Card & Glow System */
-        .exec-card {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-        }
-
+        .exec-card { background-color: var(--bg-card); border: 1px solid var(--border-color); }
         .glow-cyan   { background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.08) 0%, transparent 60%); }
-        .glow-purple { background: radial-gradient(circle at top right, rgba(168, 85, 247, 0.08) 0%, transparent 60%); }
         .glow-green  { background: radial-gradient(circle at top right, rgba(34, 197, 94, 0.08) 0%, transparent 60%); }
         .glow-orange { background: radial-gradient(circle at top right, rgba(249, 115, 22, 0.08) 0%, transparent 60%); }
 
-        /* Exact Dashboard Compact Avatars */
         .avatar-red    { background-color: rgba(239, 68, 68, 0.1); color: #ef4444; }
         .avatar-green  { background-color: rgba(34, 197, 94, 0.1); color: #22c55e; }
         .avatar-orange { background-color: rgba(249, 115, 22, 0.1); color: #f97316; }
-        .avatar-blue   { background-color: rgba(59, 130, 246, 0.1); color: #3b82f6; }
 
-        /* Login Page Dot Matrix Backdrop */
         .dot-pattern {
             background-image: radial-gradient(#2a2a2a 1px, transparent 1px);
             background-size: 24px 24px;
         }
-
-        .hero-radial {
-            background: radial-gradient(circle at 75% 35%, rgba(6, 182, 212, 0.09) 0%, transparent 55%);
-        }
-
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: var(--bg-main); }
-        ::-webkit-scrollbar-thumb { background: #3b3b3b; border-radius: 4px; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-cyan-500/20 selection:text-[#ececec]">
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/20">
 
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-50 border-b border-[#2a2a2a] bg-[#121212]/90 backdrop-blur-md">
-        <div class="max-w-[1280px] mx-auto px-5 md:px-8 h-14 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-2.5 group">
+    <!-- Minimal Header -->
+    <header class="border-b border-[#2a2a2a] bg-[#121212]">
+        <div class="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2.5">
                 <svg viewBox="-200 -200 400 400" style="width: 22px; height: 22px;" role="img" aria-label="Synco logo">
                     <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z" fill="none" stroke="#ececec" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
                     <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z" fill="none" stroke="#ececec" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span class="font-medium text-[14px] tracking-widest uppercase text-[#ececec]">Synco</span>
+                <span class="font-medium text-[14px] tracking-widest uppercase">Synco</span>
             </a>
 
-            <div class="flex items-center gap-6">
-                <nav class="hidden md:flex items-center gap-6 text-[12.5px] text-[#7a7a7a]">
-                    <a href="#modules" class="hover:text-[#ececec] transition-colors">Modules</a>
-                    <a href="#architecture" class="hover:text-[#ececec] transition-colors">Safeguards</a>
-                </nav>
-                <a href="/login" class="px-3.5 py-1.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white transition-colors text-[12.5px] font-medium flex items-center gap-1.5 shadow-sm">
-                    <i class="ph-bold ph-lock-key text-[13px]"></i>
-                    <span>Staff Login</span>
-                </a>
-            </div>
+            <a href="/login" class="px-3.5 py-1.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white transition-colors text-[12.5px] font-medium flex items-center gap-1.5">
+                <i class="ph-bold ph-lock-key text-[13px]"></i>
+                <span>Staff Login</span>
+            </a>
         </div>
     </header>
 
-    <main class="flex-1">
+    <main class="flex-1 flex flex-col justify-center">
 
-        <!-- ASYMMETRIC SPLIT HERO -->
-        <section class="relative border-b border-[#2a2a2a] overflow-hidden">
-            <div class="absolute inset-0 dot-pattern opacity-45 pointer-events-none"></div>
-            <div class="absolute inset-0 hero-radial pointer-events-none"></div>
+        <!-- Hero Section -->
+        <section class="relative border-b border-[#2a2a2a]">
+            <div class="absolute inset-0 dot-pattern opacity-35 pointer-events-none"></div>
 
-            <div class="max-w-[1280px] mx-auto px-5 md:px-8 py-16 md:py-24 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div class="max-w-6xl mx-auto px-6 py-16 md:py-24 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                 
-                <!-- Left Column: Editorial Headline & Direct Entry -->
-                <div class="lg:col-span-5 flex flex-col items-start">
-                    <div class="flex items-center gap-2 text-[11px] font-mono-tech uppercase tracking-widest text-cyan-400 mb-5">
-                        <span class="w-5 h-[1px] bg-cyan-400"></span>
-                        <span>Internal Operations Portal</span>
-                    </div>
-
-                    <h1 class="text-4xl sm:text-5xl lg:text-[52px] font-semibold tracking-tight leading-[1.06] text-[#ececec] mb-5">
+                <!-- Left: Copy & CTA -->
+                <div class="lg:col-span-5 space-y-6">
+                    <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
                         Front-desk speed.<br>
                         <span class="text-[#7a7a7a]">Zero paper logs.</span>
                     </h1>
 
-                    <p class="text-[14.5px] leading-relaxed text-[#7a7a7a] mb-8 max-w-md">
-                        Built exclusively for <span class="text-[#ececec]">LCD HydroGym</span>. Synco pairs a conversational AI desk with automated subscription reconciliation, live financial telemetry, and admin-gated security.
+                    <p class="text-[14.5px] leading-relaxed text-[#7a7a7a] max-w-sm">
+                        An AI-assisted gym management workspace for check-ins, subscription tracking, and real-time financial oversight.
                     </p>
 
-                    <div class="flex flex-wrap items-center gap-3 mb-10">
-                        <a href="/login" class="px-5 py-2.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white transition-colors text-[13px] font-medium flex items-center gap-2 group shadow-sm">
+                    <div class="pt-1">
+                        <a href="/login" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white transition-colors text-[13px] font-medium group">
                             <span>Open Workspace</span>
                             <i class="ph-bold ph-arrow-right text-[14px] group-hover:translate-x-0.5 transition-transform"></i>
                         </a>
-                        <a href="#modules" class="px-4 py-2.5 rounded-md bg-[#1a1a1a] border border-[#2a2a2a] text-[#ececec] hover:bg-[#252525] transition-colors text-[13px] font-medium">
-                            Explore Modules
-                        </a>
-                    </div>
-
-                    <!-- Minimal Technical Spec Strip -->
-                    <div class="w-full pt-6 border-t border-[#2a2a2a] grid grid-cols-3 gap-4">
-                        <div>
-                            <div class="text-[10px] font-mono-tech uppercase tracking-wider text-[#7a7a7a] mb-0.5">Access</div>
-                            <div class="text-[12.5px] font-medium text-[#ececec]">Admin & Staff</div>
-                        </div>
-                        <div>
-                            <div class="text-[10px] font-mono-tech uppercase tracking-wider text-[#7a7a7a] mb-0.5">Safety</div>
-                            <div class="text-[12.5px] font-medium text-[#ececec]">HITL Approval</div>
-                        </div>
-                        <div>
-                            <div class="text-[10px] font-mono-tech uppercase tracking-wider text-[#7a7a7a] mb-0.5">Records</div>
-                            <div class="text-[12.5px] font-medium text-[#ececec]">Soft-Delete</div>
-                        </div>
                     </div>
                 </div>
 
-                <!-- Right Column: Interactive Synco Workspace Demo -->
+                <!-- Right: Interactive Workspace Preview -->
                 <div class="lg:col-span-7">
                     <div class="exec-card rounded-xl overflow-hidden shadow-2xl">
                         
-                        <!-- Window Bar with Interactive View Switcher -->
+                        <!-- Window Bar -->
                         <div class="h-11 px-4 bg-[#161616] border-b border-[#2a2a2a] flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#2a2a2a]"></span>
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#2a2a2a]"></span>
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#2a2a2a]"></span>
-                                <span class="ml-2 text-[11px] font-mono-tech text-[#7a7a7a]" id="demo-path">/chat</span>
-                            </div>
+                            <span class="text-[11px] font-mono-tech text-[#7a7a7a]" id="demo-path">/chat</span>
 
-                            <!-- Interactive Mode Toggle (Matches Dashboard Tab Style) -->
                             <div class="flex bg-[#252525] p-0.5 rounded-md border border-[#2a2a2a]">
-                                <button id="btn-view-chat" onclick="switchDemoView('chat')" class="px-2.5 py-1 rounded text-[11px] font-medium bg-[#1a1a1a] text-[#ececec] border border-[#3b3b3b] transition-colors">
+                                <button id="btn-view-chat" onclick="switchDemoView('chat')" class="px-2.5 py-1 rounded text-[11px] font-medium bg-[#1a1a1a] text-[#ececec] border border-[#3b3b3b]">
                                     Agent Desk
                                 </button>
-                                <button id="btn-view-dash" onclick="switchDemoView('dash')" class="px-2.5 py-1 rounded text-[11px] font-medium text-[#7a7a7a] border border-transparent hover:text-[#ececec] transition-colors">
+                                <button id="btn-view-dash" onclick="switchDemoView('dash')" class="px-2.5 py-1 rounded text-[11px] font-medium text-[#7a7a7a] border border-transparent hover:text-[#ececec]">
                                     Overview
                                 </button>
                             </div>
                         </div>
 
-                        <!-- DEMO VIEW 1: AGENT CHAT + INTERACTIVE HITL CARD -->
-                        <div id="demo-view-chat" class="p-5 sm:p-6 bg-[#121212] min-h-[370px] flex flex-col justify-between">
+                        <!-- View 1: Agent Chat -->
+                        <div id="demo-view-chat" class="p-5 sm:p-6 bg-[#121212] min-h-[330px] flex flex-col justify-between">
                             <div class="space-y-4">
-                                <!-- Staff Message -->
                                 <div class="flex justify-end">
-                                    <div class="bg-[#1a1a1a] border border-[#2a2a2a] text-[#ececec] text-[12.5px] px-3.5 py-2 rounded-lg max-w-xs">
+                                    <div class="bg-[#1a1a1a] border border-[#2a2a2a] text-[12.5px] px-3.5 py-2 rounded-lg">
                                         Delete member Kei from the list.
                                     </div>
                                 </div>
 
-                                <!-- AI Response + Clickable HITL Confirmation Card -->
                                 <div class="space-y-2.5 max-w-md">
-                                    <div class="flex items-center gap-2 text-[11px] text-[#7a7a7a]">
-                                        <span class="w-5 h-5 rounded bg-[#252525] border border-[#2a2a2a] flex items-center justify-center text-cyan-400">
-                                            <i class="ph-bold ph-sparkle text-[11px]"></i>
-                                        </span>
-                                        <span>Synco Agent</span>
-                                    </div>
-                                    <p class="text-[12.5px] text-[#ececec]/85 leading-relaxed">
-                                        Deleting is a restricted action. Please confirm below to soft-delete <span class="text-[#ececec] font-medium">Kei</span> while preserving historical revenue.
+                                    <p class="text-[12.5px] text-[#ececec]/85">
+                                        Archival requires admin approval. Historical revenue will be preserved.
                                     </p>
 
-                                    <!-- Interactive HITL Card -->
-                                    <div id="hitl-demo-card" class="exec-card rounded-lg p-4 relative overflow-hidden transition-all">
+                                    <div class="exec-card rounded-lg p-4 relative overflow-hidden">
                                         <div class="absolute inset-0 glow-orange pointer-events-none" id="hitl-glow"></div>
                                         <div class="relative z-10">
                                             <div class="flex items-center justify-between mb-2">
                                                 <span id="hitl-badge" class="text-[10px] font-mono-tech uppercase tracking-wider text-orange-400 flex items-center gap-1.5">
-                                                    <i class="ph-fill ph-shield-warning text-[13px]"></i> Admin Confirmation Required
+                                                    <i class="ph-fill ph-shield-warning text-[13px]"></i> Admin Confirmation
                                                 </span>
-                                                <span class="text-[10px] font-mono-tech text-[#7a7a7a]">TRY CLICKING</span>
                                             </div>
                                             <p id="hitl-text" class="text-[12px] text-[#7a7a7a] mb-3.5">
-                                                Move <strong class="text-[#ececec]">Kei</strong> to Archived Members? Transactions remain intact and profile can be restored anytime.
+                                                Move <strong class="text-[#ececec]">Kei</strong> to Archived Members?
                                             </p>
                                             <div id="hitl-actions" class="flex items-center gap-2">
-                                                <button onclick="resolveHitlDemo('approve')" class="px-3 py-1.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white text-[11.5px] font-medium transition-colors">
-                                                    Approve Archive
+                                                <button onclick="resolveHitlDemo('approve')" class="px-3 py-1.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white text-[11.5px] font-medium">
+                                                    Approve
                                                 </button>
-                                                <button onclick="resolveHitlDemo('reject')" class="px-3 py-1.5 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#ececec] hover:bg-[#252525] text-[11.5px] font-medium transition-colors">
+                                                <button onclick="resolveHitlDemo('reject')" class="px-3 py-1.5 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#ececec] hover:bg-[#252525] text-[11.5px] font-medium">
                                                     Reject
                                                 </button>
                                             </div>
@@ -214,73 +145,47 @@
                                 </div>
                             </div>
 
-                            <!-- Input Mock -->
                             <div class="mt-5 h-10 rounded-lg bg-[#161616] border border-[#2a2a2a] px-3.5 flex items-center justify-between text-[12px] text-[#7a7a7a]">
-                                <span>Ask Synco to check in, renew, or reconcile...</span>
+                                <span>Message Synco...</span>
                                 <span class="w-6 h-6 rounded bg-[#ececec] text-[#121212] flex items-center justify-center">
                                     <i class="ph-bold ph-arrow-up text-[12px]"></i>
                                 </span>
                             </div>
                         </div>
 
-                        <!-- DEMO VIEW 2: EXECUTIVE OVERVIEW (Exact Dashboard Replica) -->
-                        <div id="demo-view-dash" class="hidden p-5 sm:p-6 bg-[#121212] min-h-[370px] flex flex-col justify-between gap-4">
-                            <!-- Mini KPI Row -->
+                        <!-- View 2: Overview -->
+                        <div id="demo-view-dash" class="hidden p-5 sm:p-6 bg-[#121212] min-h-[330px] flex flex-col justify-between gap-4">
                             <div class="grid grid-cols-3 gap-3">
                                 <div class="exec-card p-3 rounded-lg relative overflow-hidden">
                                     <div class="absolute inset-0 glow-cyan pointer-events-none"></div>
-                                    <div class="text-[9.5px] text-[#7a7a7a] font-medium tracking-wide mb-2">TODAY'S REVENUE</div>
-                                    <div class="flex items-end justify-between">
-                                        <span class="text-[16px] font-semibold text-[#ececec]">₱4,850</span>
-                                        <span class="text-[10px] text-cyan-400 font-medium">+14.2%</span>
-                                    </div>
+                                    <div class="text-[9.5px] text-[#7a7a7a] mb-2">REVENUE</div>
+                                    <div class="text-[16px] font-semibold">₱4,850</div>
                                 </div>
                                 <div class="exec-card p-3 rounded-lg relative overflow-hidden">
                                     <div class="absolute inset-0 glow-green pointer-events-none"></div>
-                                    <div class="text-[9.5px] text-[#7a7a7a] font-medium tracking-wide mb-2">ACTIVE MEMBERS</div>
-                                    <div class="flex items-end justify-between">
-                                        <span class="text-[16px] font-semibold text-[#ececec]">128</span>
-                                        <span class="text-[10px] text-green-400 font-medium">Synced</span>
-                                    </div>
+                                    <div class="text-[9.5px] text-[#7a7a7a] mb-2">ACTIVE</div>
+                                    <div class="text-[16px] font-semibold">128</div>
                                 </div>
                                 <div class="exec-card p-3 rounded-lg relative overflow-hidden">
                                     <div class="absolute inset-0 glow-orange pointer-events-none"></div>
-                                    <div class="text-[9.5px] text-[#7a7a7a] font-medium tracking-wide mb-2">EXPIRING SOON</div>
-                                    <div class="flex items-end justify-between">
-                                        <span class="text-[16px] font-semibold text-[#ececec]">6</span>
-                                        <span class="text-[10px] text-orange-400 font-medium">&le; 3 Days</span>
-                                    </div>
+                                    <div class="text-[9.5px] text-[#7a7a7a] mb-2">EXPIRING</div>
+                                    <div class="text-[16px] font-semibold">6</div>
                                 </div>
                             </div>
 
-                            <!-- Mini Revenue Curve Card -->
                             <div class="exec-card p-4 rounded-lg flex-1 flex flex-col justify-between">
-                                <div class="flex items-center justify-between mb-3">
-                                    <div>
-                                        <div class="text-[13px] font-medium text-[#ececec]">Revenue Curve</div>
-                                        <div class="text-[11px] text-[#7a7a7a]">Last 7 days progression</div>
-                                    </div>
-                                    <span class="text-[10px] font-mono-tech px-2 py-0.5 rounded bg-[#161616] border border-[#2a2a2a] text-cyan-400">LIVE SQLITE</span>
-                                </div>
-                                <!-- Crisp SVG Curve matching #06b6d4 Chart.js aesthetic -->
-                                <svg viewBox="0 0 420 110" class="w-full h-28 overflow-visible">
+                                <div class="text-[12.5px] font-medium mb-2">7-Day Revenue</div>
+                                <svg viewBox="0 0 420 100" class="w-full h-24 overflow-visible">
                                     <defs>
                                         <linearGradient id="cyanArea" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.28"/>
+                                            <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.25"/>
                                             <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
                                         </linearGradient>
                                     </defs>
-                                    <line x1="0" y1="25" x2="420" y2="25" stroke="#2a2a2a" stroke-width="1"/>
-                                    <line x1="0" y1="60" x2="420" y2="60" stroke="#2a2a2a" stroke-width="1"/>
-                                    <line x1="0" y1="95" x2="420" y2="95" stroke="#2a2a2a" stroke-width="1"/>
-                                    <path d="M 0 82 C 45 78, 55 58, 70 55 C 110 48, 125 68, 140 64 C 180 54, 195 30, 210 35 C 250 45, 265 40, 280 28 C 320 18, 335 32, 350 22 C 385 10, 405 15, 420 8 L 420 100 L 0 100 Z" fill="url(#cyanArea)"/>
-                                    <path d="M 0 82 C 45 78, 55 58, 70 55 C 110 48, 125 68, 140 64 C 180 54, 195 30, 210 35 C 250 45, 265 40, 280 28 C 320 18, 335 32, 350 22 C 385 10, 405 15, 420 8" fill="none" stroke="#06b6d4" stroke-width="2"/>
-                                    <circle cx="70" cy="55" r="3" fill="#1a1a1a" stroke="#06b6d4" stroke-width="2"/>
-                                    <circle cx="210" cy="35" r="3" fill="#1a1a1a" stroke="#06b6d4" stroke-width="2"/>
-                                    <circle cx="350" cy="22" r="3" fill="#1a1a1a" stroke="#06b6d4" stroke-width="2"/>
-                                    <circle cx="420" cy="8" r="3.5" fill="#06b6d4"/>
+                                    <path d="M 0 78 C 55 70, 80 50, 140 58 C 195 65, 220 28, 280 26 C 335 24, 375 14, 420 8 L 420 95 L 0 95 Z" fill="url(#cyanArea)"/>
+                                    <path d="M 0 78 C 55 70, 80 50, 140 58 C 195 65, 220 28, 280 26 C 335 24, 375 14, 420 8" fill="none" stroke="#06b6d4" stroke-width="2"/>
                                 </svg>
-                                <div class="flex justify-between text-[10px] text-[#7a7a7a] pt-1 font-mono-tech">
+                                <div class="flex justify-between text-[10px] text-[#7a7a7a] font-mono-tech">
                                     <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
                                 </div>
                             </div>
@@ -291,234 +196,128 @@
             </div>
         </section>
 
-        <!-- ASYMMETRIC BENTO MODULE SHOWCASE -->
-        <section id="modules" class="max-w-[1280px] mx-auto px-5 md:px-8 py-20">
-            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-                <div>
-                    <div class="text-[11px] font-mono-tech uppercase tracking-widest text-[#7a7a7a] mb-2">System Capabilities</div>
-                    <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight text-[#ececec]">Built around real gym workflows.</h2>
-                </div>
-                <p class="text-[13.5px] text-[#7a7a7a] max-w-sm">
-                    Every module maps directly to LCD HydroGym's front-desk operations—from batch check-ins to immutable audit trails.
-                </p>
-            </div>
+        <!-- 3-Column Feature Strip with Compact UI Demos -->
+        <section class="max-w-6xl mx-auto px-6 py-16 w-full">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-
-                <!-- BENTO 01 (7 cols): Conversational MCP Execution -->
-                <div class="lg:col-span-7 exec-card rounded-xl p-6 relative overflow-hidden flex flex-col justify-between gap-6">
-                    <div class="absolute inset-0 glow-purple pointer-events-none"></div>
-                    <div class="relative z-10 flex items-start justify-between gap-4">
-                        <div>
-                            <div class="w-7 h-7 rounded-md bg-[#252525] border border-[#2a2a2a] text-purple-400 flex items-center justify-center mb-3">
-                                <i class="ph ph-terminal-window text-[15px]"></i>
-                            </div>
-                            <h3 class="text-[17px] font-medium text-[#ececec] mb-1.5">Conversational MCP Desk</h3>
-                            <p class="text-[13px] text-[#7a7a7a] max-w-md leading-relaxed">
-                                Staff type plain commands instead of filling repetitive forms. FastMCP translates natural language into verified database operations and renders structured receipt cards.
-                            </p>
-                        </div>
-                        <span class="text-[11px] font-mono-tech text-[#7a7a7a]">01</span>
+                <!-- Card 1: Conversational Desk + Receipt Card Demo -->
+                <div class="exec-card rounded-xl p-5 flex flex-col justify-between gap-5">
+                    <div>
+                        <i class="ph ph-chat-circle-dots text-cyan-400 text-lg mb-2.5 block"></i>
+                        <h3 class="text-[14.5px] font-medium mb-1">Conversational Desk</h3>
+                        <p class="text-[12.5px] text-[#7a7a7a] leading-relaxed">
+                            Register members, log check-ins, and process renewals using plain natural language.
+                        </p>
                     </div>
 
-                    <!-- Demo Card Sample -->
-                    <div class="relative z-10 bg-[#161616] border border-[#2a2a2a] rounded-lg p-4 space-y-3">
-                        <div class="flex items-center justify-between text-[11.5px]">
-                            <span class="text-[#7a7a7a] font-mono-tech">&gt; "Register Toni and Jyn for 30-Day Monthly"</span>
-                            <span class="text-[10px] text-purple-400 font-mono-tech">batch_register_members()</span>
+                    <!-- Demo: Chat Prompt + Action Card -->
+                    <div class="bg-[#161616] border border-[#2a2a2a] rounded-lg p-3 space-y-2.5">
+                        <div class="text-[11px] font-mono-tech text-[#7a7a7a] truncate">
+                            &gt; "Register Toni for monthly"
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#2a2a2a]">
-                            <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-md p-3 flex items-center justify-between">
-                                <div>
-                                    <div class="text-[12.5px] font-medium text-[#ececec]">Toni</div>
-                                    <div class="text-[10.5px] text-[#7a7a7a]">30-Day Monthly</div>
+                        <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-md p-2.5">
+                            <div class="flex items-center gap-1.5 text-[9.5px] font-mono-tech uppercase tracking-wider text-cyan-400 mb-2">
+                                <i class="ph-fill ph-check-circle text-[11px]"></i> Registration Complete
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-6 h-6 rounded-full bg-[#252525] border border-[#2a2a2a] flex items-center justify-center text-[10px] font-semibold">D</div>
+                                    <div>
+                                        <div class="text-[12px] font-medium leading-tight">Toni</div>
+                                        <div class="text-[10px] text-[#7a7a7a]">30-Day Monthly</div>
+                                    </div>
                                 </div>
-                                <span class="text-[10px] font-medium text-green-400 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded">Active</span>
-                            </div>
-                            <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-md p-3 flex items-center justify-between">
-                                <div>
-                                    <div class="text-[12.5px] font-medium text-[#ececec]">Jyn</div>
-                                    <div class="text-[10.5px] text-[#7a7a7a]">30-Day Monthly</div>
-                                </div>
-                                <span class="text-[10px] font-medium text-green-400 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded">Active</span>
+                                <span class="text-[9.5px] font-mono-tech px-1.5 py-0.5 rounded bg-green-500/10 text-green-400 border border-green-500/20">ACTIVE</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- BENTO 02 (5 cols): Automated Status Reconciliation -->
-                <div class="lg:col-span-5 exec-card rounded-xl p-6 relative overflow-hidden flex flex-col justify-between gap-6">
-                    <div class="absolute inset-0 glow-orange pointer-events-none"></div>
-                    <div class="relative z-10 flex items-start justify-between gap-4">
-                        <div>
-                            <div class="w-7 h-7 rounded-md bg-[#252525] border border-[#2a2a2a] text-orange-400 flex items-center justify-center mb-3">
-                                <i class="ph ph-clock-countdown text-[15px]"></i>
-                            </div>
-                            <h3 class="text-[17px] font-medium text-[#ececec] mb-1.5">Time-Series Reconciliation</h3>
-                            <p class="text-[13px] text-[#7a7a7a] leading-relaxed">
-                                Automatically evaluates UTC expiration dates and flags accounts within the 3-day threshold before access lapses.
-                            </p>
-                        </div>
-                        <span class="text-[11px] font-mono-tech text-[#7a7a7a]">02</span>
+                <!-- Card 2: Automated Statuses + Member Rows Demo -->
+                <div class="exec-card rounded-xl p-5 flex flex-col justify-between gap-5">
+                    <div>
+                        <i class="ph ph-clock-countdown text-orange-400 text-lg mb-2.5 block"></i>
+                        <h3 class="text-[14.5px] font-medium mb-1">Automated Statuses</h3>
+                        <p class="text-[12.5px] text-[#7a7a7a] leading-relaxed">
+                            Subscription cycles reconcile automatically, flagging accounts within 3 days of expiration.
+                        </p>
                     </div>
 
-                    <!-- Exact Dashboard Member List Demo -->
-                    <div class="relative z-10 bg-[#161616] border border-[#2a2a2a] rounded-lg p-3 space-y-1">
-                        <div class="flex items-center justify-between px-2 pb-1 text-[9.5px] uppercase tracking-wider font-semibold text-[#7a7a7a]">
-                            <span>Member</span><span>Status</span>
-                        </div>
-                        <div class="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-[#252525] transition-colors">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold avatar-green">A</div>
-                                <div>
-                                    <div class="text-[12.5px] font-medium text-[#ececec] leading-tight">Alex Mercer</div>
-                                    <div class="text-[10px] text-[#7a7a7a]">Dec 18 • 30-Day</div>
-                                </div>
+                    <!-- Demo: Member Status List -->
+                    <div class="bg-[#161616] border border-[#2a2a2a] rounded-lg p-2.5 space-y-1">
+                        <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#252525] transition-colors">
+                            <div class="flex items-center gap-2">
+                                <div class="w-5 h-5 rounded flex items-center justify-center text-[9.5px] font-bold avatar-green">A</div>
+                                <span class="text-[12px] font-medium">Alex Mercer</span>
                             </div>
-                            <span class="text-[10.5px] font-medium text-green-400 flex items-center gap-1"><i class="ph ph-check-circle text-[12px]"></i> Active</span>
+                            <span class="text-[10px] text-green-400 font-medium">Active</span>
                         </div>
-                        <div class="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-[#252525] transition-colors">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold avatar-orange">M</div>
-                                <div>
-                                    <div class="text-[12.5px] font-medium text-[#ececec] leading-tight">Marco Reyes</div>
-                                    <div class="text-[10px] text-[#7a7a7a]">2 days left</div>
-                                </div>
+                        <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#252525] transition-colors">
+                            <div class="flex items-center gap-2">
+                                <div class="w-5 h-5 rounded flex items-center justify-center text-[9.5px] font-bold avatar-orange">M</div>
+                                <span class="text-[12px] font-medium">Marie Cruz</span>
                             </div>
-                            <span class="text-[10.5px] font-medium text-orange-400 flex items-center gap-1"><i class="ph ph-clock text-[12px]"></i> Expiring</span>
+                            <span class="text-[10px] text-orange-400 font-medium">Expiring Soon</span>
                         </div>
-                        <div class="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-[#252525] transition-colors">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold avatar-red">J</div>
-                                <div>
-                                    <div class="text-[12.5px] font-medium text-[#ececec] leading-tight">John Wick</div>
-                                    <div class="text-[10px] text-[#7a7a7a]">Nov 14</div>
-                                </div>
+                        <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#252525] transition-colors">
+                            <div class="flex items-center gap-2">
+                                <div class="w-5 h-5 rounded flex items-center justify-center text-[9.5px] font-bold avatar-red">T</div>
+                                <span class="text-[12px] font-medium">Toni Reyes</span>
                             </div>
-                            <span class="text-[10.5px] font-medium text-red-500 flex items-center gap-1"><i class="ph ph-warning-circle text-[12px]"></i> Expired</span>
+                            <span class="text-[10px] text-red-500 font-medium">Expired</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- BENTO 03 (5 cols): Decoupled Financial Integrity -->
-                <div class="lg:col-span-5 exec-card rounded-xl p-6 relative overflow-hidden flex flex-col justify-between gap-6">
-                    <div class="absolute inset-0 glow-cyan pointer-events-none"></div>
-                    <div class="relative z-10 flex items-start justify-between gap-4">
-                        <div>
-                            <div class="w-7 h-7 rounded-md bg-[#252525] border border-[#2a2a2a] text-cyan-400 flex items-center justify-center mb-3">
-                                <i class="ph ph-currency-dollar text-[15px]"></i>
-                            </div>
-                            <h3 class="text-[17px] font-medium text-[#ececec] mb-1.5">Point-in-Time Revenue Logs</h3>
-                            <p class="text-[13px] text-[#7a7a7a] leading-relaxed">
-                                Decoupled subscription pricing ensures historical revenue stays mathematically accurate even when plan rates change or members are archived.
-                            </p>
-                        </div>
-                        <span class="text-[11px] font-mono-tech text-[#7a7a7a]">03</span>
+                <!-- Card 3: Admin Safeguards + Audit Log Demo -->
+                <div class="exec-card rounded-xl p-5 flex flex-col justify-between gap-5">
+                    <div>
+                        <i class="ph ph-shield-check text-green-400 text-lg mb-2.5 block"></i>
+                        <h3 class="text-[14.5px] font-medium mb-1">Admin Safeguards</h3>
+                        <p class="text-[12.5px] text-[#7a7a7a] leading-relaxed">
+                            Role-based access, approval-gated archives, and immutable activity logs protect records.
+                        </p>
                     </div>
 
-                    <!-- Mini Sales Summary Modal Replica -->
-                    <div class="relative z-10 bg-[#161616] border border-[#2a2a2a] rounded-lg p-3.5">
-                        <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#2a2a2a]">
-                            <div>
-                                <div class="text-[10px] uppercase tracking-wider text-[#7a7a7a]">Daily Summary</div>
-                                <div class="text-[16px] font-semibold text-cyan-400">₱3,400</div>
+                    <!-- Demo: Immutable Audit Ledger -->
+                    <div class="bg-[#161616] border border-[#2a2a2a] rounded-lg divide-y divide-[#2a2a2a] text-[11px]">
+                        <div class="px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 truncate">
+                                <span class="font-mono-tech text-[9.5px] text-cyan-400">CREATE</span>
+                                <span class="text-[#ececec] truncate">Registered Darryl</span>
                             </div>
-                            <span class="px-2 py-1 rounded text-[10px] bg-[#1a1a1a] border border-[#2a2a2a] text-[#ececec] flex items-center gap-1">
-                                <i class="ph ph-download-simple"></i> CSV
-                            </span>
+                            <span class="text-[10px] text-[#7a7a7a] shrink-0">staff</span>
                         </div>
-                        <div class="space-y-1.5 text-[11.5px]">
-                            <div class="flex justify-between">
-                                <span class="text-[#7a7a7a]">30-Day Monthly (3x)</span>
-                                <span class="text-[#ececec] font-medium">₱3,000</span>
+                        <div class="px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 truncate">
+                                <span class="font-mono-tech text-[9.5px] text-orange-400">ARCHIVE</span>
+                                <span class="text-[#ececec] truncate">Archived Kei</span>
                             </div>
-                            <div class="flex justify-between">
-                                <span class="text-[#7a7a7a]">Daily Pass (4x)</span>
-                                <span class="text-[#ececec] font-medium">₱400</span>
+                            <span class="text-[10px] text-[#7a7a7a] shrink-0">admin</span>
+                        </div>
+                        <div class="px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 truncate">
+                                <span class="font-mono-tech text-[9.5px] text-green-400">UPDATE</span>
+                                <span class="text-[#ececec] truncate">Restored Kei</span>
                             </div>
+                            <span class="text-[10px] text-[#7a7a7a] shrink-0">admin</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- BENTO 04 (7 cols): Soft-Deletes & Immutable Audit Ledger -->
-                <div id="architecture" class="lg:col-span-7 exec-card rounded-xl p-6 relative overflow-hidden flex flex-col justify-between gap-6">
-                    <div class="absolute inset-0 glow-green pointer-events-none"></div>
-                    <div class="relative z-10 flex items-start justify-between gap-4">
-                        <div>
-                            <div class="w-7 h-7 rounded-md bg-[#252525] border border-[#2a2a2a] text-green-400 flex items-center justify-center mb-3">
-                                <i class="ph ph-shield-check text-[15px]"></i>
-                            </div>
-                            <h3 class="text-[17px] font-medium text-[#ececec] mb-1.5">Role-Gated Archives & Audit Ledger</h3>
-                            <p class="text-[13px] text-[#7a7a7a] max-w-md leading-relaxed">
-                                Every create, renewal, and admin-approved archival writes an immutable row to <span class="font-mono-tech text-[#ececec] text-[12px]">activity_logs</span>. Archived members can be restored in one click.
-                            </p>
-                        </div>
-                        <span class="text-[11px] font-mono-tech text-[#7a7a7a]">04</span>
-                    </div>
-
-                    <!-- Mini Table Replica matching dashboard.html Financial Logs -->
-                    <div class="relative z-10 rounded-lg border border-[#2a2a2a] overflow-hidden">
-                        <table class="w-full text-left border-collapse text-[11.5px]">
-                            <thead>
-                                <tr class="bg-[#161616] border-b border-[#2a2a2a] text-[#7a7a7a] text-[9.5px] uppercase tracking-wider">
-                                    <th class="py-2 px-3 font-medium">Action</th>
-                                    <th class="py-2 px-3 font-medium">Description</th>
-                                    <th class="py-2 px-3 font-medium text-right">Actor</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-[#1a1a1a] divide-y divide-[#2a2a2a]">
-                                <tr class="hover:bg-[#252525] transition-colors">
-                                    <td class="py-2 px-3"><span class="font-mono-tech text-[10px] text-cyan-400">CREATE</span></td>
-                                    <td class="py-2 px-3 text-[#ececec]">Registered Toni for 30-Day Monthly</td>
-                                    <td class="py-2 px-3 text-right text-[#7a7a7a]">staff_01</td>
-                                </tr>
-                                <tr class="hover:bg-[#252525] transition-colors">
-                                    <td class="py-2 px-3"><span class="font-mono-tech text-[10px] text-orange-400">ARCHIVE</span></td>
-                                    <td class="py-2 px-3 text-[#ececec]">Admin approved soft-delete for 'Kei'</td>
-                                    <td class="py-2 px-3 text-right text-[#7a7a7a]">admin</td>
-                                </tr>
-                                <tr class="hover:bg-[#252525] transition-colors">
-                                    <td class="py-2 px-3"><span class="font-mono-tech text-[10px] text-green-400">UPDATE</span></td>
-                                    <td class="py-2 px-3 text-[#ececec]">Restored 'Kei' from archives</td>
-                                    <td class="py-2 px-3 text-right text-[#7a7a7a]">admin</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- COMPACT BOTTOM PORTAL BAR -->
-        <section class="border-t border-[#2a2a2a] bg-[#161616]">
-            <div class="max-w-[1280px] mx-auto px-5 md:px-8 py-14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-                <div>
-                    <h2 class="text-xl sm:text-2xl font-medium tracking-tight text-[#ececec] mb-1">
-                        Authorized LCD HydroGym personnel only.
-                    </h2>
-                    <p class="text-[13px] text-[#7a7a7a]">
-                        Sign in with your assigned Admin or Staff passkey to continue.
-                    </p>
-                </div>
-                <a href="/login" class="px-5 py-2.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white transition-colors text-[13px] font-medium flex items-center gap-2 shrink-0 shadow-sm">
-                    <i class="ph-bold ph-sign-in text-[15px]"></i>
-                    <span>Proceed to Login</span>
-                </a>
             </div>
         </section>
 
     </main>
 
-    <!-- Footer -->
-    <footer class="border-t border-[#2a2a2a] bg-[#121212] py-6">
-        <div class="max-w-[1280px] mx-auto px-5 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11.5px] text-[#7a7a7a]">
-            <span>&copy; 2026 Synco Operations &bull; LCD HydroGym</span>
-            <span class="font-mono-tech text-[10.5px]">FastAPI &middot; SQLite &middot; FastMCP</span>
+    <!-- Minimal Footer -->
+    <footer class="border-t border-[#2a2a2a] py-5">
+        <div class="max-w-6xl mx-auto px-6 flex items-center justify-between text-[11.5px] text-[#7a7a7a]">
+            <span>&copy; 2026 Synco</span>
+            <span class="font-mono-tech text-[10.5px]">Internal Portal</span>
         </div>
     </footer>
 
-    <!-- Interactive Preview Script -->
     <script>
         function switchDemoView(view) {
             const chatView = document.getElementById('demo-view-chat');
@@ -527,8 +326,8 @@
             const btnDash = document.getElementById('btn-view-dash');
             const pathLabel = document.getElementById('demo-path');
 
-            const activeCls = "px-2.5 py-1 rounded text-[11px] font-medium bg-[#1a1a1a] text-[#ececec] border border-[#3b3b3b] transition-colors";
-            const inactiveCls = "px-2.5 py-1 rounded text-[11px] font-medium text-[#7a7a7a] border border-transparent hover:text-[#ececec] transition-colors";
+            const activeCls = "px-2.5 py-1 rounded text-[11px] font-medium bg-[#1a1a1a] text-[#ececec] border border-[#3b3b3b]";
+            const inactiveCls = "px-2.5 py-1 rounded text-[11px] font-medium text-[#7a7a7a] border border-transparent hover:text-[#ececec]";
 
             if (view === 'chat') {
                 chatView.classList.remove('hidden');
@@ -554,39 +353,27 @@
             if (decision === 'approve') {
                 glow.className = 'absolute inset-0 glow-green pointer-events-none';
                 badge.className = 'text-[10px] font-mono-tech uppercase tracking-wider text-green-400 flex items-center gap-1.5';
-                badge.innerHTML = '<i class="ph-fill ph-check-circle text-[13px]"></i> Action Approved';
-                text.innerHTML = 'Archived <strong class="text-[#ececec]">Kei</strong>. Historical transactions preserved and logged to <span class="font-mono-tech text-[#ececec]">activity_logs</span>.';
+                badge.innerHTML = '<i class="ph-fill ph-check-circle text-[13px]"></i> Approved';
+                text.innerHTML = 'Archived <strong class="text-[#ececec]">Kei</strong>. Revenue history preserved.';
             } else {
                 glow.className = 'absolute inset-0 pointer-events-none';
                 badge.className = 'text-[10px] font-mono-tech uppercase tracking-wider text-[#7a7a7a] flex items-center gap-1.5';
-                badge.innerHTML = '<i class="ph-fill ph-x-circle text-[13px]"></i> Action Rejected';
-                text.innerHTML = 'Archival cancelled. <strong class="text-[#ececec]">Kei</strong> remains untouched in the active roster.';
+                badge.innerHTML = '<i class="ph-fill ph-x-circle text-[13px]"></i> Rejected';
+                text.innerHTML = 'Cancelled. <strong class="text-[#ececec]">Kei</strong> remains active.';
             }
 
-            actions.innerHTML = `
-                <button onclick="resetHitlDemo()" class="text-[11px] font-mono-tech text-cyan-400 hover:underline flex items-center gap-1">
-                    <i class="ph ph-arrow-counter-clockwise"></i> Reset interactive card
-                </button>
-            `;
+            actions.innerHTML = `<button onclick="resetHitlDemo()" class="text-[11px] font-mono-tech text-cyan-400 hover:underline">Reset</button>`;
         }
 
         function resetHitlDemo() {
+            document.getElementById('hitl-glow').className = 'absolute inset-0 glow-orange pointer-events-none';
             const badge = document.getElementById('hitl-badge');
-            const text = document.getElementById('hitl-text');
-            const actions = document.getElementById('hitl-actions');
-            const glow = document.getElementById('hitl-glow');
-
-            glow.className = 'absolute inset-0 glow-orange pointer-events-none';
             badge.className = 'text-[10px] font-mono-tech uppercase tracking-wider text-orange-400 flex items-center gap-1.5';
-            badge.innerHTML = '<i class="ph-fill ph-shield-warning text-[13px]"></i> Admin Confirmation Required';
-            text.innerHTML = 'Move <strong class="text-[#ececec]">Kei</strong> to Archived Members? Transactions remain intact and profile can be restored anytime.';
-            actions.innerHTML = `
-                <button onclick="resolveHitlDemo('approve')" class="px-3 py-1.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white text-[11.5px] font-medium transition-colors">
-                    Approve Archive
-                </button>
-                <button onclick="resolveHitlDemo('reject')" class="px-3 py-1.5 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#ececec] hover:bg-[#252525] text-[11.5px] font-medium transition-colors">
-                    Reject
-                </button>
+            badge.innerHTML = '<i class="ph-fill ph-shield-warning text-[13px]"></i> Admin Confirmation';
+            document.getElementById('hitl-text').innerHTML = 'Move <strong class="text-[#ececec]">Kei</strong> to Archived Members?';
+            document.getElementById('hitl-actions').innerHTML = `
+                <button onclick="resolveHitlDemo('approve')" class="px-3 py-1.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white text-[11.5px] font-medium">Approve</button>
+                <button onclick="resolveHitlDemo('reject')" class="px-3 py-1.5 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#ececec] hover:bg-[#252525] text-[11.5px] font-medium">Reject</button>
             `;
         }
     </script>
