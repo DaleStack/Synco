@@ -133,13 +133,145 @@
         color: #9e9e9e; margin: 0.5rem 0;
     }
 
-    /* Print styles to ensure it looks clean when exporting to PDF */
+    /* Professional Multi-Page PDF Print Setup */
     @media print {
-        #sidebar, #input-wrapper, #chat-header, .expand-btn { display: none !important; }
-        #chat-container { padding: 0 !important; overflow: visible !important; height: auto !important; }
-        body { background-color: #fff !important; color: #000 !important; }
-        .bg-\[\#2a2a2a\] { background-color: #f3f4f6 !important; border-color: #e5e7eb !important; color: #000 !important; }
-        .text-\[\#ececec\] { color: #000 !important; }
+        @page {
+            size: A4;
+            margin: 18mm 16mm;
+        }
+
+        * {
+            box-sizing: border-box !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Unlock viewport-locked containers for multi-page flow */
+        html,
+        body,
+        #ui-scale-wrapper,
+        main,
+        section,
+        #chat-container {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            transform: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: #ffffff !important;
+            color: #111827 !important;
+        }
+
+        /* Hide UI chrome */
+        #sidebar,
+        #mobile-backdrop,
+        #input-wrapper,
+        #chat-header,
+        .expand-btn,
+        .popover,
+        .synco-modal-overlay,
+        #synco-tooltip {
+            display: none !important;
+        }
+
+        /* Show repeating centered Synco watermark */
+        #print-watermark {
+            display: flex !important;
+            position: fixed !important;
+            inset: 0 !important;
+            align-items: center !important;
+            justify-content: center !important;
+            opacity: 0.045 !important;
+            pointer-events: none !important;
+            z-index: 0 !important;
+        }
+
+        /* Show formal document header */
+        #print-doc-header {
+            display: block !important;
+            position: relative !important;
+            z-index: 1 !important;
+        }
+
+        /* Fix chat alignment & prevent right-side cut-off */
+        #chat-messages {
+            position: relative !important;
+            z-index: 1 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 1.15rem !important;
+        }
+
+        #chat-messages > div {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-right: 2px !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        /* Keep user bubbles cleanly inside the right margin */
+        #chat-messages > div.justify-end > div {
+            max-width: 75% !important;
+            margin-left: auto !important;
+            margin-right: 0 !important;
+            overflow-wrap: anywhere !important;
+            word-break: break-word !important;
+            background-color: #f3f4f6 !important;
+            border: 1px solid #d1d5db !important;
+            color: #111827 !important;
+            box-shadow: none !important;
+        }
+
+        /* Keep AI responses & cards crisp on paper */
+        #chat-messages > div.justify-start > div {
+            max-width: 92% !important;
+            overflow-wrap: anywhere !important;
+        }
+
+        #chat-messages .rounded-xl {
+            break-inside: avoid;
+            page-break-inside: avoid;
+            background-color: #f8fafc !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #111827 !important;
+            box-shadow: none !important;
+        }
+
+        .bg-\[\#252525\] {
+            background-color: #e2e8f0 !important;
+            border-color: #cbd5e1 !important;
+            color: #111827 !important;
+        }
+
+        .text-\[\#ececec\],
+        .markdown-body,
+        .markdown-body strong {
+            color: #111827 !important;
+        }
+
+        .text-\[\#9e9e9e\],
+        .text-\[\#7a7a7a\] {
+            color: #475569 !important;
+        }
+
+        .markdown-body pre,
+        .markdown-body code {
+            background-color: #f1f5f9 !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+            white-space: pre-wrap !important;
+            word-break: break-word !important;
+        }
     }
 </style>
 
@@ -171,6 +303,34 @@
         <button class="popover-item danger" onclick="handleChatHeaderAction('delete')">
             <i class="ph ph-trash text-[15px]"></i><span>Delete Chat</span>
         </button>
+    </div>
+
+    <!-- Print-Only Watermark (Repeats on every PDF page via position: fixed) -->
+    <div id="print-watermark" class="hidden" aria-hidden="true">
+        <svg viewBox="-200 -200 400 400" style="width: 340px; height: 340px; fill: none; stroke: #000000; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round;">
+            <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+            <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+        </svg>
+    </div>
+
+    <!-- Print-Only Formal Document Header -->
+    <div id="print-doc-header" class="hidden">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #111827; padding-bottom: 12px; margin-bottom: 24px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <svg viewBox="-200 -200 400 400" style="width: 26px; height: 26px; fill: none; stroke: #111827; stroke-width: 22; stroke-linecap: round; stroke-linejoin: round;">
+                    <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+                    <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+                </svg>
+                <div>
+                    <div style="font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #111827; line-height: 1.1;">Synco</div>
+                    <div style="font-size: 10px; color: #64748b; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 2px;">Conversation Transcript</div>
+                </div>
+            </div>
+            <div style="text-align: right; font-size: 10.5px; color: #475569; line-height: 1.4;">
+                <div id="print-session-title" style="font-weight: 600; color: #111827;">{{ current_session.title if current_session else 'Untitled Chat' }}</div>
+                <div id="print-timestamp"></div>
+            </div>
+        </div>
     </div>
 
     <!-- Chat History -->
@@ -286,12 +446,16 @@
         if (!currentSessionId) return;
 
         if (action === 'export_pdf') {
-            window.print();
-        } else {
-            window.activeSessionId = currentSessionId;
-            if (window.handleSessionAction) {
-                window.handleSessionAction(action);
+            const printTitle = document.getElementById('print-session-title');
+            const printTime = document.getElementById('print-timestamp');
+            if (printTitle) printTitle.textContent = headerTitle.textContent.trim() || 'Untitled Chat';
+            if (printTime) {
+                printTime.textContent = 'Exported ' + new Date().toLocaleString([], {
+                    year: 'numeric', month: 'short', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
             }
+            window.print();
         }
     };
 
