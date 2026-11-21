@@ -2,7 +2,7 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
-from sqlalchemy import func, desc
+from sqlalchemy import func, desc, or_
 
 from core.database import get_db
 from core.models import (
@@ -119,31 +119,37 @@ async def admin_dashboard(
         .filter(Transaction.transaction_date >= today_start)
         .count()
     )
-    active_count = db.query(Member).filter(Member.status == MemberStatus.active).count()
+
+    # Include both Active and Expiring Soon as currently active members
+    active_statuses = [MemberStatus.active, MemberStatus.expiring_soon]
+    active_count = (
+        db.query(Member)
+        .filter(Member.status.in_(active_statuses))
+        .count()
+    )
 
     # Dynamic 3-day threshold for "Expiring Soon"
-    # We add 4 days to today_start and use strictly LESS THAN (<)
-    # to cover all the way up to 11:59:59 PM of the 3rd day.
+    # Includes members explicitly marked expiring_soon OR active members expiring within 3 days
     target_date = today_start + timedelta(days=4)
+    expiring_filter = or_(
+        Member.status == MemberStatus.expiring_soon,
+        (
+            (Member.status == MemberStatus.active)
+            & (Member.subscription_end_date >= today_start)
+            & (Member.subscription_end_date < target_date)
+        ),
+    )
 
     expiring_count = (
         db.query(Member)
-        .filter(
-            Member.status == MemberStatus.active,
-            Member.subscription_end_date >= today_start,
-            Member.subscription_end_date < target_date,
-        )
+        .filter(expiring_filter)
         .count()
     )
 
     # Fetch the actual members for the dashboard list
     expiring_members = (
         db.query(Member)
-        .filter(
-            Member.status == MemberStatus.active,
-            Member.subscription_end_date >= today_start,
-            Member.subscription_end_date < target_date,
-        )
+        .filter(expiring_filter)
         .order_by(Member.subscription_end_date.asc())
         .limit(6)
         .all()

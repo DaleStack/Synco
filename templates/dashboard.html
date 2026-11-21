@@ -18,10 +18,10 @@
         body.sidebar-collapsed #dashboard-title-block { margin-left: 2.5rem; }
     }
 
-    /* Executive Card Aesthetics - Sleeker & Lighter than pure black */
+    /* Executive Card Aesthetics */
     .exec-card { background-color: #1a1a1a; border-color: #2a2a2a; }
     
-    /* Subtle glow adjustments - dropped opacity to 8% for a cleaner look */
+    /* Subtle glow adjustments */
     .glow-cyan { background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.08) 0%, transparent 60%); }
     .glow-purple { background: radial-gradient(circle at top right, rgba(168, 85, 247, 0.08) 0%, transparent 60%); }
     .glow-green { background: radial-gradient(circle at top right, rgba(34, 197, 94, 0.08) 0%, transparent 60%); }
@@ -35,11 +35,280 @@
 
     .modal-overlay { transition: opacity 0.2s ease-in-out; }
     .modal-content-box { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Formal Monochrome Document Print Layout */
+    @media print {
+        @page {
+            size: A4 portrait;
+            margin: 18mm 16mm;
+        }
+
+        * {
+            box-sizing: border-box !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        html,
+        body,
+        #ui-scale-wrapper,
+        main,
+        section {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            transform: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: #ffffff !important;
+            color: #111111 !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        }
+
+        /* Hide UI chrome, modals, controls, avatars, and Financial Logs */
+        #sidebar,
+        #mobile-backdrop,
+        #dashboard-header,
+        #summary-modal,
+        .expand-btn,
+        .popover,
+        .synco-modal-overlay,
+        #synco-tooltip,
+        #chartTypeToggle,
+        #chartTypeToggle + i,
+        a[href="/members"],
+        .no-print,
+        .glow-cyan,
+        .glow-purple,
+        .glow-green,
+        .glow-orange,
+        .exec-card .w-6.h-6,
+        .exec-card i.ph,
+        .exec-card i.ph-bold {
+            display: none !important;
+        }
+
+        /* Faint Centered Watermark */
+        #print-watermark {
+            display: flex !important;
+            position: fixed !important;
+            inset: 0 !important;
+            align-items: center !important;
+            justify-content: center !important;
+            opacity: 0.03 !important;
+            pointer-events: none !important;
+            z-index: 0 !important;
+        }
+
+        /* Document Header */
+        #print-doc-header {
+            display: block !important;
+            position: relative !important;
+            z-index: 1 !important;
+            margin-bottom: 18px !important;
+        }
+
+        /* Pin Document Footer to Bottom of Page */
+        #print-doc-footer {
+            display: block !important;
+            position: fixed !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            z-index: 1 !important;
+        }
+
+        section > div.max-w-\[1600px\] {
+            position: relative !important;
+            z-index: 1 !important;
+            padding: 0 0 28px 0 !important;
+            margin: 0 !important;
+            max-width: 100% !important;
+        }
+
+        /* Strip ALL card styling globally */
+        .exec-card {
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            height: auto !important;
+        }
+
+        /* 1. KPI Strip: Stack sub-labels under numbers so columns never collide */
+        section > div.max-w-\[1600px\] > .grid:first-child {
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 20px !important;
+            padding: 6px 0 18px 0 !important;
+            margin-bottom: 24px !important;
+            border-bottom: 1px solid #d1d5db !important;
+        }
+
+        section > div.max-w-\[1600px\] > .grid:first-child > .exec-card {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 4px !important;
+            border-left: 1px solid #e4e4e7 !important;
+            padding-left: 12px !important;
+        }
+
+        section > div.max-w-\[1600px\] > .grid:first-child > .exec-card:first-child {
+            border-left: none !important;
+            padding-left: 0 !important;
+        }
+
+        section > div.max-w-\[1600px\] > .grid:first-child > .exec-card > div:last-child {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 3px !important;
+        }
+
+        section > div.max-w-\[1600px\] > .grid:first-child .text-xl {
+            font-size: 22px !important;
+            font-weight: 600 !important;
+            color: #111111 !important;
+            letter-spacing: -0.02em !important;
+        }
+
+        /* 2. Body: Full-Width Chart, then 2-Column Ledgers */
+        section > div.max-w-\[1600px\] > .grid:nth-child(2) {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            column-gap: 32px !important;
+            row-gap: 26px !important;
+        }
+
+        section > div.max-w-\[1600px\] > .grid:nth-child(2) > .lg\:col-span-2 {
+            grid-column: span 2 / span 2 !important;
+            min-height: 235px !important;
+            padding-bottom: 20px !important;
+            border-bottom: 1px solid #d1d5db !important;
+            break-inside: avoid;
+        }
+
+        section > div.max-w-\[1600px\] > .grid:nth-child(2) > .lg\:col-span-1 {
+            grid-column: span 1 / span 1 !important;
+            max-height: none !important;
+            break-inside: avoid;
+        }
+
+        section h3 {
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.08em !important;
+            color: #111111 !important;
+        }
+
+        /* Full-width chart container */
+        .lg\:col-span-2 > div.flex-1 {
+            width: 100% !important;
+            height: 195px !important;
+        }
+        canvas#revenueChart {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: 195px !important;
+        }
+
+        .inner-scroll {
+            overflow: visible !important;
+            max-height: none !important;
+            padding-right: 0 !important;
+        }
+
+        /* Refined hairline rule under MEMBER | STATUS */
+        .inner-scroll > div:first-child {
+            padding: 0 0 6px 0 !important;
+            margin-bottom: 2px !important;
+            border-bottom: 1px solid #a1a1aa !important;
+        }
+
+        .inner-scroll > div:not(:first-child) {
+            padding: 7px 0 !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            border-radius: 0 !important;
+        }
+
+        .inner-scroll > div:last-child {
+            border-bottom: none !important;
+        }
+
+        /* Left-align empty state text */
+        .inner-scroll > div.items-center.justify-center {
+            align-items: flex-start !important;
+            justify-content: flex-start !important;
+            padding: 10px 0 !important;
+            border-bottom: none !important;
+            font-style: italic !important;
+        }
+
+        /* Strict Monochrome Palette */
+        .text-\[\#ececec\] { color: #111111 !important; }
+        .text-\[\#7a7a7a\] { color: #52525b !important; }
+        .text-cyan-400,
+        .text-purple-400,
+        .text-green-400 { color: #52525b !important; }
+        .text-orange-400 { color: #111111 !important; font-weight: 600 !important; }
+        .text-red-400,
+        .text-red-500 { color: #991b1b !important; font-weight: 600 !important; }
+
+        /* Receipt / Invoice Mode: Hide Executive Overview & Show Receipt Sheet */
+        body.print-receipt #print-doc-header,
+        body.print-receipt #print-doc-footer,
+        body.print-receipt section > div.max-w-\[1600px\] {
+            display: none !important;
+        }
+
+        body.print-receipt #print-receipt-sheet {
+            display: block !important;
+            position: relative !important;
+            z-index: 1 !important;
+            width: 100% !important;
+            color: #111111 !important;
+        }
+    }
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <section class="flex flex-col h-full w-full relative overflow-y-auto overflow-x-hidden" style="background-color: var(--bg-main);">
+
+    <!-- Print-Only Watermark (Repeats on every PDF page) -->
+    <div id="print-watermark" class="hidden" aria-hidden="true">
+        <svg viewBox="-200 -200 400 400" style="width: 340px; height: 340px; fill: none; stroke: #000000; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round;">
+            <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+            <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+        </svg>
+    </div>
+
+    <!-- Print-Only Formal Executive Report Header -->
+    <div id="print-doc-header" class="hidden">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #111827; padding-bottom: 12px; margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <svg viewBox="-200 -200 400 400" style="width: 26px; height: 26px; fill: none; stroke: #111827; stroke-width: 22; stroke-linecap: round; stroke-linejoin: round;">
+                    <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+                    <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+                </svg>
+                <div>
+                    <div style="font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #111827; line-height: 1.1;">Synco</div>
+                    <div style="font-size: 10px; color: #64748b; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 2px;">Executive Financial Report</div>
+                </div>
+            </div>
+            <div style="text-align: right; font-size: 10.5px; color: #475569; line-height: 1.4;">
+                <div id="print-dash-mode" style="font-weight: 600; color: #111827;">Executive Summary Report</div>
+                <div id="print-dash-timestamp"></div>
+            </div>
+        </div>
+    </div>
     
     <!-- 2-Tier Header Action Area -->
     <div id="dashboard-header" class="px-4 md:px-8 pt-4 md:pt-5 pb-3 border-b shrink-0 z-10 w-full" style="border-color: #2a2a2a; background-color: var(--bg-main);">
@@ -49,8 +318,8 @@
                 <p class="text-[12.5px] text-[#7a7a7a]">Financial analytics and active system metrics.</p>
             </div>
             <div class="hidden sm:flex items-center gap-2.5">
-                <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[12px] font-medium border text-[#ececec] hover:bg-[#2a2a2a] transition-colors shadow-sm" style="border-color: #2a2a2a; background-color: #1a1a1a;">
-                    <span>Export All</span> <i class="ph ph-download-simple text-[14px]"></i>
+                <button onclick="exportDashboardPDF()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[12px] font-medium border text-[#ececec] hover:bg-[#2a2a2a] transition-colors shadow-sm" style="border-color: #2a2a2a; background-color: #1a1a1a;">
+                    <span>Export All</span> <i class="ph ph-file-pdf text-[14px]"></i>
                 </button>
             </div>
         </div>
@@ -210,16 +479,21 @@
         </div>
 
         <!-- Revenue Logs Table -->
-        <div class="p-4 md:p-5 rounded-xl border flex flex-col shadow-sm exec-card min-h-[300px]">
+        <div class="no-print p-4 md:p-5 rounded-xl border flex flex-col shadow-sm exec-card min-h-[300px]">
             <div class="flex justify-between items-center mb-4">
                 <div>
                     <h3 class="font-medium text-[14px] text-[#ececec]">Financial Logs</h3>
                     <span class="text-[11.5px] text-[#7a7a7a]">Historical record of system revenue</span>
                 </div>
-                <!-- Log Type Toggle -->
-                <div class="flex bg-[#252525] p-1 rounded-md border border-[#2a2a2a]">
-                    <button id="tab-daily" onclick="loadLogs('daily')" class="px-3 py-1 rounded text-[11px] font-medium bg-[#1a1a1a] text-[#ececec] border border-[#3b3b3b] shadow-sm transition-colors">Daily</button>
-                    <button id="tab-monthly" onclick="loadLogs('monthly')" class="px-3 py-1 rounded text-[11px] font-medium text-[#7a7a7a] border border-transparent hover:text-[#ececec] transition-colors">Monthly</button>
+                <!-- Log Type Toggle + PDF Export -->
+                <div class="flex items-center gap-2">
+                    <div class="flex bg-[#252525] p-1 rounded-md border border-[#2a2a2a]">
+                        <button id="tab-daily" onclick="loadLogs('daily')" class="px-3 py-1 rounded text-[11px] font-medium bg-[#1a1a1a] text-[#ececec] border border-[#3b3b3b] shadow-sm transition-colors">Daily</button>
+                        <button id="tab-monthly" onclick="loadLogs('monthly')" class="px-3 py-1 rounded text-[11px] font-medium text-[#7a7a7a] border border-transparent hover:text-[#ececec] transition-colors">Monthly</button>
+                    </div>
+                    <button onclick="exportLogsPDF()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-medium border border-[#2a2a2a] bg-[#161616] text-[#ececec] hover:bg-[#252525] transition-colors shadow-sm">
+                        <i class="ph ph-file-pdf text-[13px]"></i><span>Export PDF</span>
+                    </button>
                 </div>
             </div>
             
@@ -242,7 +516,7 @@
 
     </div>
 
-    <!-- SUMMARY MODAL (Ultra Sleek Version) -->
+    <!-- SUMMARY MODAL -->
     <div id="summary-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
         <div class="modal-content-box w-full max-w-[340px] rounded-xl p-5 border shadow-xl exec-card scale-95" style="border-color: #2a2a2a; background-color: #1a1a1a;">
             <div class="flex justify-between items-start mb-4">
@@ -267,8 +541,8 @@
             </div>
 
             <div class="pt-4 flex gap-2">
-                <button onclick="exportSummaryCSV()" class="flex-1 py-1.5 rounded-md text-[11.5px] font-medium border border-[#2a2a2a] bg-[#161616] text-[#ececec] hover:bg-[#252525] transition-colors flex justify-center items-center gap-1.5 shadow-sm">
-                    <i class="ph ph-download-simple"></i> Export
+                <button onclick="exportSummaryPDF()" class="flex-1 py-1.5 rounded-md text-[11.5px] font-medium border border-[#2a2a2a] bg-[#161616] text-[#ececec] hover:bg-[#252525] transition-colors flex justify-center items-center gap-1.5 shadow-sm">
+                    <i class="ph ph-file-pdf"></i> Export PDF
                 </button>
                 <button onclick="closeSummaryModal()" class="flex-1 py-1.5 rounded-md text-[11.5px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors shadow-sm">
                     Close
@@ -276,6 +550,17 @@
             </div>
         </div>
     </div>
+
+    <!-- Print-Only Document Footer -->
+    <div id="print-doc-footer" class="hidden">
+        <div style="margin-top: 24px; padding-top: 10px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; font-size: 9.5px; color: #64748b;">
+            <span>Synco Operations &bull; Executive Overview</span>
+            <span>Confidential &mdash; Internal Use Only</span>
+        </div>
+    </div>
+
+    <!-- Print-Only Invoice / Receipt Sheet -->
+    <div id="print-receipt-sheet" class="hidden"></div>
 </section>
 {% endblock %}
 
@@ -336,13 +621,14 @@
 
     // --- Logs Logic ---
     let currentLogType = 'daily';
+    let currentLogsData = [];
     let activeSummaryPeriod = '';
     let activeSummaryData = [];
+    let activeSummaryTotal = 0;
 
     async function loadLogs(type) {
         currentLogType = type;
         
-        // Update Tabs
         const activeTabClass = "px-3 py-1 rounded text-[11px] font-medium bg-[#1a1a1a] text-[#ececec] border border-[#3b3b3b] shadow-sm transition-colors";
         const inactiveTabClass = "px-3 py-1 rounded text-[11px] font-medium text-[#7a7a7a] border border-transparent hover:text-[#ececec] transition-colors";
 
@@ -355,6 +641,7 @@
         try {
             const res = await fetch(`/api/logs?log_type=${type}`);
             const data = await res.json();
+            currentLogsData = data;
             
             tbody.innerHTML = '';
             if (data.length === 0) {
@@ -387,11 +674,12 @@
                 tbody.appendChild(tr);
             });
         } catch (e) {
+            currentLogsData = [];
             tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-red-400 text-[12px]">Failed to load logs.</td></tr>';
         }
     }
 
-    // Modal Logic
+    // --- Modal Logic ---
     const summaryModal = document.getElementById('summary-modal');
     const summaryContent = summaryModal.querySelector('.modal-content-box');
 
@@ -409,18 +697,18 @@
         try {
             const res = await fetch(`/api/logs/${rawPeriod}/summary`);
             const data = await res.json();
+            activeSummaryTotal = data.total_revenue || 0;
+            activeSummaryData = data.breakdown || [];
             
-            document.getElementById('summary-total').innerText = '₱' + data.total_revenue.toLocaleString();
-            
+            document.getElementById('summary-total').innerText = '₱' + activeSummaryTotal.toLocaleString();
             breakdownContainer.innerHTML = '';
-            activeSummaryData = data.breakdown;
 
-            if (data.breakdown.length === 0) {
+            if (activeSummaryData.length === 0) {
                 breakdownContainer.innerHTML = '<div class="text-[#7a7a7a] text-[11px] px-1">No specific tier data found.</div>';
                 return;
             }
 
-            data.breakdown.forEach(item => {
+            activeSummaryData.forEach(item => {
                 const div = document.createElement('div');
                 div.className = 'flex justify-between items-center py-2 px-2 border-b border-[#2a2a2a] last:border-b-0 hover:bg-[#252525] rounded-md transition-colors';
                 div.innerHTML = `
@@ -433,6 +721,8 @@
                 breakdownContainer.appendChild(div);
             });
         } catch (e) {
+            activeSummaryTotal = 0;
+            activeSummaryData = [];
             breakdownContainer.innerHTML = '<div class="text-red-400 text-[11px] px-1">Failed to load breakdown.</div>';
         }
     }
@@ -445,24 +735,192 @@
 
     summaryModal.addEventListener('click', (e) => { if (e.target === summaryModal) closeSummaryModal(); });
 
-    function exportSummaryCSV() {
-        if (!activeSummaryData || activeSummaryData.length === 0) return;
-        
-        let csvContent = "data:text/csv;charset=utf-8,";
-        csvContent += `Sales Summary: ${activeSummaryPeriod}\r\n\r\n`;
-        csvContent += "Tier,Transactions,Revenue\r\n";
-        
-        activeSummaryData.forEach(row => {
-            csvContent += `"${row.tier}",${row.count},${row.revenue}\r\n`;
+    // --- Print & PDF Export Logic ---
+    function applyChartPrintTheme(isPrint) {
+        if (!revenueChartInstance) return;
+        const ds = revenueChartInstance.data.datasets[0];
+        const scales = revenueChartInstance.options.scales;
+
+        if (isPrint) {
+            ds.borderColor = '#111111';
+            ds.backgroundColor = revenueChartInstance.config.type === 'line'
+                ? 'rgba(17, 17, 17, 0.06)'
+                : '#111111';
+            ds.pointBackgroundColor = '#111111';
+            ds.pointBorderColor = '#111111';
+            scales.x.ticks.color = '#52525b';
+            scales.y.ticks.color = '#52525b';
+            scales.y.grid.color = '#e4e4e7';
+        } else {
+            ds.borderColor = '#06b6d4';
+            ds.backgroundColor = revenueChartInstance.config.type === 'line'
+                ? gradientFill
+                : 'rgba(6, 182, 212, 0.8)';
+            ds.pointBackgroundColor = '#1a1a1a';
+            ds.pointBorderColor = '#06b6d4';
+            scales.x.ticks.color = '#7a7a7a';
+            scales.y.ticks.color = '#7a7a7a';
+            scales.y.grid.color = '#2a2a2a';
+        }
+        revenueChartInstance.resize();
+        revenueChartInstance.update('none');
+    }
+
+    window.addEventListener('afterprint', () => {
+        applyChartPrintTheme(false);
+        document.body.classList.remove('print-receipt');
+    });
+
+    function exportDashboardPDF() {
+        const modeEl = document.getElementById('print-dash-mode');
+        const timeEl = document.getElementById('print-dash-timestamp');
+
+        if (modeEl) modeEl.textContent = 'Executive Summary Report';
+        if (timeEl) {
+            timeEl.textContent = 'Generated ' + new Date().toLocaleString([], {
+                year: 'numeric', month: 'short', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        }
+
+        document.body.classList.remove('print-receipt');
+        applyChartPrintTheme(true);
+        setTimeout(() => window.print(), 80);
+    }
+
+    function buildReceiptHeader(subtitle, refLabel) {
+        const nowStr = new Date().toLocaleString([], {
+            year: 'numeric', month: 'short', day: 'numeric',
+            hour: '2-digit', minute: '2-digit'
         });
-        
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", `synco_summary_${activeSummaryPeriod.replace(/ /g, '_')}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        return `
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:1.5px solid #111111; padding-bottom:14px; margin-bottom:22px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <svg viewBox="-200 -200 400 400" style="width:26px; height:26px; fill:none; stroke:#111111; stroke-width:22; stroke-linecap:round; stroke-linejoin:round;">
+                        <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+                        <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+                    </svg>
+                    <div>
+                        <div style="font-size:15px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#111111; line-height:1.1;">Synco</div>
+                        <div style="font-size:9.5px; color:#52525b; letter-spacing:0.06em; text-transform:uppercase; margin-top:2px;">${subtitle}</div>
+                    </div>
+                </div>
+                <div style="text-align:right; font-size:10.5px; color:#52525b; line-height:1.45;">
+                    <div style="font-weight:600; color:#111111;">${refLabel}</div>
+                    <div>Issued ${nowStr}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    function buildReceiptFooter() {
+        return `
+            <div style="margin-top:36px; padding-top:10px; border-top:1px dashed #a1a1aa; display:flex; justify-content:space-between; font-size:9.5px; color:#52525b;">
+                <span>Synco Operations &bull; System-Generated Financial Record</span>
+                <span>End of Statement</span>
+            </div>
+        `;
+    }
+
+    // Export Single Day / Month Itemized Receipt (from Sales Summary Modal)
+    function exportSummaryPDF() {
+        if (!activeSummaryData || activeSummaryData.length === 0) return;
+
+        const sheet = document.getElementById('print-receipt-sheet');
+        const modeLabel = currentLogType === 'monthly' ? 'Monthly Sales Receipt' : 'Daily Sales Receipt';
+        const totalTx = activeSummaryData.reduce((sum, item) => sum + (item.count || 0), 0);
+
+        const rowsHtml = activeSummaryData.map(item => `
+            <tr style="border-bottom:1px solid #e4e4e7;">
+                <td style="padding:9px 0; font-size:12px; color:#111111;">${item.tier}</td>
+                <td style="padding:9px 0; font-size:12px; color:#52525b; text-align:center; font-variant-numeric:tabular-nums;">${item.count}</td>
+                <td style="padding:9px 0; font-size:12px; color:#111111; text-align:right; font-variant-numeric:tabular-nums;">₱${Number(item.revenue).toLocaleString()}</td>
+            </tr>
+        `).join('');
+
+        sheet.innerHTML = `
+            ${buildReceiptHeader(modeLabel, activeSummaryPeriod)}
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:#52525b; margin-bottom:20px; padding-bottom:12px; border-bottom:1px dashed #d4d4d8;">
+                <div><strong style="color:#111111;">Statement Period:</strong> ${activeSummaryPeriod}</div>
+                <div><strong style="color:#111111;">Total Transactions:</strong> ${totalTx}</div>
+            </div>
+            <table style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr style="border-bottom:1px solid #111111; font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:#52525b;">
+                        <th style="padding:6px 0; text-align:left; font-weight:600;">Description / Plan</th>
+                        <th style="padding:6px 0; text-align:center; font-weight:600; width:90px;">Qty</th>
+                        <th style="padding:6px 0; text-align:right; font-weight:600; width:130px;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+                <tfoot>
+                    <tr style="border-top:1.5px solid #111111;">
+                        <td colspan="2" style="padding:12px 0 4px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:#111111;">Total Revenue</td>
+                        <td style="padding:12px 0 4px; font-size:16px; font-weight:700; text-align:right; color:#111111; font-variant-numeric:tabular-nums;">₱${Number(activeSummaryTotal).toLocaleString()}</td>
+                    </tr>
+                </tfoot>
+            </table>
+            ${buildReceiptFooter()}
+        `;
+
+        document.body.classList.add('print-receipt');
+        setTimeout(() => window.print(), 60);
+    }
+
+    // Export Full Daily or Monthly Financial Logs Statement
+    function exportLogsPDF() {
+        if (!currentLogsData || currentLogsData.length === 0) return;
+
+        const sheet = document.getElementById('print-receipt-sheet');
+        const isMonthly = currentLogType === 'monthly';
+        const subtitle = isMonthly ? 'Monthly Revenue Statement' : 'Daily Revenue Statement';
+        const totalTx = currentLogsData.reduce((sum, l) => sum + (l.tx_count || 0), 0);
+        const grandTotal = currentLogsData.reduce((sum, l) => sum + (l.revenue || 0), 0);
+
+        const rowsHtml = currentLogsData.map(log => {
+            let displayPeriod = log.period;
+            if (!isMonthly) {
+                displayPeriod = new Date(log.period).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            } else {
+                const [y, m] = log.period.split('-');
+                displayPeriod = new Date(y, m - 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            }
+            return `
+                <tr style="border-bottom:1px solid #e4e4e7; break-inside:avoid;">
+                    <td style="padding:8px 0; font-size:12px; color:#111111;">${displayPeriod}</td>
+                    <td style="padding:8px 0; font-size:12px; color:#52525b; text-align:center; font-variant-numeric:tabular-nums;">${log.tx_count}</td>
+                    <td style="padding:8px 0; font-size:12px; color:#111111; text-align:right; font-variant-numeric:tabular-nums;">₱${Number(log.revenue).toLocaleString()}</td>
+                </tr>
+            `;
+        }).join('');
+
+        sheet.innerHTML = `
+            ${buildReceiptHeader(subtitle, isMonthly ? 'All Monthly Records' : 'All Daily Records')}
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:#52525b; margin-bottom:20px; padding-bottom:12px; border-bottom:1px dashed #d4d4d8;">
+                <div><strong style="color:#111111;">Records Included:</strong> ${currentLogsData.length} ${isMonthly ? 'months' : 'days'}</div>
+                <div><strong style="color:#111111;">Total Transactions:</strong> ${totalTx}</div>
+            </div>
+            <table style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr style="border-bottom:1px solid #111111; font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:#52525b;">
+                        <th style="padding:6px 0; text-align:left; font-weight:600;">Period</th>
+                        <th style="padding:6px 0; text-align:center; font-weight:600; width:110px;">Transactions</th>
+                        <th style="padding:6px 0; text-align:right; font-weight:600; width:140px;">Revenue</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+                <tfoot>
+                    <tr style="border-top:1.5px solid #111111;">
+                        <td colspan="2" style="padding:12px 0 4px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:#111111;">Grand Total</td>
+                        <td style="padding:12px 0 4px; font-size:16px; font-weight:700; text-align:right; color:#111111; font-variant-numeric:tabular-nums;">₱${Number(grandTotal).toLocaleString()}</td>
+                    </tr>
+                </tfoot>
+            </table>
+            ${buildReceiptFooter()}
+        `;
+
+        document.body.classList.add('print-receipt');
+        setTimeout(() => window.print(), 60);
     }
 
     // Load daily logs on init
