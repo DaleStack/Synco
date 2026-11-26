@@ -7,9 +7,10 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from core.background import get_ph_now_naive
 from core.database import get_db
-from core.models import Member, MemberStatus, SubscriptionPlan, Transaction, User
-from core.security import get_current_staff
+from core.models import Member, MemberStatus, RoleEnum, SubscriptionPlan, Transaction, User
+from core.security import get_current_admin, get_current_staff
 from core.logger import log_activity
 
 
@@ -36,12 +37,15 @@ def api_members_list(
 ):
     """Server-side filtering, sorting, and pagination for the Members table."""
 
-    # 1. DYNAMIC ARCHIVE FILTERING
+    # 1. DYNAMIC ARCHIVE FILTERING (Admin only for Archived view)
     if status_filter == "Archived":
-        # Only show soft-deleted members
+        if current_user.role != RoleEnum.admin:
+            raise HTTPException(
+                status_code=403,
+                detail="Admin privileges required to view archives.",
+            )
         query = db.query(Member).filter(Member.status == MemberStatus.cancelled)
     else:
-        # Normal view: Hide soft-deleted members
         query = db.query(Member).filter(Member.status != MemberStatus.cancelled)
 
         if status_filter != "All":
@@ -153,10 +157,18 @@ def create_member_manual(
             status_code=400, detail=f"Member '{payload.name}' already exists."
         )
 
-    end_date = datetime.now(timezone.utc) + timedelta(days=plan.duration_days)
+    now = get_ph_now_naive()
+    end_date = now + timedelta(days=plan.duration_days)
+
+    # Smart Status Assignment: 1-day plans immediately enter 'Expiring Soon'
+    initial_status = (
+        MemberStatus.expiring_soon
+        if plan.duration_days <= 1
+        else MemberStatus.active
+    )
 
     new_member = Member(
-        name=payload.name, status=MemberStatus.active, subscription_end_date=end_date
+        name=payload.name, status=initial_status, subscription_end_date=end_date
     )
     db.add(new_member)
     db.flush()
@@ -186,7 +198,7 @@ def create_member_manual(
 def delete_member(
     member_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_staff),
+    current_user: User = Depends(get_current_admin),
 ):
     member = db.query(Member).filter(Member.id == member_id).first()
     if not member:
@@ -194,7 +206,7 @@ def delete_member(
 
     member_name = member.name
 
-    # 2. SECURE SOFT DELETE: Change status instead of erasing data
+    # SECURE SOFT DELETE: Change status instead of erasing data
     member.status = MemberStatus.cancelled
 
     log_activity(
@@ -202,7 +214,7 @@ def delete_member(
         user_id=current_user.id,
         action="ARCHIVE",
         target="Member",
-        description=f"Staff '{current_user.username}' archived member '{member_name}'. Financial records preserved.",
+        description=f"Admin '{current_user.username}' archived member '{member_name}'. Financial records preserved.",
     )
 
     db.commit()
@@ -257,7 +269,7 @@ async def import_members_csv(
 def restore_member(
     member_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_staff),
+    current_user: User = Depends(get_current_admin),
 ):
     member = db.query(Member).filter(Member.id == member_id).first()
     if not member:
@@ -274,7 +286,7 @@ def restore_member(
         user_id=current_user.id,
         action="UPDATE",
         target="Member",
-        description=f"Staff '{current_user.username}' restored member '{member.name}' from archives.",
+        description=f"Admin '{current_user.username}' restored member '{member.name}' from archives.",
     )
 
     db.commit()
