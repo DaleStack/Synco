@@ -20,3 +20,11 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.1.4",
     "wtforms>=3.2.2",
 ]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+]
