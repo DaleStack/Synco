@@ -106,7 +106,7 @@ If you process MULTIPLE members in a batch, you MUST output a SEPARATE <card> bl
 Format example:
 Done! I have registered the members.
 <card>
-{{"name": "Toni", "plan": "30-Day Monthly", "status": "Active", "action": "Registration Complete", "time": "08:30 AM"}}
+{{"name": "Toni", "plan": "30-Day Monthly", "status": "Active", "action": "Registration Complete"}}
 </card>
 
 CRITICAL RULES:

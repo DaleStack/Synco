@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from core.agent import process_chat_message
+from core.background import get_ph_now_naive
 from core.database import get_db
 from core.models import ChatMessage, ChatSession, User
 from core.security import get_current_staff
@@ -67,38 +68,56 @@ def send_chat_message(
             else payload.message
         )
 
-    # 1. SAVE RAW TEXT TO DB FIRST (So the <card> JSON persists for future page reloads)
+    # 1. STAMP REAL PH EXECUTION TIME INTO EVERY CARD BEFORE SAVING TO DB
+    execution_time = get_ph_now_naive().strftime("%I:%M %p")
+    extracted_cards = []
+
+    def stamp_card(match: re.Match) -> str:
+        # Clean accidental markdown blockticks if the AI disobeys the system prompt
+        clean_json = (
+            match.group(1).replace("```json", "").replace("```", "").strip()
+        )
+        try:
+            card_obj = json.loads(clean_json)
+        except Exception as e:
+            print(f"[Parser Error] Failed to decode card JSON: {e}")
+            return match.group(0)
+
+        # Always overwrite LLM-guessed time on action/member cards
+        if not str(card_obj.get("type", "")).startswith("confirmation"):
+            card_obj["time"] = execution_time
+
+        extracted_cards.append(card_obj)
+        return f"<card>\n{json.dumps(card_obj)}\n</card>"
+
+    normalized_response_text = re.sub(
+        r"<card>\s*(.*?)\s*</card>",
+        stamp_card,
+        ai_response_text,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+
+    # 2. SAVE NORMALIZED TEXT TO DB (So stamped <card> JSON persists across reloads)
     db.add(
-        ChatMessage(session_id=session.id, role="assistant", content=ai_response_text)
+        ChatMessage(
+            session_id=session.id, role="assistant", content=normalized_response_text
+        )
     )
     db.commit()
 
-    # 2. PARSE AND STRIP ONLY FOR THE IMMEDIATE JSON RESPONSE
-    extracted_cards = []
-
-    # Use finditer to grab EVERY card block in the response
-    for match in re.finditer(
-        r"<card>\s*(.*?)\s*</card>", ai_response_text, re.DOTALL | re.IGNORECASE
-    ):
-        try:
-            # Clean accidental markdown blockticks if the AI disobeys the system prompt
-            clean_json = (
-                match.group(1).replace("```json", "").replace("```", "").strip()
-            )
-            extracted_cards.append(json.loads(clean_json))
-        except Exception as e:
-            print(f"[Parser Error] Failed to decode card JSON: {e}")
-
-    # Strip all card tags from the conversational text so the UI doesn't display raw JSON
+    # 3. STRIP CARD TAGS ONLY FOR THE IMMEDIATE JSON RESPONSE
     clean_response_text = re.sub(
-        r"<card>.*?</card>", "", ai_response_text, flags=re.DOTALL | re.IGNORECASE
+        r"<card>.*?</card>",
+        "",
+        normalized_response_text,
+        flags=re.DOTALL | re.IGNORECASE,
     ).strip()
 
     return {
         "session_id": session.id,
         "message": clean_response_text,
         "title": session.title,
-        "card_data": extracted_cards,  # Now returning the full array of parsed dictionaries
+        "card_data": extracted_cards,
     }
 
 
