@@ -1,17 +1,21 @@
+import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Header, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from core.database import engine, Base
+from core.database import engine
 from routes import api_router
-from core.background import start_scheduler, shutdown_scheduler
+from core.background import (
+    start_scheduler,
+    shutdown_scheduler,
+    update_expired_memberships,
+)
 from core.admin import setup_admin
 
-# Create all tables in the database
-Base.metadata.create_all(bind=engine)
+IS_VERCEL = os.getenv("VERCEL") == "1"
 
 templates = Jinja2Templates(directory="templates")
 
@@ -27,11 +31,12 @@ ERROR_TITLES = {
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Start the background scheduler for midnight tasks
-    start_scheduler()
+    # Only run persistent APScheduler when not on Vercel serverless
+    if not IS_VERCEL:
+        start_scheduler()
     yield
-    # Shutdown: Stop the scheduler gracefully
-    shutdown_scheduler()
+    if not IS_VERCEL:
+        shutdown_scheduler()
 
 
 app = FastAPI(title="Synco Gym Management System", lifespan=lifespan)
@@ -39,9 +44,20 @@ app = FastAPI(title="Synco Gym Management System", lifespan=lifespan)
 # Session middleware for cookie-based authentication
 app.add_middleware(
     SessionMiddleware,
-    secret_key="synco-super-secret-capstone-key",  # Replace with an environment variable in production
+    secret_key=os.getenv("SESSION_SECRET_KEY", "synco-super-secret-capstone-key"),
     max_age=86400 * 7,  # 7 days in seconds
+    https_only=IS_VERCEL,
 )
+
+
+# Vercel Cron endpoint for membership expiration sweeps
+@app.get("/api/cron/reconcile")
+async def cron_reconcile_memberships(authorization: str | None = Header(default=None)):
+    cron_secret = os.getenv("CRON_SECRET")
+    if cron_secret and authorization != f"Bearer {cron_secret}":
+        raise HTTPException(status_code=401, detail="Unauthorized cron trigger")
+    await update_expired_memberships()
+    return {"status": "ok"}
 
 
 # Global HTTP Exception Handler (404, 403, 401, etc.)

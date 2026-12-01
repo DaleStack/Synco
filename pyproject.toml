@@ -14,6 +14,7 @@ dependencies = [
     "jinja2>=3.1.6",
     "ollama>=0.6.3",
     "openai>=3.28.0",
+    "psycopg[binary]>=3.3.9",
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.32",
     "sqladmin>=0.32.0",
