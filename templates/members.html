@@ -121,10 +121,17 @@
                 </div>
             </div>
 
-            <!-- Primary Action: Add Member -->
-            <button onclick="openModal()" class="flex items-center justify-center gap-1.5 w-full md:w-auto px-4 py-1 rounded-md text-[12px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors shadow-sm shrink-0">
-                <i class="ph-bold ph-plus text-[12px]"></i> <span>Add Member</span>
-            </button>
+            <!-- Primary Actions: Bulk Delete + Add Member -->
+            <div class="flex items-center gap-2 w-full md:w-auto shrink-0">
+                <button id="bulk-delete-btn" onclick="openBulkDeleteModal()" class="hidden items-center justify-center gap-1.5 flex-1 md:flex-none px-3.5 py-1 rounded-md text-[12px] font-medium bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/25 transition-colors shadow-sm">
+                    <i class="ph ph-trash text-[13px]"></i>
+                    <span>Delete (<span id="selected-count">0</span>)</span>
+                </button>
+
+                <button onclick="openModal()" class="flex items-center justify-center gap-1.5 flex-1 md:flex-none px-4 py-1 rounded-md text-[12px] font-medium bg-[#ececec] text-[#121212] hover:bg-white transition-colors shadow-sm">
+                    <i class="ph-bold ph-plus text-[12px]"></i> <span>Add Member</span>
+                </button>
+            </div>
 
         </div>
     </div>
@@ -135,7 +142,9 @@
             <table class="w-full text-left border-collapse min-w-[900px]" id="members-table">
                 <thead>
                     <tr class="border-b text-[#7a7a7a] text-[10.5px] uppercase tracking-wider" style="border-color: #2a2a2a;">
-                        <th class="py-2.5 px-3 w-10"><input type="checkbox" class="rounded bg-[#1a1a1a] border-[#2a2a2a] cursor-pointer"></th>
+                        <th class="py-2.5 px-3 w-10">
+                            <input type="checkbox" id="select-all-checkbox" onchange="toggleSelectAll(this)" class="rounded bg-[#1a1a1a] border-[#2a2a2a] cursor-pointer accent-[#10b981]">
+                        </th>
                         <th class="py-2.5 px-3 font-medium text-center w-10">#</th>
                         <th class="py-2.5 px-3 font-medium cursor-pointer hover:text-[#ececec] transition-colors" onclick="handleSort('name')">Member <i class="ph ph-arrows-down-up text-[9px] ml-1 inline"></i></th>
                         <th class="py-2.5 px-3 font-medium">Plan & Add-ons</th>
@@ -235,6 +244,26 @@
         </div>
     </div>
 
+    <!-- MODAL: Confirm Bulk Delete -->
+    <div id="bulk-delete-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none p-4">
+        <div class="modal-content-box w-full max-w-sm rounded-2xl p-6 border scale-95 shadow-xl" style="background-color: var(--bg-main); border-color: #2a2a2a;">
+            <div class="flex flex-col items-center text-center mb-5 pt-2">
+                <div class="w-10 h-10 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center mb-3">
+                    <i class="ph ph-warning-circle text-xl"></i>
+                </div>
+                <h3 class="text-[15px] font-medium text-[#ececec] mb-1">Delete Selected Members?</h3>
+                <p class="text-[#7a7a7a] text-[12px]">Are you sure you want to archive <strong id="bulk-delete-count-label" class="text-[#ececec] font-medium"></strong>? Financial history will be preserved.</p>
+            </div>
+            
+            <div class="flex gap-2.5">
+                <button type="button" onclick="closeBulkDeleteModal()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium border hover:bg-[#1a1a1a] text-[#ececec] transition-colors" style="border-color: #2a2a2a;">Cancel</button>
+                <button type="button" id="confirm-bulk-delete-btn" onclick="confirmBulkDelete()" class="flex-1 py-1.5 rounded-md text-[12.5px] font-medium bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white border border-red-500/20 transition-colors flex justify-center items-center gap-1.5">
+                    Delete Selected
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
 
 </section>
@@ -243,404 +272,556 @@
 {% block scripts %}
 <script>
     // --- Global Toast Notification System ---
-    function showToast(message, type = 'error') {
-        const container = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        
-        const isError = type === 'error';
-        const bgColor = isError ? 'bg-red-500/10' : 'bg-green-500/10';
-        const borderColor = isError ? 'border-red-500/20' : 'border-green-500/20';
-        const textColor = isError ? 'text-red-400' : 'text-green-400';
-        const icon = isError ? 'ph-warning-circle' : 'ph-check-circle';
+function showToast(message, type = 'error') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    
+    const isError = type === 'error';
+    const bgColor = isError ? 'bg-red-500/10' : 'bg-green-500/10';
+    const borderColor = isError ? 'border-red-500/20' : 'border-green-500/20';
+    const textColor = isError ? 'text-red-400' : 'text-green-400';
+    const icon = isError ? 'ph-warning-circle' : 'ph-check-circle';
 
-        toast.className = `flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
-        toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-lg shrink-0"></i><p class="text-[12.5px] font-medium ${textColor}">${message}</p>`;
-        
-        container.appendChild(toast);
-        requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
-        setTimeout(() => {
-            toast.classList.add('translate-y-10', 'opacity-0');
-            setTimeout(() => toast.remove(), 300);
-        }, 3000);
-    }
+    toast.className = `flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border ${bgColor} ${borderColor} backdrop-blur-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
+    toast.innerHTML = `<i class="ph-fill ${icon} ${textColor} text-lg shrink-0"></i><p class="text-[12.5px] font-medium ${textColor}">${message}</p>`;
+    
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
+    setTimeout(() => {
+        toast.classList.add('translate-y-10', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
 
-    // --- State Management for Server-Side Pagination & Filtering ---
-    let currentFilterTab = 'All';
-    let currentTierFilter = 'All';
-    let currentStatusFilter = 'All';
-    let currentSortCol = 'name';
-    let sortAscending = true;
-    let currentPage = 1;
-    const rowsPerPage = 15;
+// --- State Management for Server-Side Pagination, Filtering & Selection ---
+let currentFilterTab = 'All';
+let currentTierFilter = 'All';
+let currentStatusFilter = 'All';
+let currentSortCol = 'name';
+let sortAscending = true;
+let currentPage = 1;
+const rowsPerPage = 15;
+const selectedMemberIds = new Set();
 
-    window.addEventListener('DOMContentLoaded', () => {
-        fetchMembers();
-        loadActivePlans();
-    });
+window.addEventListener('DOMContentLoaded', () => {
+    fetchMembers();
+    loadActivePlans();
+});
 
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('#filter-btn') && !e.target.closest('#filter-dropdown')) {
-            document.getElementById('filter-dropdown').classList.add('hidden');
-        }
-        if (!e.target.closest('#more-tier-btn') && !e.target.closest('#more-tier-dropdown')) {
-            document.getElementById('more-tier-dropdown').classList.add('hidden');
-        }
-    });
-
-    function switchTab(tabName, btnElement) {
-        currentFilterTab = tabName;
-        currentTierFilter = 'All';
-        
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium text-[#7a7a7a] hover:text-[#ececec] transition-colors flex items-center gap-1.5';
-        });
-        btnElement.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium bg-[#2a2a2a] text-[#ececec] transition-colors flex items-center gap-1.5';
-        
-        document.getElementById('more-tier-btn').innerHTML = `<span>More</span> <i class="ph ph-caret-down text-[10px]"></i>`;
-        
-        currentPage = 1; 
-        fetchMembers();
-    }
-
-    function setTierFilter(tierName, displayName) {
-        currentTierFilter = tierName;
-        currentFilterTab = 'All';
-
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium text-[#7a7a7a] hover:text-[#ececec] transition-colors flex items-center gap-1.5';
-        });
-        
-        const moreBtn = document.getElementById('more-tier-btn');
-        moreBtn.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium bg-[#2a2a2a] text-[#ececec] transition-colors flex items-center gap-1.5';
-        moreBtn.innerHTML = `<span class="truncate max-w-[100px]">${displayName}</span> <i class="ph ph-caret-down text-[10px]"></i>`;
-        
-        document.getElementById('more-tier-dropdown').classList.add('hidden');
-        
-        currentPage = 1;
-        fetchMembers();
-    }
-
-    function setStatusFilter(status) {
-        currentStatusFilter = status;
-        const label = status === 'All' ? 'Filter Status' : status;
-        document.getElementById('filter-label').innerText = label;
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('#filter-btn') && !e.target.closest('#filter-dropdown')) {
         document.getElementById('filter-dropdown').classList.add('hidden');
+    }
+    if (!e.target.closest('#more-tier-btn') && !e.target.closest('#more-tier-dropdown')) {
+        document.getElementById('more-tier-dropdown').classList.add('hidden');
+    }
+});
+
+function switchTab(tabName, btnElement) {
+    currentFilterTab = tabName;
+    currentTierFilter = 'All';
+    selectedMemberIds.clear();
+    syncSelectionUI();
+    
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium text-[#7a7a7a] hover:text-[#ececec] transition-colors flex items-center gap-1.5';
+    });
+    btnElement.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium bg-[#2a2a2a] text-[#ececec] transition-colors flex items-center gap-1.5';
+    
+    document.getElementById('more-tier-btn').innerHTML = `<span>More</span> <i class="ph ph-caret-down text-[10px]"></i>`;
+    
+    currentPage = 1; 
+    fetchMembers();
+}
+
+function setTierFilter(tierName, displayName) {
+    currentTierFilter = tierName;
+    currentFilterTab = 'All';
+    selectedMemberIds.clear();
+    syncSelectionUI();
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium text-[#7a7a7a] hover:text-[#ececec] transition-colors flex items-center gap-1.5';
+    });
+    
+    const moreBtn = document.getElementById('more-tier-btn');
+    moreBtn.className = 'tab-btn shrink-0 px-3 md:px-3.5 py-1 rounded text-[12px] font-medium bg-[#2a2a2a] text-[#ececec] transition-colors flex items-center gap-1.5';
+    moreBtn.innerHTML = `<span class="truncate max-w-[100px]">${displayName}</span> <i class="ph ph-caret-down text-[10px]"></i>`;
+    
+    document.getElementById('more-tier-dropdown').classList.add('hidden');
+    
+    currentPage = 1;
+    fetchMembers();
+}
+
+function setStatusFilter(status) {
+    currentStatusFilter = status;
+    selectedMemberIds.clear();
+    syncSelectionUI();
+
+    const label = status === 'All' ? 'Filter Status' : status;
+    document.getElementById('filter-label').innerText = label;
+    document.getElementById('filter-dropdown').classList.add('hidden');
+    
+    currentPage = 1;
+    fetchMembers();
+}
+
+function handleSort(colName) {
+    if (currentSortCol === colName) {
+        sortAscending = !sortAscending;
+    } else {
+        currentSortCol = colName;
+        sortAscending = true;
+    }
+    fetchMembers();
+}
+
+function formatTierBadges(rawTier) {
+    const lower = (rawTier || '').toLowerCase();
+    let badgeStyle = 'bg-[#1a1a1a] text-[#d4d4d4] border border-[#2a2a2a]';
+
+    if (lower.includes('monthly')) badgeStyle = 'tier-monthly';
+    else if (lower.includes('half')) badgeStyle = 'tier-half';
+    else if (lower.includes('daily') || lower.includes('treadmill')) badgeStyle = 'tier-daily';
+
+    return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap inline-flex items-center ${badgeStyle}">${rawTier}</span>`;
+}
+
+function formatStatusBadge(status) {
+    const s = (status || '').toLowerCase();
+    
+    if (s === 'active') {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-active inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-green-400"></span>Active</span>`;
+    } else if (s === 'expiring' || s === 'expiring soon') {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-expiring inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-orange-400 animate-pulse"></span>Expiring Soon</span>`;
+    } else {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-expired inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-red-400"></span>Expired</span>`;
+    }
+}
+
+async function fetchMembers() {
+    const query = document.getElementById('search-input').value;
+    const url = `/api/members/list?page=${currentPage}&limit=${rowsPerPage}&search=${encodeURIComponent(query)}&tab=${currentFilterTab}&status_filter=${encodeURIComponent(currentStatusFilter)}&tier_filter=${encodeURIComponent(currentTierFilter)}&sort_col=${currentSortCol}&sort_asc=${sortAscending}`;
+    
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        renderTable(data);
+    } catch (error) {
+        showToast("Failed to fetch member data.", "error");
+    }
+}
+
+function renderTable(data) {
+    const tbody = document.getElementById('table-body');
+    tbody.innerHTML = ''; 
+
+    document.getElementById('total-count-badge').textContent = `${data.total} record${data.total === 1 ? '' : 's'}`;
+
+    if (data.total === 0) {
+        document.getElementById('empty-state').style.display = 'flex';
+        document.getElementById('members-table').style.display = 'none';
+    } else {
+        document.getElementById('empty-state').style.display = 'none';
+        document.getElementById('members-table').style.display = 'table';
+
+        data.items.forEach((member, index) => {
+            const globalIndex = ((data.page - 1) * data.limit) + index + 1;
+            const avatarClass = `avatar-${(member.id % 4) + 1}`;
+            const initials = member.name.substring(0, 2).toUpperCase();
+            const isChecked = selectedMemberIds.has(member.id);
+
+            const tr = document.createElement('tr');
+            tr.id = `member-row-${member.id}`;
+            tr.className = `table-row border-b group ${isChecked ? 'bg-white/[0.03]' : ''}`;
+            tr.style.borderColor = '#2a2a2a';
+            
+            tr.innerHTML = `
+                <td class="py-2 px-3">
+                    <input type="checkbox"
+                           data-member-id="${member.id}"
+                           ${isChecked ? 'checked' : ''}
+                           onchange="toggleMemberSelection(${member.id}, this)"
+                           class="member-checkbox rounded bg-[#1a1a1a] border-[#2a2a2a] cursor-pointer accent-[#10b981] ${isChecked ? 'opacity-100' : 'opacity-50 group-hover:opacity-100'} transition-opacity">
+                </td>
+                <td class="py-2 px-3 text-[#7a7a7a] font-mono text-[11px] text-center">${globalIndex}</td>
+                <td class="py-2 px-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-6 h-6 rounded-md flex items-center justify-center text-[9px] font-bold tracking-wider shrink-0 ${avatarClass}">${initials}</div>
+                        <span class="font-medium text-[#ececec] member-name whitespace-nowrap text-[12.5px]">${member.name}</span>
+                    </div>
+                </td>
+                <td class="py-2 px-3">${formatTierBadges(member.tier)}</td>
+                <td class="py-2 px-3">${formatStatusBadge(member.status)}</td>
+                <td class="py-2 px-3 text-[#ececec] whitespace-nowrap text-[12.5px]">${member.date_str}</td>
+                <td class="py-2 px-3 text-right">
+                    <div class="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button data-id="${member.id}" data-name="${member.name}" onclick="openDeleteModal(this.dataset.id, this.dataset.name)" class="p-1 rounded-md text-[#7a7a7a] hover:bg-red-500/10 hover:text-red-400 transition-colors" title="Delete">
+                            <i class="ph ph-trash text-[14px]"></i>
+                        </button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+    
+    syncSelectionUI();
+    updatePaginationUI(data.total, data.total_pages, data.page);
+}
+
+// --- Selection & Bulk Delete Logic ---
+function toggleMemberSelection(memberId, checkboxEl) {
+    const row = document.getElementById(`member-row-${memberId}`);
+    if (checkboxEl.checked) {
+        selectedMemberIds.add(memberId);
+        checkboxEl.classList.remove('opacity-50');
+        checkboxEl.classList.add('opacity-100');
+        if (row) row.classList.add('bg-white/[0.03]');
+    } else {
+        selectedMemberIds.delete(memberId);
+        checkboxEl.classList.add('opacity-50');
+        checkboxEl.classList.remove('opacity-100');
+        if (row) row.classList.remove('bg-white/[0.03]');
+    }
+    syncSelectionUI();
+}
+
+function toggleSelectAll(masterCheckbox) {
+    // Always clear the minus-dash state immediately on user click
+    masterCheckbox.indeterminate = false;
+    const shouldSelect = masterCheckbox.checked;
+
+    document.querySelectorAll('.member-checkbox').forEach(cb => {
+        const memberId = parseInt(cb.dataset.memberId, 10);
+        const row = document.getElementById(`member-row-${memberId}`);
+        cb.checked = shouldSelect;
+
+        if (shouldSelect) {
+            selectedMemberIds.add(memberId);
+            cb.classList.remove('opacity-50');
+            cb.classList.add('opacity-100');
+            if (row) row.classList.add('bg-white/[0.03]');
+        } else {
+            selectedMemberIds.delete(memberId);
+            cb.classList.add('opacity-50');
+            cb.classList.remove('opacity-100');
+            if (row) row.classList.remove('bg-white/[0.03]');
+        }
+    });
+
+    syncSelectionUI();
+}
+
+function syncSelectionUI() {
+    const bulkBtn = document.getElementById('bulk-delete-btn');
+    const countSpan = document.getElementById('selected-count');
+    const masterCheckbox = document.getElementById('select-all-checkbox');
+    const rowCheckboxes = Array.from(document.querySelectorAll('.member-checkbox'));
+
+    const count = selectedMemberIds.size;
+    if (countSpan) countSpan.textContent = count;
+
+    if (bulkBtn) {
+        bulkBtn.classList.toggle('hidden', count === 0);
+        bulkBtn.classList.toggle('flex', count > 0);
+    }
+
+    if (masterCheckbox) {
+        if (rowCheckboxes.length === 0) {
+            masterCheckbox.checked = false;
+            masterCheckbox.indeterminate = false;
+        } else {
+            const checkedOnPage = rowCheckboxes.filter(cb => cb.checked).length;
+            masterCheckbox.checked = checkedOnPage === rowCheckboxes.length;
+            masterCheckbox.indeterminate = checkedOnPage > 0 && checkedOnPage < rowCheckboxes.length;
+        }
+    }
+}
+
+const bulkDeleteModal = document.getElementById('bulk-delete-modal');
+const bulkDeleteContent = bulkDeleteModal.querySelector('.modal-content-box');
+
+function openBulkDeleteModal() {
+    const count = selectedMemberIds.size;
+    if (count === 0) return;
+
+    document.getElementById('bulk-delete-count-label').textContent =
+        `${count} member${count === 1 ? '' : 's'}`;
+
+    bulkDeleteModal.classList.remove('opacity-0', 'pointer-events-none');
+    bulkDeleteContent.classList.remove('scale-95');
+    bulkDeleteContent.classList.add('scale-100');
+}
+
+function closeBulkDeleteModal() {
+    bulkDeleteModal.classList.add('opacity-0', 'pointer-events-none');
+    bulkDeleteContent.classList.remove('scale-100');
+    bulkDeleteContent.classList.add('scale-95');
+}
+
+bulkDeleteModal.addEventListener('click', (e) => {
+    if (e.target === bulkDeleteModal) closeBulkDeleteModal();
+});
+
+async function confirmBulkDelete() {
+    const ids = Array.from(selectedMemberIds);
+    if (ids.length === 0) return;
+
+    const btn = document.getElementById('confirm-bulk-delete-btn');
+    btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Deleting...`;
+    btn.disabled = true;
+
+    let deletedCount = 0;
+    let firstError = null;
+
+    try {
+        await Promise.all(
+            ids.map(async (id) => {
+                const res = await fetch(`/api/members/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    selectedMemberIds.delete(id);
+                    deletedCount++;
+                } else if (!firstError) {
+                    try {
+                        const errData = await res.json();
+                        firstError = errData.detail;
+                    } catch (_) {
+                        firstError = 'Failed to delete one or more members.';
+                    }
+                }
+            })
+        );
+
+        closeBulkDeleteModal();
+        syncSelectionUI();
+
+        if (deletedCount > 0) {
+            showToast(`Archived ${deletedCount} member${deletedCount === 1 ? '' : 's'}.`, 'success');
+            fetchMembers();
+        }
+        if (firstError) {
+            showToast(firstError, 'error');
+        }
+    } catch (error) {
+        showToast('Connection error during bulk delete.', 'error');
+    } finally {
+        btn.innerHTML = 'Delete Selected';
+        btn.disabled = false;
+    }
+}
+
+function updatePaginationUI(totalItems, totalPages, actualPage) {
+    currentPage = actualPage;
+    const startText = totalItems === 0 ? 0 : ((currentPage - 1) * rowsPerPage) + 1;
+    const endText = Math.min(currentPage * rowsPerPage, totalItems);
+    document.getElementById('page-info').textContent = `${startText}-${endText} of ${totalItems}`;
+
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    
+    prevBtn.disabled = currentPage === 1;
+    nextBtn.disabled = currentPage === totalPages || totalPages === 0;
+
+    document.getElementById('page-numbers').innerHTML = `
+        <span class="w-6 h-6 rounded-md flex items-center justify-center bg-[#2a2a2a] text-[#ececec] text-[11.5px] font-medium border border-[#3b3b3b]">${currentPage}</span>
+        <span class="text-[#7a7a7a] text-[11.5px] px-1">of ${totalPages || 1}</span>
+    `;
+}
+
+function changePage(delta) {
+    currentPage += delta;
+    fetchMembers(); 
+}
+
+// --- Dynamic Subscriptions Loading (Filters & Dropdowns) ---
+async function loadActivePlans() {
+    try {
+        const res = await fetch('/api/subscriptions');
+        const plans = await res.json();
         
+        const select = document.getElementById('member-tier');
+        select.innerHTML = ''; 
+        const activePlans = plans.filter(p => p.is_active);
+
+        if (activePlans.length === 0) {
+            select.innerHTML = '<option value="" disabled>No active plans available</option>';
+        } else {
+            select.innerHTML = '<option value="" disabled selected>Select a plan...</option>';
+            activePlans.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.name;
+                opt.textContent = `${p.name} (₱${p.price.toLocaleString(undefined, {minimumFractionDigits: 2})})`;
+                select.appendChild(opt);
+            });
+        }
+
+        const filterDropdown = document.getElementById('more-tier-dropdown');
+        filterDropdown.innerHTML = '';
+        
+        if (plans.length === 0) {
+            filterDropdown.innerHTML = '<div class="px-3 py-1.5 text-[11.5px] text-[#7a7a7a]">No plans found</div>';
+        } else {
+            plans.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'px-3 py-1.5 hover:bg-[#2a2a2a] cursor-pointer text-[12px] text-[#ececec] transition-colors';
+                div.onclick = () => setTierFilter(p.name, p.name);
+                div.textContent = p.name;
+                filterDropdown.appendChild(div);
+            });
+        }
+    } catch (e) {
+        console.error("Failed to load subscription plans.");
+    }
+}
+
+// --- Export / Import ---
+function exportCSV() { window.location.href = "/api/members/export"; }
+
+async function importCSV(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    showToast("Uploading CSV...", "success");
+
+    try {
+        const res = await fetch('/api/members/import', { method: 'POST', body: formData });
+        const data = await res.json();
+        
+        if (res.ok) {
+            showToast("Import successful!", "success");
+            setTimeout(() => window.location.reload(), 1500);
+        } else {
+            showToast(data.detail || "Import failed.", "error");
+        }
+    } catch(e) {
+        showToast("Connection error during import.", "error");
+    }
+    event.target.value = ''; 
+}
+
+// --- Single Modals ---
+const addModal = document.getElementById('add-modal');
+const addModalContent = addModal.querySelector('.modal-content-box');
+
+function openModal() {
+    addModal.classList.remove('opacity-0', 'pointer-events-none');
+    addModalContent.classList.remove('scale-95');
+    addModalContent.classList.add('scale-100');
+    document.getElementById('member-name').focus();
+}
+
+function closeModal() {
+    addModal.classList.add('opacity-0', 'pointer-events-none');
+    addModalContent.classList.remove('scale-100');
+    addModalContent.classList.add('scale-95');
+    document.getElementById('add-member-form').reset();
+}
+
+addModal.addEventListener('click', (e) => { if (e.target === addModal) closeModal(); });
+
+async function submitNewMember(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submit-member-btn');
+    const name = document.getElementById('member-name').value;
+    const tier = document.getElementById('member-tier').value;
+
+    btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Saving...`;
+    btn.disabled = true;
+
+    try {
+        const res = await fetch('/api/members', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, tier })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            closeModal();
+            showToast("Member successfully registered.", "success");
+            setTimeout(() => fetchMembers(), 500);
+        } else {
+            showToast(data.detail || "Failed to add member.", "error");
+        }
+    } catch (error) {
+        showToast("Connection error.", "error");
+    } finally {
+        btn.innerHTML = `Register Member`;
+        btn.disabled = false;
+    }
+}
+
+const deleteModal = document.getElementById('delete-modal');
+const deleteModalContent = deleteModal.querySelector('.modal-content-box');
+let memberToDeleteId = null;
+
+function openDeleteModal(id, name) {
+    memberToDeleteId = id;
+    document.getElementById('delete-member-name').textContent = name;
+    deleteModal.classList.remove('opacity-0', 'pointer-events-none');
+    deleteModalContent.classList.remove('scale-95');
+    deleteModalContent.classList.add('scale-100');
+}
+
+function closeDeleteModal() {
+    deleteModal.classList.add('opacity-0', 'pointer-events-none');
+    deleteModalContent.classList.remove('scale-100');
+    deleteModalContent.classList.add('scale-95');
+    memberToDeleteId = null;
+}
+
+deleteModal.addEventListener('click', (e) => { if (e.target === deleteModal) closeDeleteModal(); });
+
+async function confirmDelete() {
+    if (!memberToDeleteId) return;
+
+    const btn = document.getElementById('confirm-delete-btn');
+    btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Deleting...`;
+    btn.disabled = true; 
+
+    try {
+        const res = await fetch(`/api/members/${memberToDeleteId}`, { method: 'DELETE' });
+        let data = {};
+        try { data = await res.json(); } catch(e) {}
+
+        if (res.ok) {
+            selectedMemberIds.delete(Number(memberToDeleteId));
+            syncSelectionUI();
+
+            const rowToRemove = document.getElementById(`member-row-${memberToDeleteId}`);
+            if (rowToRemove) {
+                rowToRemove.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                rowToRemove.style.opacity = '0';
+                rowToRemove.style.transform = 'translateX(-10px)';
+                setTimeout(() => {
+                    rowToRemove.remove();
+                    fetchMembers(); 
+                }, 300);
+            }
+            
+            closeDeleteModal();
+            showToast("Member permanently deleted.", "success");
+        } else {
+            showToast(data.detail || "Failed to delete member.", "error");
+        }
+    } catch (error) {
+        showToast("Connection error.", "error");
+    } finally {
+        btn.innerHTML = `Delete`;
+        btn.disabled = false;
+    }
+}
+
+document.getElementById('search-input').addEventListener('keyup', () => {
+    clearTimeout(window.searchTimeout);
+    window.searchTimeout = setTimeout(() => {
         currentPage = 1;
         fetchMembers();
-    }
-
-    function handleSort(colName) {
-        if (currentSortCol === colName) {
-            sortAscending = !sortAscending;
-        } else {
-            currentSortCol = colName;
-            sortAscending = true;
-        }
-        fetchMembers();
-    }
-
-    // Helper: Dynamic Tier Formatting with sleek fallback for custom plans
-    function formatTierBadges(rawTier) {
-        const lower = (rawTier || '').toLowerCase();
-        let mainLabel = rawTier;
-        
-        let badgeStyle = 'bg-[#1a1a1a] text-[#d4d4d4] border border-[#2a2a2a]'; // Sleek minimal default
-
-        if (lower.includes('monthly')) badgeStyle = 'tier-monthly';
-        else if (lower.includes('half')) badgeStyle = 'tier-half';
-        else if (lower.includes('daily') || lower.includes('treadmill')) badgeStyle = 'tier-daily';
-
-        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap inline-flex items-center ${badgeStyle}">${mainLabel}</span>`;
-    }
-
-    // Helper: Format status with glowing indicator dot
-    function formatStatusBadge(status) {
-        // Normalize the string so 'Active', 'active', 'expiring', etc., all match safely
-        const s = (status || '').toLowerCase();
-        
-        if (s === 'active') {
-            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-active inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-green-400"></span>Active</span>`;
-        } else if (s === 'expiring' || s === 'expiring soon') {
-            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-expiring inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-orange-400 animate-pulse"></span>Expiring Soon</span>`;
-        } else {
-            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap status-expired inline-flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-red-400"></span>Expired</span>`;
-        }
-    }
-
-    async function fetchMembers() {
-        const query = document.getElementById('search-input').value;
-        const url = `/api/members/list?page=${currentPage}&limit=${rowsPerPage}&search=${encodeURIComponent(query)}&tab=${currentFilterTab}&status_filter=${encodeURIComponent(currentStatusFilter)}&tier_filter=${encodeURIComponent(currentTierFilter)}&sort_col=${currentSortCol}&sort_asc=${sortAscending}`;
-        
-        try {
-            const res = await fetch(url);
-            const data = await res.json();
-            renderTable(data);
-        } catch (error) {
-            showToast("Failed to fetch member data.", "error");
-        }
-    }
-
-    function renderTable(data) {
-        const tbody = document.getElementById('table-body');
-        tbody.innerHTML = ''; 
-
-        document.getElementById('total-count-badge').textContent = `${data.total} record${data.total === 1 ? '' : 's'}`;
-
-        if (data.total === 0) {
-            document.getElementById('empty-state').style.display = 'flex';
-            document.getElementById('members-table').style.display = 'none';
-        } else {
-            document.getElementById('empty-state').style.display = 'none';
-            document.getElementById('members-table').style.display = 'table';
-
-            data.items.forEach((member, index) => {
-                const globalIndex = ((data.page - 1) * data.limit) + index + 1;
-                const avatarClass = `avatar-${(member.id % 4) + 1}`;
-                const initials = member.name.substring(0, 2).toUpperCase();
-
-                const tr = document.createElement('tr');
-                tr.id = `member-row-${member.id}`;
-                tr.className = 'table-row border-b group';
-                tr.style.borderColor = '#2a2a2a';
-                
-                tr.innerHTML = `
-                    <td class="py-2 px-3"><input type="checkbox" class="rounded bg-[#1a1a1a] border-[#2a2a2a] cursor-pointer opacity-50 group-hover:opacity-100 transition-opacity"></td>
-                    <td class="py-2 px-3 text-[#7a7a7a] font-mono text-[11px] text-center">${globalIndex}</td>
-                    <td class="py-2 px-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-6 h-6 rounded-md flex items-center justify-center text-[9px] font-bold tracking-wider shrink-0 ${avatarClass}">${initials}</div>
-                            <span class="font-medium text-[#ececec] member-name whitespace-nowrap text-[12.5px]">${member.name}</span>
-                        </div>
-                    </td>
-                    <td class="py-2 px-3">${formatTierBadges(member.tier)}</td>
-                    <td class="py-2 px-3">${formatStatusBadge(member.status)}</td>
-                    <td class="py-2 px-3 text-[#ececec] whitespace-nowrap text-[12.5px]">${member.date_str}</td>
-                    <td class="py-2 px-3 text-right">
-                        <div class="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button data-id="${member.id}" data-name="${member.name}" onclick="openDeleteModal(this.dataset.id, this.dataset.name)" class="p-1 rounded-md text-[#7a7a7a] hover:bg-red-500/10 hover:text-red-400 transition-colors" title="Delete">
-                                <i class="ph ph-trash text-[14px]"></i>
-                            </button>
-                        </div>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-        
-        updatePaginationUI(data.total, data.total_pages, data.page);
-    }
-
-    function updatePaginationUI(totalItems, totalPages, actualPage) {
-        currentPage = actualPage;
-        const startText = totalItems === 0 ? 0 : ((currentPage - 1) * rowsPerPage) + 1;
-        const endText = Math.min(currentPage * rowsPerPage, totalItems);
-        document.getElementById('page-info').textContent = `${startText}-${endText} of ${totalItems}`;
-
-        const prevBtn = document.getElementById('prev-btn');
-        const nextBtn = document.getElementById('next-btn');
-        
-        prevBtn.disabled = currentPage === 1;
-        nextBtn.disabled = currentPage === totalPages || totalPages === 0;
-
-        document.getElementById('page-numbers').innerHTML = `
-            <span class="w-6 h-6 rounded-md flex items-center justify-center bg-[#2a2a2a] text-[#ececec] text-[11.5px] font-medium border border-[#3b3b3b]">${currentPage}</span>
-            <span class="text-[#7a7a7a] text-[11.5px] px-1">of ${totalPages || 1}</span>
-        `;
-    }
-
-    function changePage(delta) {
-        currentPage += delta;
-        fetchMembers(); 
-    }
-
-    // --- Dynamic Subscriptions Loading (Filters & Dropdowns) ---
-    async function loadActivePlans() {
-        try {
-            const res = await fetch('/api/subscriptions');
-            const plans = await res.json();
-            
-            // 1. Populate Registration Modal Dropdown (Active only)
-            const select = document.getElementById('member-tier');
-            select.innerHTML = ''; 
-            const activePlans = plans.filter(p => p.is_active);
-
-            if (activePlans.length === 0) {
-                select.innerHTML = '<option value="" disabled>No active plans available</option>';
-            } else {
-                select.innerHTML = '<option value="" disabled selected>Select a plan...</option>';
-                activePlans.forEach(p => {
-                    const opt = document.createElement('option');
-                    opt.value = p.name;
-                    opt.textContent = `${p.name} (₱${p.price.toLocaleString(undefined, {minimumFractionDigits: 2})})`;
-                    select.appendChild(opt);
-                });
-            }
-
-            // 2. Populate "More" Table Filter Dropdown (All plans, so we can filter historical)
-            const filterDropdown = document.getElementById('more-tier-dropdown');
-            filterDropdown.innerHTML = '';
-            
-            if (plans.length === 0) {
-                 filterDropdown.innerHTML = '<div class="px-3 py-1.5 text-[11.5px] text-[#7a7a7a]">No plans found</div>';
-            } else {
-                 plans.forEach(p => {
-                    const div = document.createElement('div');
-                    div.className = 'px-3 py-1.5 hover:bg-[#2a2a2a] cursor-pointer text-[12px] text-[#ececec] transition-colors';
-                    div.onclick = () => setTierFilter(p.name, p.name);
-                    div.textContent = p.name;
-                    filterDropdown.appendChild(div);
-                });
-            }
-            
-        } catch (e) {
-            console.error("Failed to load subscription plans.");
-        }
-    }
-
-    // --- Export / Import ---
-    function exportCSV() { window.location.href = "/api/members/export"; }
-
-    async function importCSV(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-
-        const formData = new FormData();
-        formData.append("file", file);
-
-        showToast("Uploading CSV...", "success");
-
-        try {
-            const res = await fetch('/api/members/import', { method: 'POST', body: formData });
-            const data = await res.json();
-            
-            if (res.ok) {
-                showToast("Import successful!", "success");
-                setTimeout(() => window.location.reload(), 1500);
-            } else {
-                showToast(data.detail || "Import failed.", "error");
-            }
-        } catch(e) {
-            showToast("Connection error during import.", "error");
-        }
-        event.target.value = ''; 
-    }
-    
-    // --- Modals ---
-    const addModal = document.getElementById('add-modal');
-    const addModalContent = addModal.querySelector('.modal-content-box');
-
-    function openModal() {
-        addModal.classList.remove('opacity-0', 'pointer-events-none');
-        addModalContent.classList.remove('scale-95');
-        addModalContent.classList.add('scale-100');
-        document.getElementById('member-name').focus();
-    }
-
-    function closeModal() {
-        addModal.classList.add('opacity-0', 'pointer-events-none');
-        addModalContent.classList.remove('scale-100');
-        addModalContent.classList.add('scale-95');
-        document.getElementById('add-member-form').reset();
-    }
-
-    addModal.addEventListener('click', (e) => { if (e.target === addModal) closeModal(); });
-
-    async function submitNewMember(e) {
-        e.preventDefault();
-        const btn = document.getElementById('submit-member-btn');
-        const name = document.getElementById('member-name').value;
-        const tier = document.getElementById('member-tier').value;
-
-        btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Saving...`;
-        btn.disabled = true;
-
-        try {
-            const res = await fetch('/api/members', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, tier })
-            });
-            const data = await res.json();
-
-            if (res.ok) {
-                closeModal();
-                showToast("Member successfully registered.", "success");
-                setTimeout(() => fetchMembers(), 500);
-            } else {
-                showToast(data.detail || "Failed to add member.", "error");
-            }
-        } catch (error) {
-            showToast("Connection error.", "error");
-        } finally {
-            btn.innerHTML = `Register Member`;
-            btn.disabled = false;
-        }
-    }
-
-    const deleteModal = document.getElementById('delete-modal');
-    const deleteModalContent = deleteModal.querySelector('.modal-content-box');
-    let memberToDeleteId = null;
-
-    function openDeleteModal(id, name) {
-        memberToDeleteId = id;
-        document.getElementById('delete-member-name').textContent = name;
-        deleteModal.classList.remove('opacity-0', 'pointer-events-none');
-        deleteModalContent.classList.remove('scale-95');
-        deleteModalContent.classList.add('scale-100');
-    }
-
-    function closeDeleteModal() {
-        deleteModal.classList.add('opacity-0', 'pointer-events-none');
-        deleteModalContent.classList.remove('scale-100');
-        deleteModalContent.classList.add('scale-95');
-        memberToDeleteId = null;
-    }
-
-    deleteModal.addEventListener('click', (e) => { if (e.target === deleteModal) closeDeleteModal(); });
-
-    async function confirmDelete() {
-        if (!memberToDeleteId) return;
-
-        const btn = document.getElementById('confirm-delete-btn');
-        btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> Deleting...`;
-        btn.disabled = true; 
-
-        try {
-            const res = await fetch(`/api/members/${memberToDeleteId}`, { method: 'DELETE' });
-            let data = {};
-            try { data = await res.json(); } catch(e) {}
-
-            if (res.ok) {
-                const rowToRemove = document.getElementById(`member-row-${memberToDeleteId}`);
-                if (rowToRemove) {
-                    rowToRemove.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-                    rowToRemove.style.opacity = '0';
-                    rowToRemove.style.transform = 'translateX(-10px)';
-                    setTimeout(() => {
-                        rowToRemove.remove();
-                        fetchMembers(); 
-                    }, 300);
-                }
-                
-                closeDeleteModal();
-                showToast("Member permanently deleted.", "success");
-            } else {
-                showToast(data.detail || "Failed to delete member.", "error");
-            }
-        } catch (error) {
-            showToast("Connection error.", "error");
-        } finally {
-            btn.innerHTML = `Delete`;
-            btn.disabled = false;
-        }
-    }
-    
-    document.getElementById('search-input').addEventListener('keyup', (e) => {
-        clearTimeout(window.searchTimeout);
-        window.searchTimeout = setTimeout(() => {
-            currentPage = 1;
-            fetchMembers();
-        }, 300);
-    });
+    }, 300);
+});
 </script>
 {% endblock %}

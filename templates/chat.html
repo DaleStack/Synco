@@ -288,20 +288,21 @@
     </div>
 
     <!-- Chat Header Options Popover -->
-    <div id="chat-header-popover" class="popover flex flex-col" style="width: 12.5rem;" role="menu" aria-label="Chat options">
-        <button class="popover-item" onclick="handleChatHeaderAction('pin')">
-            <i class="ph ph-push-pin text-[15px]"></i><span>Pin Chat</span>
+    <div id="chat-header-popover" class="popover" style="width: 12.5rem;" role="menu" aria-label="Chat options">
+        <div class="popover-header"><i class="ph ph-chat-teardrop"></i><span>Chat Options</span></div>
+        <button type="button" class="popover-item" onclick="handleChatHeaderAction('pin')">
+            <i class="ph ph-push-pin"></i><span>Pin Chat</span>
         </button>
-        <button class="popover-item" onclick="handleChatHeaderAction('rename')">
-            <i class="ph ph-pencil-simple text-[15px]"></i><span>Rename</span>
-        </button>
-        <div class="popover-divider"></div>
-        <button class="popover-item" onclick="handleChatHeaderAction('export_pdf')">
-            <i class="ph ph-file-pdf text-[15px]"></i><span>Export to PDF</span>
+        <button type="button" class="popover-item" onclick="handleChatHeaderAction('rename')">
+            <i class="ph ph-pencil-simple"></i><span>Rename</span>
         </button>
         <div class="popover-divider"></div>
-        <button class="popover-item danger" onclick="handleChatHeaderAction('delete')">
-            <i class="ph ph-trash text-[15px]"></i><span>Delete Chat</span>
+        <button type="button" class="popover-item" onclick="handleChatHeaderAction('export_pdf')">
+            <i class="ph ph-file-pdf"></i><span>Export to PDF</span>
+        </button>
+        <div class="popover-divider"></div>
+        <button type="button" class="popover-item danger" onclick="handleChatHeaderAction('delete')">
+            <i class="ph ph-trash"></i><span>Delete Chat</span>
         </button>
     </div>
 
@@ -440,7 +441,7 @@
         panel.classList.add('open');
     };
 
-    window.handleChatHeaderAction = function(action) {
+        window.handleChatHeaderAction = function(action) {
         const panel = document.getElementById('chat-header-popover');
         if (panel) panel.classList.remove('open');
         if (!currentSessionId) return;
@@ -456,6 +457,13 @@
                 });
             }
             window.print();
+            return;
+        }
+
+        // Reuse base.html's session popover actions & modals
+        window.activeSessionId = currentSessionId;
+        if (typeof window.handleSessionAction === 'function') {
+            window.handleSessionAction(action);
         }
     };
 

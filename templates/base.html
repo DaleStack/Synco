@@ -1084,9 +1084,14 @@
                         if (link) link.setAttribute('data-tooltip', title);
                     }
 
+                    // In base.html -> confirmRenameSession()
                     const headerTitle = document.getElementById('header-chat-title');
                     const params = new URLSearchParams(window.location.search);
-                    if (headerTitle && params.get('session_id') === String(id)) {
+                    const isCurrentHeaderChat =
+                        params.get('session_id') === String(id) ||
+                        (typeof currentSessionId !== 'undefined' && String(currentSessionId) === String(id));
+
+                    if (headerTitle && isCurrentHeaderChat) {
                         headerTitle.textContent = title;
                     }
 
