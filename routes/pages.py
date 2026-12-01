@@ -2,6 +2,7 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from sqlalchemy import func, desc, or_
 
 from core.database import get_db
@@ -219,6 +220,17 @@ async def view_activity_logs(
     recent_logs = (
         db.query(ActivityLog).order_by(desc(ActivityLog.timestamp)).limit(100).all()
     )
+    # Convert UTC timestamps to Philippine time for display
+    manila_tz = ZoneInfo("Asia/Manila")
+
+    for log in recent_logs:
+        if log.timestamp:
+            timestamp = log.timestamp
+
+            if timestamp.tzinfo is None:
+                timestamp = timestamp.replace(tzinfo=timezone.utc)
+
+            log.display_timestamp = timestamp.astimezone(manila_tz)
 
     return templates.TemplateResponse(
         request=request,
