@@ -3,30 +3,255 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Synco</title>
+    <title>Synco — Staff & Admin Login</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
     <style>
-        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f4f4f9; }
-        .login-box { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 300px; }
-        input { width: 100%; padding: 0.5rem; margin-bottom: 1rem; box-sizing: border-box; }
-        button { width: 100%; padding: 0.5rem; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
-        .error { color: red; margin-bottom: 1rem; font-size: 0.9rem; }
+        :root {
+            --bg-main: #121212;
+            --bg-card: #1a1a1a;
+            --bg-recessed: #161616;
+            --border-color: #2a2a2a;
+            --text-primary: #ececec;
+            --text-secondary: #7a7a7a;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            margin: 0;
+            transition: opacity 0.5s ease-out;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+        .dot-pattern {
+            background-image: radial-gradient(#2a2a2a 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        .auth-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+        }
+
+        .input-field {
+            background-color: var(--bg-recessed);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            transition: border-color 0.2s ease;
+        }
+
+        .input-field:focus {
+            border-color: #555555;
+            outline: none;
+        }
+
+        .input-field::placeholder { color: #555555; }
+        
+        .brand-svg path {
+            fill: none;
+            stroke: var(--text-primary);
+            stroke-width: 6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
     </style>
 </head>
-<body>
-    <div class="login-box">
-        <h2>Synco Login</h2>
-        {% if error %}
-            <div class="error">{{ error }}</div>
-        {% endif %}
-        <form action="/login" method="POST">
-            <label for="username">Username</label>
-            <input type="text" id="username" name="username" required>
-            
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" required>
-            
-            <button type="submit">Sign In</button>
-        </form>
+<body class="min-h-screen antialiased selection:bg-white/20 opacity-100 flex flex-col md:flex-row">
+
+    <!-- FULL SCREEN LOADER OVERLAY -->
+    <div id="loader-overlay" class="fixed inset-0 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-700 ease-in-out" style="background-color: var(--bg-main);">
+        <svg viewBox="-200 -200 400 400" aria-label="Synco logo" style="width: 400px; height: 400px; display: block;">
+            <defs>
+                <filter id="mb" filterUnits="userSpaceOnUse" x="-300" y="-60" width="600" height="120">
+                    <feGaussianBlur id="blur" stdDeviation="0 0"/>
+                </filter>
+            </defs>
+            <path id="ring" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" d="M -49.497 49.497 A 70 70 0 0 1 49.497 -49.497 A 70 70 0 0 1 -49.497 49.497" style="fill:none;stroke:#ececec;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+            <g transform="rotate(-45)"><line id="slash" x1="0" y1="0" x2="0" y2="0" filter="url(#mb)" style="fill:none;stroke:#ececec;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
+            <g id="A" style="display:none"><path d="M -49.497 49.497 A 70 70 0 0 1 49.497 -49.497 Z" style="fill:none;stroke:#ececec;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
+            <g id="B" style="display:none"><path d="M 49.497 -49.497 A 70 70 0 0 1 -49.497 49.497 Z" style="fill:none;stroke:#ececec;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></g>
+        </svg>
     </div>
+
+    <!-- Left Side: Monochrome Branding Panel -->
+    <div class="w-full md:w-[45%] flex items-center justify-center p-12 min-h-[28vh] md:min-h-screen relative overflow-hidden border-b md:border-b-0 md:border-r border-[#2a2a2a] bg-[#161616]">
+        <div class="absolute inset-0 dot-pattern opacity-35 pointer-events-none"></div>
+
+        <!-- Back to Landing Link -->
+        <a href="/" class="absolute top-6 left-6 z-20 inline-flex items-center gap-1.5 text-[12px] text-[#7a7a7a] hover:text-[#ececec] transition-colors">
+            <i class="ph ph-arrow-left text-[14px]"></i>
+            <span>Back</span>
+        </a>
+        
+        <div class="relative z-10 flex flex-col items-center">
+            <svg viewBox="-200 -200 400 400" role="img" aria-label="Synco logo" class="brand-svg w-28 h-28 sm:w-44 sm:h-44 lg:w-56 lg:h-56">
+                <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+                <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+            </svg>
+            <div class="mt-4 text-center">
+                <h2 class="text-lg font-medium tracking-widest uppercase text-[#ececec]">Synco</h2>
+                <p class="text-[10.5px] font-mono-tech tracking-widest uppercase text-[#7a7a7a] mt-1">Internal Portal</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Side: Login Form -->
+    <div class="w-full md:w-[55%] flex items-center justify-center p-6 sm:p-12 relative bg-[#121212]">
+        <div class="auth-card w-full max-w-[380px] rounded-xl p-8 shadow-sm">
+            
+            <div class="mb-7">
+                <div class="w-8 h-8 rounded-md bg-[#161616] border border-[#2a2a2a] flex items-center justify-center mb-4 text-[#ececec]">
+                    <i class="ph ph-lock-key text-base"></i>
+                </div>
+                <h1 class="text-xl font-medium tracking-tight text-[#ececec]">Staff & Admin Login</h1>
+                <p class="text-[12.5px] mt-1.5 leading-relaxed text-[#7a7a7a]">
+                    Sign in with your credentials to access the workspace.
+                </p>
+            </div>
+
+            {% if error %}
+            <div class="mb-6 py-2.5 px-3 rounded-md bg-red-500/10 border border-red-500/20 flex items-start gap-2.5">
+                <i class="ph-fill ph-warning-circle text-red-400 text-[15px] mt-0.5 shrink-0"></i>
+                <p class="text-[12px] text-red-400 font-medium leading-snug">{{ error }}</p>
+            </div>
+            {% endif %}
+
+            <form id="form-login" class="space-y-4" onsubmit="handleFormSubmit(event)">
+                <div>
+                    <label for="username" class="block text-[10px] font-mono-tech font-medium tracking-wider uppercase mb-1.5 text-[#7a7a7a]">Username</label>
+                    <input type="text" id="username" name="username" required class="input-field w-full rounded-md px-3 py-2 text-[13.5px]" placeholder="admin">
+                </div>
+                
+                <div>
+                    <label for="password" class="block text-[10px] font-mono-tech font-medium tracking-wider uppercase mb-1.5 text-[#7a7a7a]">Passkey</label>
+                    <input type="password" id="password" name="password" required class="input-field w-full rounded-md px-3 py-2 text-[13.5px]" placeholder="••••••••">
+                </div>
+
+                <button type="submit" id="submit-btn" class="w-full rounded-md bg-[#ececec] text-[#121212] hover:bg-white transition-colors font-medium py-2.5 text-[13px] mt-6 flex items-center justify-center gap-2 group shadow-sm">
+                    <span>Authenticate</span>
+                    <i class="ph-bold ph-arrow-right opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-300 text-[14px]"></i>
+                </button>
+            </form>
+            
+            <div class="mt-8 pt-5 border-t border-[#2a2a2a] text-center text-[10.5px] text-[#7a7a7a]">
+                &copy; 2026 Synco &bull; Authorized personnel only
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. The SVG Animation Engine ---
+        let animationFrameId;
+        function startLoader() {
+            const R = 70, T_END = 2.6, HOLD = 2.2;
+            const $ = id => document.getElementById(id);
+            const ring=$('ring'), slash=$('slash'), blur=$('blur'), A=$('A'), B=$('B');
+
+            const clamp = (x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+            const seg   = (t,a,b)=>clamp((t-a)/(b-a));
+            const inOut = x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+            const outC  = x=>1-Math.pow(1-x,3);
+            const outEx = x=>x>=1?1:1-Math.pow(2,-10*x);
+
+            const head = t => outEx(seg(t,0.8,1.1));
+            const tail = t => inOut(seg(t,0.9,1.2));
+            const L = v => -R + 2*R*v;
+
+            function render(t) {
+                const p = inOut(seg(t,0,0.8));
+                ring.style.display = (t>=1.2 || p<=0.002) ? 'none' : '';
+                ring.setAttribute('stroke-dashoffset', 1-p);
+
+                if (t>0.8 && t<1.2) {
+                    const x1=-R, x2=L(head(t));
+                    slash.setAttribute('x1',x1); slash.setAttribute('x2',x2);
+                    slash.style.display = Math.abs(x2-x1)<0.3 ? 'none' : '';
+                    const dt=1/120, v=Math.abs(L(head(t+dt))-L(head(t-dt)))/(2*dt);
+                    blur.setAttribute('stdDeviation', Math.min(5, v*0.0022)+' 0');
+                } else slash.style.display='none';
+
+                if (t>=1.2) {
+                    let k;
+                    if (t<2.0) k = inOut(seg(t,1.2,2.0))*1.05;
+                    else       k = 1.05 - 0.05*outC(seg(t,2.0,2.6));
+                    A.style.display=B.style.display='';
+                    const d = R*k*Math.SQRT1_2;
+                    A.setAttribute('transform',`translate(${d} ${-d})`);
+                    B.setAttribute('transform',`translate(${-d} ${d})`);
+                } else {
+                    A.style.display=B.style.display='none';
+                }
+            }
+
+            let t0 = performance.now();
+            function loop(now) {
+                let t = (now-t0)/1000;
+                if (t > T_END+HOLD){ t0 = now; t = 0; }
+                render(Math.min(t, T_END));
+                animationFrameId = requestAnimationFrame(loop);
+            }
+            animationFrameId = requestAnimationFrame(loop);
+        }
+
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            const btn = document.getElementById('submit-btn');
+            const overlay = document.getElementById('loader-overlay');
+
+            // Stage 1: Button updates to "Authenticating..."
+            const originalBtnHTML = btn.innerHTML;
+            btn.innerHTML = `<i class="ph ph-spinner animate-spin text-[15px]"></i> <span>Authenticating...</span>`;
+            btn.classList.add('opacity-80', 'cursor-not-allowed');
+            btn.disabled = true;
+
+            try {
+                // Stage 2: Verify credentials with the backend FIRST
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    body: formData,
+                    redirect: 'follow'
+                });
+
+                // Check if login was successful (redirected to workspace)
+                if (response.redirected || response.url.includes('/chat') || response.url.includes('/dashboard')) {
+                    
+                    // Stage 3: Credentials are valid — now play the logo animation
+                    overlay.classList.remove('opacity-0', 'pointer-events-none');
+                    overlay.classList.add('opacity-100', 'pointer-events-auto');
+                    startLoader();
+
+                    // Let the animation cycle complete
+                    await new Promise(resolve => setTimeout(resolve, 2800));
+
+                    // Stage 4: Fade body to black before navigating
+                    document.body.style.opacity = '0';
+                    setTimeout(() => {
+                        window.location.href = response.url;
+                    }, 500);
+
+                } else {
+                    // Login Failed: Skip the animation completely and show the error immediately
+                    const html = await response.text();
+                    document.open();
+                    document.write(html);
+                    document.close();
+                }
+            } catch (error) {
+                console.error("Login failed:", error);
+                btn.innerHTML = originalBtnHTML;
+                btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                btn.disabled = false;
+            }
+        }
+    </script>
 </body>
 </html>

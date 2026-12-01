@@ -6,11 +6,30 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.0",
+    "apscheduler>=3.11.3",
     "bcrypt>=5.0.0",
     "fastapi>=0.143.0",
     "fastmcp>=4.1.0",
+    "itsdangerous>=2.2.0",
+    "jinja2>=3.1.6",
     "ollama>=0.6.3",
     "openai>=3.28.0",
+    "psycopg[binary]>=3.3.9",
+    "python-dotenv>=1.2.4",
     "python-multipart>=0.0.32",
-    "sqlalchemy>=2.1.4",
+    "sqladmin>=0.32.0",
+    "sqlalchemy[asyncio]>=2.1.4",
+    "wtforms>=3.2.2",
 ]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

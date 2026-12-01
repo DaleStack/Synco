@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synco</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        :root {
+            --bg-main: #121212;
+            --bg-card: #1a1a1a;
+            --bg-recessed: #161616;
+            --border-color: #2a2a2a;
+            --text-primary: #ececec;
+            --text-secondary: #7a7a7a;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+        .exec-card { background-color: var(--bg-card); border: 1px solid var(--border-color); }
+        .glow-cyan   { background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.08) 0%, transparent 60%); }
+        .glow-green  { background: radial-gradient(circle at top right, rgba(34, 197, 94, 0.08) 0%, transparent 60%); }
+        .glow-orange { background: radial-gradient(circle at top right, rgba(249, 115, 22, 0.08) 0%, transparent 60%); }
+
+        .avatar-red    { background-color: rgba(239, 68, 68, 0.1); color: #ef4444; }
+        .avatar-green  { background-color: rgba(34, 197, 94, 0.1); color: #22c55e; }
+        .avatar-orange { background-color: rgba(249, 115, 22, 0.1); color: #f97316; }
+
+        .dot-pattern {
+            background-image: radial-gradient(#2a2a2a 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/20">
+
+    <!-- Minimal Header -->
+    <header class="border-b border-[#2a2a2a] bg-[#121212]">
+        <div class="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2.5">
+                <svg viewBox="-200 -200 400 400" style="width: 22px; height: 22px;" role="img" aria-label="Synco logo">
+                    <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z" fill="none" stroke="#ececec" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z" fill="none" stroke="#ececec" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="font-medium text-[14px] tracking-widest uppercase">Synco</span>
+            </a>
+
+            <a href="/login" class="px-3.5 py-1.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white transition-colors text-[12.5px] font-medium flex items-center gap-1.5">
+                <i class="ph-bold ph-lock-key text-[13px]"></i>
+                <span>Staff Login</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col justify-center">
+
+        <!-- Hero Section -->
+        <section class="relative border-b border-[#2a2a2a]">
+            <div class="absolute inset-0 dot-pattern opacity-35 pointer-events-none"></div>
+
+            <div class="max-w-6xl mx-auto px-6 py-16 md:py-24 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- Left: Copy & CTA -->
+                <div class="lg:col-span-5 space-y-6">
+                    <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
+                        Front-desk speed.<br>
+                        <span class="text-[#7a7a7a]">Zero paper logs.</span>
+                    </h1>
+
+                    <p class="text-[14.5px] leading-relaxed text-[#7a7a7a] max-w-sm">
+                        An AI-assisted gym management workspace for check-ins, subscription tracking, and real-time financial oversight.
+                    </p>
+
+                    <div class="pt-1">
+                        <a href="/login" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white transition-colors text-[13px] font-medium group">
+                            <span>Open Workspace</span>
+                            <i class="ph-bold ph-arrow-right text-[14px] group-hover:translate-x-0.5 transition-transform"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Right: Interactive Workspace Preview -->
+                <div class="lg:col-span-7">
+                    <div class="exec-card rounded-xl overflow-hidden shadow-2xl">
+                        
+                        <!-- Window Bar -->
+                        <div class="h-11 px-4 bg-[#161616] border-b border-[#2a2a2a] flex items-center justify-between">
+                            <span class="text-[11px] font-mono-tech text-[#7a7a7a]" id="demo-path">/chat</span>
+
+                            <div class="flex bg-[#252525] p-0.5 rounded-md border border-[#2a2a2a]">
+                                <button id="btn-view-chat" onclick="switchDemoView('chat')" class="px-2.5 py-1 rounded text-[11px] font-medium bg-[#1a1a1a] text-[#ececec] border border-[#3b3b3b]">
+                                    Agent Desk
+                                </button>
+                                <button id="btn-view-dash" onclick="switchDemoView('dash')" class="px-2.5 py-1 rounded text-[11px] font-medium text-[#7a7a7a] border border-transparent hover:text-[#ececec]">
+                                    Overview
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- View 1: Agent Chat -->
+                        <div id="demo-view-chat" class="p-5 sm:p-6 bg-[#121212] min-h-[330px] flex flex-col justify-between">
+                            <div class="space-y-4">
+                                <div class="flex justify-end">
+                                    <div class="bg-[#1a1a1a] border border-[#2a2a2a] text-[12.5px] px-3.5 py-2 rounded-lg">
+                                        Delete member Kei from the list.
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2.5 max-w-md">
+                                    <p class="text-[12.5px] text-[#ececec]/85">
+                                        Archival requires admin approval. Historical revenue will be preserved.
+                                    </p>
+
+                                    <div class="exec-card rounded-lg p-4 relative overflow-hidden">
+                                        <div class="absolute inset-0 glow-orange pointer-events-none" id="hitl-glow"></div>
+                                        <div class="relative z-10">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <span id="hitl-badge" class="text-[10px] font-mono-tech uppercase tracking-wider text-orange-400 flex items-center gap-1.5">
+                                                    <i class="ph-fill ph-shield-warning text-[13px]"></i> Admin Confirmation
+                                                </span>
+                                            </div>
+                                            <p id="hitl-text" class="text-[12px] text-[#7a7a7a] mb-3.5">
+                                                Move <strong class="text-[#ececec]">Kei</strong> to Archived Members?
+                                            </p>
+                                            <div id="hitl-actions" class="flex items-center gap-2">
+                                                <button onclick="resolveHitlDemo('approve')" class="px-3 py-1.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white text-[11.5px] font-medium">
+                                                    Approve
+                                                </button>
+                                                <button onclick="resolveHitlDemo('reject')" class="px-3 py-1.5 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#ececec] hover:bg-[#252525] text-[11.5px] font-medium">
+                                                    Reject
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-5 h-10 rounded-lg bg-[#161616] border border-[#2a2a2a] px-3.5 flex items-center justify-between text-[12px] text-[#7a7a7a]">
+                                <span>Message Synco...</span>
+                                <span class="w-6 h-6 rounded bg-[#ececec] text-[#121212] flex items-center justify-center">
+                                    <i class="ph-bold ph-arrow-up text-[12px]"></i>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- View 2: Overview -->
+                        <div id="demo-view-dash" class="hidden p-5 sm:p-6 bg-[#121212] min-h-[330px] flex flex-col justify-between gap-4">
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="exec-card p-3 rounded-lg relative overflow-hidden">
+                                    <div class="absolute inset-0 glow-cyan pointer-events-none"></div>
+                                    <div class="text-[9.5px] text-[#7a7a7a] mb-2">REVENUE</div>
+                                    <div class="text-[16px] font-semibold">₱4,850</div>
+                                </div>
+                                <div class="exec-card p-3 rounded-lg relative overflow-hidden">
+                                    <div class="absolute inset-0 glow-green pointer-events-none"></div>
+                                    <div class="text-[9.5px] text-[#7a7a7a] mb-2">ACTIVE</div>
+                                    <div class="text-[16px] font-semibold">128</div>
+                                </div>
+                                <div class="exec-card p-3 rounded-lg relative overflow-hidden">
+                                    <div class="absolute inset-0 glow-orange pointer-events-none"></div>
+                                    <div class="text-[9.5px] text-[#7a7a7a] mb-2">EXPIRING</div>
+                                    <div class="text-[16px] font-semibold">6</div>
+                                </div>
+                            </div>
+
+                            <div class="exec-card p-4 rounded-lg flex-1 flex flex-col justify-between">
+                                <div class="text-[12.5px] font-medium mb-2">7-Day Revenue</div>
+                                <svg viewBox="0 0 420 100" class="w-full h-24 overflow-visible">
+                                    <defs>
+                                        <linearGradient id="cyanArea" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.25"/>
+                                            <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <path d="M 0 78 C 55 70, 80 50, 140 58 C 195 65, 220 28, 280 26 C 335 24, 375 14, 420 8 L 420 95 L 0 95 Z" fill="url(#cyanArea)"/>
+                                    <path d="M 0 78 C 55 70, 80 50, 140 58 C 195 65, 220 28, 280 26 C 335 24, 375 14, 420 8" fill="none" stroke="#06b6d4" stroke-width="2"/>
+                                </svg>
+                                <div class="flex justify-between text-[10px] text-[#7a7a7a] font-mono-tech">
+                                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3-Column Feature Strip with Compact UI Demos -->
+        <section class="max-w-6xl mx-auto px-6 py-16 w-full">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                <!-- Card 1: Conversational Desk + Receipt Card Demo -->
+                <div class="exec-card rounded-xl p-5 flex flex-col justify-between gap-5">
+                    <div>
+                        <i class="ph ph-chat-circle-dots text-cyan-400 text-lg mb-2.5 block"></i>
+                        <h3 class="text-[14.5px] font-medium mb-1">Conversational Desk</h3>
+                        <p class="text-[12.5px] text-[#7a7a7a] leading-relaxed">
+                            Register members, log check-ins, and process renewals using plain natural language.
+                        </p>
+                    </div>
+
+                    <!-- Demo: Chat Prompt + Action Card -->
+                    <div class="bg-[#161616] border border-[#2a2a2a] rounded-lg p-3 space-y-2.5">
+                        <div class="text-[11px] font-mono-tech text-[#7a7a7a] truncate">
+                            &gt; "Register Toni for monthly"
+                        </div>
+                        <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-md p-2.5">
+                            <div class="flex items-center gap-1.5 text-[9.5px] font-mono-tech uppercase tracking-wider text-cyan-400 mb-2">
+                                <i class="ph-fill ph-check-circle text-[11px]"></i> Registration Complete
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-6 h-6 rounded-full bg-[#252525] border border-[#2a2a2a] flex items-center justify-center text-[10px] font-semibold">D</div>
+                                    <div>
+                                        <div class="text-[12px] font-medium leading-tight">Toni</div>
+                                        <div class="text-[10px] text-[#7a7a7a]">30-Day Monthly</div>
+                                    </div>
+                                </div>
+                                <span class="text-[9.5px] font-mono-tech px-1.5 py-0.5 rounded bg-green-500/10 text-green-400 border border-green-500/20">ACTIVE</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Automated Statuses + Member Rows Demo -->
+                <div class="exec-card rounded-xl p-5 flex flex-col justify-between gap-5">
+                    <div>
+                        <i class="ph ph-clock-countdown text-orange-400 text-lg mb-2.5 block"></i>
+                        <h3 class="text-[14.5px] font-medium mb-1">Automated Statuses</h3>
+                        <p class="text-[12.5px] text-[#7a7a7a] leading-relaxed">
+                            Subscription cycles reconcile automatically, flagging accounts within 3 days of expiration.
+                        </p>
+                    </div>
+
+                    <!-- Demo: Member Status List -->
+                    <div class="bg-[#161616] border border-[#2a2a2a] rounded-lg p-2.5 space-y-1">
+                        <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#252525] transition-colors">
+                            <div class="flex items-center gap-2">
+                                <div class="w-5 h-5 rounded flex items-center justify-center text-[9.5px] font-bold avatar-green">A</div>
+                                <span class="text-[12px] font-medium">Alex Mercer</span>
+                            </div>
+                            <span class="text-[10px] text-green-400 font-medium">Active</span>
+                        </div>
+                        <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#252525] transition-colors">
+                            <div class="flex items-center gap-2">
+                                <div class="w-5 h-5 rounded flex items-center justify-center text-[9.5px] font-bold avatar-orange">M</div>
+                                <span class="text-[12px] font-medium">Marie Cruz</span>
+                            </div>
+                            <span class="text-[10px] text-orange-400 font-medium">Expiring Soon</span>
+                        </div>
+                        <div class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-[#252525] transition-colors">
+                            <div class="flex items-center gap-2">
+                                <div class="w-5 h-5 rounded flex items-center justify-center text-[9.5px] font-bold avatar-red">T</div>
+                                <span class="text-[12px] font-medium">Toni Reyes</span>
+                            </div>
+                            <span class="text-[10px] text-red-500 font-medium">Expired</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Admin Safeguards + Audit Log Demo -->
+                <div class="exec-card rounded-xl p-5 flex flex-col justify-between gap-5">
+                    <div>
+                        <i class="ph ph-shield-check text-green-400 text-lg mb-2.5 block"></i>
+                        <h3 class="text-[14.5px] font-medium mb-1">Admin Safeguards</h3>
+                        <p class="text-[12.5px] text-[#7a7a7a] leading-relaxed">
+                            Role-based access, approval-gated archives, and immutable activity logs protect records.
+                        </p>
+                    </div>
+
+                    <!-- Demo: Immutable Audit Ledger -->
+                    <div class="bg-[#161616] border border-[#2a2a2a] rounded-lg divide-y divide-[#2a2a2a] text-[11px]">
+                        <div class="px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 truncate">
+                                <span class="font-mono-tech text-[9.5px] text-cyan-400">CREATE</span>
+                                <span class="text-[#ececec] truncate">Registered Darryl</span>
+                            </div>
+                            <span class="text-[10px] text-[#7a7a7a] shrink-0">staff</span>
+                        </div>
+                        <div class="px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 truncate">
+                                <span class="font-mono-tech text-[9.5px] text-orange-400">ARCHIVE</span>
+                                <span class="text-[#ececec] truncate">Archived Kei</span>
+                            </div>
+                            <span class="text-[10px] text-[#7a7a7a] shrink-0">admin</span>
+                        </div>
+                        <div class="px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 truncate">
+                                <span class="font-mono-tech text-[9.5px] text-green-400">UPDATE</span>
+                                <span class="text-[#ececec] truncate">Restored Kei</span>
+                            </div>
+                            <span class="text-[10px] text-[#7a7a7a] shrink-0">admin</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-[#2a2a2a] py-5">
+        <div class="max-w-6xl mx-auto px-6 flex items-center justify-between text-[11.5px] text-[#7a7a7a]">
+            <span>&copy; 2026 Synco</span>
+            <span class="font-mono-tech text-[10.5px]">Internal Portal</span>
+        </div>
+    </footer>
+
+    <script>
+        function switchDemoView(view) {
+            const chatView = document.getElementById('demo-view-chat');
+            const dashView = document.getElementById('demo-view-dash');
+            const btnChat = document.getElementById('btn-view-chat');
+            const btnDash = document.getElementById('btn-view-dash');
+            const pathLabel = document.getElementById('demo-path');
+
+            const activeCls = "px-2.5 py-1 rounded text-[11px] font-medium bg-[#1a1a1a] text-[#ececec] border border-[#3b3b3b]";
+            const inactiveCls = "px-2.5 py-1 rounded text-[11px] font-medium text-[#7a7a7a] border border-transparent hover:text-[#ececec]";
+
+            if (view === 'chat') {
+                chatView.classList.remove('hidden');
+                dashView.classList.add('hidden');
+                btnChat.className = activeCls;
+                btnDash.className = inactiveCls;
+                pathLabel.textContent = '/chat';
+            } else {
+                chatView.classList.add('hidden');
+                dashView.classList.remove('hidden');
+                btnChat.className = inactiveCls;
+                btnDash.className = activeCls;
+                pathLabel.textContent = '/admin/dashboard';
+            }
+        }
+
+        function resolveHitlDemo(decision) {
+            const badge = document.getElementById('hitl-badge');
+            const text = document.getElementById('hitl-text');
+            const actions = document.getElementById('hitl-actions');
+            const glow = document.getElementById('hitl-glow');
+
+            if (decision === 'approve') {
+                glow.className = 'absolute inset-0 glow-green pointer-events-none';
+                badge.className = 'text-[10px] font-mono-tech uppercase tracking-wider text-green-400 flex items-center gap-1.5';
+                badge.innerHTML = '<i class="ph-fill ph-check-circle text-[13px]"></i> Approved';
+                text.innerHTML = 'Archived <strong class="text-[#ececec]">Kei</strong>. Revenue history preserved.';
+            } else {
+                glow.className = 'absolute inset-0 pointer-events-none';
+                badge.className = 'text-[10px] font-mono-tech uppercase tracking-wider text-[#7a7a7a] flex items-center gap-1.5';
+                badge.innerHTML = '<i class="ph-fill ph-x-circle text-[13px]"></i> Rejected';
+                text.innerHTML = 'Cancelled. <strong class="text-[#ececec]">Kei</strong> remains active.';
+            }
+
+            actions.innerHTML = `<button onclick="resetHitlDemo()" class="text-[11px] font-mono-tech text-cyan-400 hover:underline">Reset</button>`;
+        }
+
+        function resetHitlDemo() {
+            document.getElementById('hitl-glow').className = 'absolute inset-0 glow-orange pointer-events-none';
+            const badge = document.getElementById('hitl-badge');
+            badge.className = 'text-[10px] font-mono-tech uppercase tracking-wider text-orange-400 flex items-center gap-1.5';
+            badge.innerHTML = '<i class="ph-fill ph-shield-warning text-[13px]"></i> Admin Confirmation';
+            document.getElementById('hitl-text').innerHTML = 'Move <strong class="text-[#ececec]">Kei</strong> to Archived Members?';
+            document.getElementById('hitl-actions').innerHTML = `
+                <button onclick="resolveHitlDemo('approve')" class="px-3 py-1.5 rounded-md bg-[#ececec] text-[#121212] hover:bg-white text-[11.5px] font-medium">Approve</button>
+                <button onclick="resolveHitlDemo('reject')" class="px-3 py-1.5 rounded-md bg-[#161616] border border-[#2a2a2a] text-[#ececec] hover:bg-[#252525] text-[11.5px] font-medium">Reject</button>
+            `;
+        }
+    </script>
+</body>
+</html>

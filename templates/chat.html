@@ -1,0 +1,960 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .prose strong { color: var(--text-primary); font-weight: 600; }
+    
+    /* --- Dynamic Chat Header Padding (Responsive) --- */
+    #chat-header {
+        padding-left: 3.5rem;
+        transition: padding-left 0.3s ease, opacity 0.3s ease;
+    }
+    
+    @media (min-width: 768px) {
+        #chat-header {
+            padding-left: 1.5rem; 
+        }
+        body.sidebar-collapsed #chat-header {
+            padding-left: 3.5rem; 
+        }
+    }
+
+    /* --- Chat Header Popover Override --- */
+    /* Forces this specific popover to drop down from the top rather than flying in from the side */
+    #chat-header-popover {
+        transform-origin: top left !important;
+        transform: translateY(-8px) scale(0.97) !important;
+    }
+    #chat-header-popover.open {
+        transform: translateY(0) scale(1) !important;
+    }
+
+    /* --- Smooth Centered-to-Bottom Animation --- */
+    #input-wrapper {
+        position: absolute;
+        left: 0;
+        width: calc(100% - 8px);
+        transition: bottom 0.6s cubic-bezier(0.22, 1, 0.36, 1), 
+                    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), 
+                    padding 0.6s ease;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .input-centered {
+        bottom: 50%;
+        transform: translateY(50%);
+        padding-bottom: 0;
+        background-color: transparent;
+    }
+    
+    .input-bottom {
+        bottom: 0;
+        transform: translateY(0);
+        padding-top: 1rem;
+        padding-bottom: 0.75rem;
+        background-color: var(--bg-main);
+    }
+    @media (min-width: 768px) {
+        .input-bottom { padding-bottom: 1rem; }
+    }
+
+    #ai-disclaimer {
+        transition: opacity 0.4s ease, max-height 0.4s ease, margin-top 0.4s ease;
+        overflow: hidden;
+    }
+    .input-centered #ai-disclaimer {
+        opacity: 0;
+        max-height: 0;
+        margin-top: 0;
+        pointer-events: none;
+    }
+    .input-bottom #ai-disclaimer {
+        opacity: 1;
+        max-height: 24px;
+        margin-top: 0.65rem;
+    }
+    
+    #greeting-container {
+        transition: opacity 0.4s ease, transform 0.4s ease, height 0.4s ease, margin 0.4s ease;
+        overflow: hidden;
+    }
+    
+    .greeting-visible {
+        opacity: 1;
+        transform: translateY(0);
+        height: 50px;
+        margin-bottom: 1.5rem;
+    }
+    @media (min-width: 768px) {
+        .greeting-visible {
+            height: 60px;
+            margin-bottom: 2rem;
+        }
+    }
+    
+    .greeting-hidden {
+        opacity: 0;
+        transform: translateY(-20px);
+        height: 0;
+        margin-bottom: 0;
+        pointer-events: none;
+    }
+
+    .ai-message p { margin-bottom: 1rem; }
+    .ai-message p:last-child { margin-bottom: 0; }
+
+    /* --- Markdown Rendering --- */
+    .markdown-body > *:first-child { margin-top: 0; }
+    .markdown-body > *:last-child { margin-bottom: 0; }
+    .markdown-body strong { font-weight: 600; color: #ffffff; }
+    .markdown-body em { font-style: italic; }
+    .markdown-body h1 { font-size: 1.4rem; font-weight: 600; margin: 1rem 0 0.5rem; }
+    .markdown-body h2 { font-size: 1.2rem; font-weight: 600; margin: 1rem 0 0.5rem; }
+    .markdown-body h3 { font-size: 1.05rem; font-weight: 600; margin: 0.75rem 0 0.4rem; }
+    .markdown-body ul { list-style: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .markdown-body ol { list-style: decimal; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .markdown-body li { margin-bottom: 0.25rem; }
+    .markdown-body a { color: #22d3ee; text-decoration: underline; }
+    .markdown-body code {
+        background: #1a1a1a; border: 1px solid #3b3b3b;
+        padding: 1px 6px; border-radius: 4px; font-size: 12.5px;
+    }
+    .markdown-body pre {
+        background: #1a1a1a; border: 1px solid #3b3b3b;
+        padding: 0.75rem 1rem; border-radius: 8px;
+        overflow-x: auto; margin: 0.75rem 0;
+    }
+    .markdown-body pre code { background: none; border: none; padding: 0; }
+    .markdown-body blockquote {
+        border-left: 3px solid #3b3b3b; padding-left: 0.75rem;
+        color: #9e9e9e; margin: 0.5rem 0;
+    }
+
+    /* Professional Multi-Page PDF Print Setup */
+    @media print {
+        @page {
+            size: A4;
+            margin: 18mm 16mm;
+        }
+
+        * {
+            box-sizing: border-box !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Unlock viewport-locked containers for multi-page flow */
+        html,
+        body,
+        #ui-scale-wrapper,
+        main,
+        section,
+        #chat-container {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            transform: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: #ffffff !important;
+            color: #111827 !important;
+        }
+
+        /* Hide UI chrome */
+        #sidebar,
+        #mobile-backdrop,
+        #input-wrapper,
+        #chat-header,
+        .expand-btn,
+        .popover,
+        .synco-modal-overlay,
+        #synco-tooltip {
+            display: none !important;
+        }
+
+        /* Show repeating centered Synco watermark */
+        #print-watermark {
+            display: flex !important;
+            position: fixed !important;
+            inset: 0 !important;
+            align-items: center !important;
+            justify-content: center !important;
+            opacity: 0.045 !important;
+            pointer-events: none !important;
+            z-index: 0 !important;
+        }
+
+        /* Show formal document header */
+        #print-doc-header {
+            display: block !important;
+            position: relative !important;
+            z-index: 1 !important;
+        }
+
+        /* Fix chat alignment & prevent right-side cut-off */
+        #chat-messages {
+            position: relative !important;
+            z-index: 1 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 1.15rem !important;
+        }
+
+        #chat-messages > div {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-right: 2px !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        /* Keep user bubbles cleanly inside the right margin */
+        #chat-messages > div.justify-end > div {
+            max-width: 75% !important;
+            margin-left: auto !important;
+            margin-right: 0 !important;
+            overflow-wrap: anywhere !important;
+            word-break: break-word !important;
+            background-color: #f3f4f6 !important;
+            border: 1px solid #d1d5db !important;
+            color: #111827 !important;
+            box-shadow: none !important;
+        }
+
+        /* Keep AI responses & cards crisp on paper */
+        #chat-messages > div.justify-start > div {
+            max-width: 92% !important;
+            overflow-wrap: anywhere !important;
+        }
+
+        #chat-messages .rounded-xl {
+            break-inside: avoid;
+            page-break-inside: avoid;
+            background-color: #f8fafc !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #111827 !important;
+            box-shadow: none !important;
+        }
+
+        .bg-\[\#252525\] {
+            background-color: #e2e8f0 !important;
+            border-color: #cbd5e1 !important;
+            color: #111827 !important;
+        }
+
+        .text-\[\#ececec\],
+        .markdown-body,
+        .markdown-body strong {
+            color: #111827 !important;
+        }
+
+        .text-\[\#9e9e9e\],
+        .text-\[\#7a7a7a\] {
+            color: #475569 !important;
+        }
+
+        .markdown-body pre,
+        .markdown-body code {
+            background-color: #f1f5f9 !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+            white-space: pre-wrap !important;
+            word-break: break-word !important;
+        }
+    }
+</style>
+
+<section class="flex flex-col h-full relative w-full overflow-hidden">
+
+    <!-- Top Left Chat Title Header -->
+    <div id="chat-header" class="absolute top-0 left-0 w-full h-14 flex items-center z-10 bg-transparent {% if not current_session %}opacity-0 pointer-events-none{% endif %}">
+        <div class="flex items-center gap-1.5 cursor-pointer hover:bg-[rgba(255,255,255,0.04)] px-2 py-1.5 rounded-md transition-colors mt-1" onclick="openChatHeaderMenu(event, this)">
+            <span id="header-chat-title" class="text-[12.5px] text-[#ececec] font-medium truncate max-w-[200px] md:max-w-sm font-sans tracking-tight">
+                {{ current_session.title if current_session else '' }}
+            </span>
+            <i class="ph-bold ph-caret-down text-[10px] text-[#7a7a7a]"></i>
+        </div>
+    </div>
+
+    <!-- Chat Header Options Popover -->
+    <div id="chat-header-popover" class="popover" style="width: 12.5rem;" role="menu" aria-label="Chat options">
+        <div class="popover-header"><i class="ph ph-chat-teardrop"></i><span>Chat Options</span></div>
+        <button type="button" class="popover-item" onclick="handleChatHeaderAction('pin')">
+            <i class="ph ph-push-pin"></i><span>Pin Chat</span>
+        </button>
+        <button type="button" class="popover-item" onclick="handleChatHeaderAction('rename')">
+            <i class="ph ph-pencil-simple"></i><span>Rename</span>
+        </button>
+        <div class="popover-divider"></div>
+        <button type="button" class="popover-item" onclick="handleChatHeaderAction('export_pdf')">
+            <i class="ph ph-file-pdf"></i><span>Export to PDF</span>
+        </button>
+        <div class="popover-divider"></div>
+        <button type="button" class="popover-item danger" onclick="handleChatHeaderAction('delete')">
+            <i class="ph ph-trash"></i><span>Delete Chat</span>
+        </button>
+    </div>
+
+    <!-- Print-Only Watermark (Repeats on every PDF page via position: fixed) -->
+    <div id="print-watermark" class="hidden" aria-hidden="true">
+        <svg viewBox="-200 -200 400 400" style="width: 340px; height: 340px; fill: none; stroke: #000000; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round;">
+            <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+            <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+        </svg>
+    </div>
+
+    <!-- Print-Only Formal Document Header -->
+    <div id="print-doc-header" class="hidden">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #111827; padding-bottom: 12px; margin-bottom: 24px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <svg viewBox="-200 -200 400 400" style="width: 26px; height: 26px; fill: none; stroke: #111827; stroke-width: 22; stroke-linecap: round; stroke-linejoin: round;">
+                    <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+                    <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+                </svg>
+                <div>
+                    <div style="font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #111827; line-height: 1.1;">Synco</div>
+                    <div style="font-size: 10px; color: #64748b; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 2px;">Conversation Transcript</div>
+                </div>
+            </div>
+            <div style="text-align: right; font-size: 10.5px; color: #475569; line-height: 1.4;">
+                <div id="print-session-title" style="font-weight: 600; color: #111827;">{{ current_session.title if current_session else 'Untitled Chat' }}</div>
+                <div id="print-timestamp"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat History -->
+    <div id="chat-container" class="flex-1 overflow-y-auto px-4 pb-36 pt-16 flex flex-col items-center">
+    <div id="chat-messages" class="w-full max-w-3xl flex flex-col gap-6 md:gap-7">
+
+        {% if messages %}
+            {% for msg in messages %}
+
+                {% if msg.role == 'user' %}
+                    <!-- User Message -->
+                    <div class="flex w-full justify-end">
+                        <div class="bg-[#2a2a2a] border border-[#3b3b3b] text-[#ececec] px-4 md:px-5 py-2.5 rounded-2xl rounded-tr-sm max-w-[90%] md:max-w-[75%] text-[13.5px] leading-relaxed shadow-sm font-sans">
+                            {{ msg.content }}
+                        </div>
+                    </div>
+
+                {% elif msg.role == 'assistant' %}
+                    <!-- AI Message -->
+                    <div class="flex w-full justify-start">
+                        <div class="text-[#ececec] text-[13.5px] leading-relaxed max-w-[95%] md:max-w-[85%] ai-message font-sans">
+                            <div class="saved-message-content"
+                                 data-content="{{ msg.content | e }}"></div>
+                        </div>
+                    </div>
+                {% endif %}
+
+            {% endfor %}
+        {% endif %}
+
+    </div>
+</div>
+
+    <!-- Chat Input Area -->
+    <div id="input-wrapper" class="px-3 md:px-4 {% if not messages %}input-centered{% else %}input-bottom{% endif %}">
+        
+        <!-- Greeting -->
+        <div id="greeting-container" class="w-full max-w-3xl text-center flex flex-col items-center justify-center {% if not messages %}greeting-visible{% else %}greeting-hidden{% endif %}">
+            <h1 class="text-2xl md:text-3xl text-[#ececec] font-sans font-medium tracking-tight">
+                What's on the <span class="italic text-[#9e9e9e]">agenda?</span>
+            </h1>
+        </div>
+
+        <!-- Input Box -->
+        <div class="w-full max-w-3xl rounded-xl flex items-end p-2 pb-2 pl-3 md:pl-4 shadow-sm border transition-colors focus-within:border-[#7a7a7a]" style="background-color: #1a1a1a; border-color: #2a2a2a;">
+            <textarea id="chat-input" rows="1" class="flex-1 bg-transparent border-0 focus:ring-0 outline-none text-[#ececec] py-1.5 text-[13.5px] max-h-32 resize-none placeholder-[#7a7a7a] font-sans" placeholder="Message Synco..."></textarea>
+            <button id="chat-submit" class="w-7 h-7 flex items-center justify-center rounded-md bg-[#ececec] text-[#252525] hover:bg-white transition-colors mb-0.5 ml-1 md:ml-2 shrink-0">
+                <i class="ph-bold ph-arrow-up text-[13px]"></i>
+            </button>
+        </div>
+
+        <!-- AI Disclaimer -->
+        <p id="ai-disclaimer" class="text-[11px] text-[#7a7a7a] font-sans text-center select-none">
+            Synco is AI and can make mistakes.
+        </p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script>
+    const chatInput = document.getElementById('chat-input');
+    const chatSubmit = document.getElementById('chat-submit');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatContainer = document.getElementById('chat-container');
+    const inputWrapper = document.getElementById('input-wrapper');
+    const greetingContainer = document.getElementById('greeting-container');
+    const chatHeader = document.getElementById('chat-header');
+    const headerTitle = document.getElementById('header-chat-title');
+    
+    const sessionStr = "{{ current_session.id if current_session else '' }}";
+    let currentSessionId = sessionStr ? parseInt(sessionStr) : null;
+
+    // --- Header Dropdown Logic ---
+    window.openChatHeaderMenu = function(e, btnEl) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const panel = document.getElementById('chat-header-popover');
+        if (!panel) return;
+
+        // If already open, close it immediately and stop
+        if (panel.classList.contains('open')) {
+            panel.classList.remove('open');
+            return;
+        }
+
+        // Close any open sidebar popovers first
+        document.querySelectorAll('.popover.open').forEach(p => p.classList.remove('open'));
+
+        // Sync Pin / Unpin label with the sidebar row
+        const row = document.querySelector(`.session-row[data-session-id="${currentSessionId}"]`);
+        const isPinned = row && row.dataset.sessionPinned === 'true';
+        const pinSpan = panel.querySelector('[onclick*="pin"] span');
+        if (pinSpan) pinSpan.textContent = isPinned ? 'Unpin Chat' : 'Pin Chat';
+
+        const rect = btnEl.getBoundingClientRect();
+        const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+
+        panel.style.top = ((rect.bottom / scale) + 4) + 'px';
+        panel.style.left = (rect.left / scale) + 'px';
+        panel.style.bottom = 'auto';
+        panel.style.right = 'auto';
+
+        panel.classList.add('open');
+    };
+
+        window.handleChatHeaderAction = function(action) {
+        const panel = document.getElementById('chat-header-popover');
+        if (panel) panel.classList.remove('open');
+        if (!currentSessionId) return;
+
+        if (action === 'export_pdf') {
+            const printTitle = document.getElementById('print-session-title');
+            const printTime = document.getElementById('print-timestamp');
+            if (printTitle) printTitle.textContent = headerTitle.textContent.trim() || 'Untitled Chat';
+            if (printTime) {
+                printTime.textContent = 'Exported ' + new Date().toLocaleString([], {
+                    year: 'numeric', month: 'short', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            }
+            window.print();
+            return;
+        }
+
+        // Reuse base.html's session popover actions & modals
+        window.activeSessionId = currentSessionId;
+        if (typeof window.handleSessionAction === 'function') {
+            window.handleSessionAction(action);
+        }
+    };
+
+    // Close header menu when clicking outside or pressing Escape
+    document.addEventListener('click', (e) => {
+        const panel = document.getElementById('chat-header-popover');
+        const headerTrigger = document.querySelector('#chat-header [onclick*="openChatHeaderMenu"]');
+        if (panel && panel.classList.contains('open') && !panel.contains(e.target) && (!headerTrigger || !headerTrigger.contains(e.target))) {
+            panel.classList.remove('open');
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const panel = document.getElementById('chat-header-popover');
+            if (panel) panel.classList.remove('open');
+        }
+    });
+
+    // --- Markdown Rendering ---
+    marked.setOptions({ breaks: true, gfm: true }); 
+
+    function renderMarkdown(text) {
+        const html = marked.parse(text || '');
+        return DOMPurify.sanitize(html);
+    }
+
+    function escapeHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    window.onload = () => {
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    };
+
+    window.createNewChat = function() {
+        const folder = document.getElementById('agent-desk-folder');
+
+        currentSessionId = null;
+        window.history.replaceState(null, '', '/chat');
+
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.temp-chat-wrapper').forEach(chat => chat.remove());
+
+        const newWrapper = document.createElement('div');
+        newWrapper.className = 'relative group w-full flex items-center justify-between temp-chat-wrapper';
+        newWrapper.innerHTML = `
+            <a href="#" class="nav-item active w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] pr-8" onclick="event.preventDefault()">
+                <i class="ph ph-chat-teardrop text-[14px] shrink-0"></i>
+                <span class="truncate sidebar-text temp-chat-title">New Chat</span>
+            </a>
+            <button onclick="openSessionMenu(event, 'temp', this)" class="absolute right-1 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-[#3a3a3a] text-[#7a7a7a] hover:text-[#ececec] sidebar-extra shrink-0 temp-chat-kebab">
+                <i class="ph-bold ph-dots-three-vertical text-[14px]"></i>
+            </button>
+        `;
+        
+        if(folder) {
+            folder.style.display = 'flex';
+            const caret = document.getElementById('agent-desk-folder-caret');
+            if (caret) caret.style.transform = 'rotate(0deg)';
+            folder.insertBefore(newWrapper, folder.firstChild);
+        }
+
+        chatMessages.innerHTML = '';
+        inputWrapper.classList.add('input-centered');
+        inputWrapper.classList.remove('input-bottom');
+        greetingContainer.classList.add('greeting-visible');
+        greetingContainer.classList.remove('greeting-hidden');
+        
+        chatHeader.classList.add('opacity-0', 'pointer-events-none');
+        headerTitle.innerText = '';
+        
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+        chatInput.focus();
+        
+        if (window.innerWidth < 768 && document.body.classList.contains('sidebar-mobile-open')) {
+            document.body.classList.remove('sidebar-mobile-open');
+        }
+    };
+
+    function generateMemberCard(member) {
+        const initial = member.name.charAt(0).toUpperCase();
+        const statusLower = (member.status || '').toLowerCase();
+        
+        let statusColor = 'bg-green-400';
+        let statusBg = 'bg-green-500/10 text-green-400 border-green-500/20';
+        let pulsing = '';
+        
+        if (statusLower.includes('expir') && statusLower !== 'expired') {
+            statusColor = 'bg-orange-400';
+            statusBg = 'bg-orange-500/10 text-orange-400 border-orange-500/20';
+            pulsing = 'animate-pulse';
+        } else if (statusLower === 'expired') {
+            statusColor = 'bg-red-400';
+            statusBg = 'bg-red-500/10 text-red-400 border-red-500/20';
+        }
+
+        const timeString = member.time || new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+        return `
+            <div class="mt-3 mb-1 w-full min-w-[280px] max-w-sm rounded-xl border border-[#3b3b3b] bg-[#1a1a1a] p-4 shadow-md font-sans">
+                <div class="flex justify-between items-start mb-3.5">
+                    <div class="text-[9px] font-bold tracking-widest uppercase text-[#7a7a7a] flex items-center gap-1.5">
+                        <i class="ph-fill ph-check-circle text-cyan-500 text-[12px]"></i>
+                        ${member.action || 'Log Successful'}
+                    </div>
+                    <div class="text-[10px] text-[#7a7a7a] font-medium">${timeString}</div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold text-[#ececec] bg-[#252525] border border-[#3b3b3b]">
+                        ${initial}
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[14px] font-medium text-[#ececec] leading-tight">${member.name}</span>
+                        <span class="text-[11.5px] text-[#9e9e9e] mt-0.5">${member.plan || 'Standard Plan'}</span>
+                    </div>
+                </div>
+                
+                <div class="mt-4 pt-3 border-t border-[#2a2a2a] flex justify-between items-center">
+                    <span class="text-[11px] text-[#7a7a7a]">System Status</span>
+                    <span class="px-2 py-0.5 rounded-[4px] text-[10px] font-medium tracking-wide uppercase flex items-center gap-1.5 border ${statusBg}">
+                        <span class="w-1.5 h-1.5 rounded-full ${statusColor} ${pulsing}"></span>
+                        ${member.status}
+                    </span>
+                </div>
+            </div>
+        `;
+    }
+
+    // --- Admin Confirmation Card Generator (Multi-State) ---
+    function generateConfirmationCard(data) {
+        if (data.type === 'confirmation_approved') {
+            return `
+                <div class="mt-3 mb-1 w-full min-w-[280px] max-w-sm rounded-xl border border-green-500/30 bg-[#1a1a1a] p-4 shadow-md font-sans">
+                    <div class="flex items-center gap-2 text-green-400">
+                        <i class="ph-fill ph-check-circle text-[16px]"></i>
+                        <span class="text-[11px] font-bold tracking-widest uppercase">Action Completed</span>
+                    </div>
+                    <div class="text-[13px] text-[#ececec] mt-2 block mb-1">Target: ${data.name}</div>
+                    <div class="text-[12.5px] text-[#9e9e9e] mt-1">Successfully executed.</div>
+                </div>`;
+        }
+        
+        if (data.type === 'confirmation_rejected') {
+            return `
+                <div class="mt-3 mb-1 w-full min-w-[280px] max-w-sm rounded-xl border border-[#3b3b3b] bg-[#1a1a1a] p-4 shadow-md font-sans">
+                    <div class="flex items-center gap-2 text-[#7a7a7a]">
+                        <i class="ph-fill ph-x-circle text-[16px]"></i>
+                        <span class="text-[11px] font-bold tracking-widest uppercase">Action Rejected</span>
+                    </div>
+                    <div class="text-[13px] text-[#ececec] mt-2 block mb-1">Target: ${data.name}</div>
+                    <div class="text-[12.5px] text-[#7a7a7a] mt-1">Request was denied by Admin.</div>
+                </div>`;
+        }
+
+        // Default Pending State (Requires Action)
+        return `
+            <div class="mt-3 mb-1 w-full min-w-[280px] max-w-sm rounded-xl border border-red-500/30 bg-[#1a1a1a] p-4 shadow-md font-sans">
+                <div class="flex items-center gap-2 mb-3 text-red-400">
+                    <i class="ph-fill ph-warning-circle text-[16px]"></i>
+                    <span class="text-[11px] font-bold tracking-widest uppercase">Admin Approval Required</span>
+                </div>
+                
+                <div class="text-[13px] text-[#ececec] mb-4">
+                    <span class="font-medium text-[#ececec] block mb-1">Target: ${data.name}</span>
+                    <span class="text-[#9e9e9e]">${data.description || 'Are you sure you want to proceed with this action?'}</span>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <button onclick="executeAdminAction('${data.action}', '${data.name}', 'approve', this)" class="flex-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 text-[12px] font-medium py-1.5 rounded-md transition-colors flex justify-center items-center gap-1.5">
+                        <i class="ph-bold ph-check"></i> Approve
+                    </button>
+                    <button onclick="executeAdminAction('${data.action}', '${data.name}', 'reject', this)" class="flex-1 bg-[#2a2a2a] hover:bg-[#3a3a3a] text-[#ececec] border border-[#3b3b3b] text-[12px] font-medium py-1.5 rounded-md transition-colors flex justify-center items-center gap-1.5">
+                        <i class="ph-bold ph-x"></i> Reject
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    // --- Secure Action Executor (Upgraded for Reject States) ---
+    window.executeAdminAction = async function(action, targetName, decision, btnElement) {
+        const originalText = btnElement.innerHTML;
+        btnElement.innerHTML = `<i class="ph ph-spinner animate-spin text-[14px]"></i>`;
+        btnElement.disabled = true;
+
+        try {
+            const response = await fetch('/api/admin/execute-action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    action: action, 
+                    target: targetName,
+                    decision: decision,
+                    session_id: currentSessionId // Sent to backend to rewrite DB text
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                const card = btnElement.closest('.mt-3');
+                if (decision === 'approve') {
+                    card.className = "mt-3 mb-1 w-full min-w-[280px] max-w-sm rounded-xl border border-green-500/30 bg-[#1a1a1a] p-4 shadow-md font-sans";
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2 text-green-400">
+                            <i class="ph-fill ph-check-circle text-[16px]"></i>
+                            <span class="text-[11px] font-bold tracking-widest uppercase">Action Completed</span>
+                        </div>
+                        <div class="text-[13px] text-[#ececec] mt-2 block mb-1">Target: ${targetName}</div>
+                        <div class="text-[12.5px] text-[#9e9e9e] mt-1">${result.message}</div>
+                    `;
+                } else {
+                    card.className = "mt-3 mb-1 w-full min-w-[280px] max-w-sm rounded-xl border border-[#3b3b3b] bg-[#1a1a1a] p-4 shadow-md font-sans";
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2 text-[#7a7a7a]">
+                            <i class="ph-fill ph-x-circle text-[16px]"></i>
+                            <span class="text-[11px] font-bold tracking-widest uppercase">Action Rejected</span>
+                        </div>
+                        <div class="text-[13px] text-[#ececec] mt-2 block mb-1">Target: ${targetName}</div>
+                        <div class="text-[12.5px] text-[#7a7a7a] mt-1">Request was denied by Admin.</div>
+                    `;
+                }
+            } else {
+                alert("Action Failed: " + result.detail);
+                btnElement.innerHTML = originalText;
+                btnElement.disabled = false;
+            }
+        } catch (error) {
+            alert("Network error: Could not reach the server.");
+            btnElement.innerHTML = originalText;
+            btnElement.disabled = false;
+        }
+    };
+
+    // --- Advanced Card Parser & Generator ---
+    function extractCardData(content) {
+        let text = content || '';
+        let cards = [];
+
+        // 1. Standard <card> parsing (handles multiple cards)
+        const cardRegex = /<card>\s*([\s\S]*?)\s*<\/card>/gi;
+        let match;
+        while ((match = cardRegex.exec(text)) !== null) {
+            try {
+                // Clean accidental markdown blockticks inside tags
+                const cleanJson = match[1].replace(/```json|```/g, '').trim(); 
+                const data = JSON.parse(cleanJson);
+                
+                // If AI grouped them into a "members" array, split them into individual cards
+                if (data.members && Array.isArray(data.members)) {
+                    data.members.forEach(n => cards.push({ ...data, name: n }));
+                } else if (data.name) {
+                    cards.push(data);
+                }
+            } catch (e) {
+                console.error("Failed to parse card tag:", e);
+            }
+        }
+        
+        // Strip the extracted cards from the conversational text
+        text = text.replace(/<card>\s*([\s\S]*?)\s*<\/card>/gi, '').trim();
+
+        // 2. Aggressive Fallback: If AI forgot <card> tags and dumped raw JSON
+        if (cards.length === 0) {
+            const rawJsonMatch = text.match(/\{[\s\S]*"action"[\s\S]*\}/);
+            if (rawJsonMatch) {
+                try {
+                    const cleanRaw = rawJsonMatch[0].replace(/```json|```/g, '').trim();
+                    const data = JSON.parse(cleanRaw);
+                    
+                    if (data.members && Array.isArray(data.members)) {
+                        data.members.forEach(n => cards.push({ ...data, name: n }));
+                        text = text.replace(rawJsonMatch[0], '').trim();
+                    } else if (data.name) {
+                        cards.push(data);
+                        text = text.replace(rawJsonMatch[0], '').trim();
+                    }
+                } catch (e) {
+                    // Not valid JSON, ignore
+                }
+            }
+        }
+
+        return { text, cards };
+    }
+
+    // Process old messages on page load
+    document.querySelectorAll('.saved-message-content').forEach(element => {
+        const originalContent = element.dataset.content || '';
+        const { text, cards } = extractCardData(originalContent);
+
+        element.replaceChildren();
+
+        if (text) {
+            const textNode = document.createElement('div');
+            textNode.className = 'markdown-body';
+            textNode.innerHTML = renderMarkdown(text);
+            element.appendChild(textNode);
+        }
+
+        if (cards && cards.length > 0) {
+            cards.forEach(cardData => {
+                const cardWrapper = document.createElement('div');
+                if (cardData.type && cardData.type.startsWith('confirmation')) {
+                    cardWrapper.innerHTML = generateConfirmationCard(cardData);
+                } else {
+                    cardWrapper.innerHTML = generateMemberCard(cardData);
+                }
+                element.appendChild(cardWrapper);
+            });
+        }
+    });
+
+    // Process new incoming messages
+    function appendMessage(text, sender = 'user', cardData = null) {
+        const div = document.createElement('div');
+        div.className = "flex w-full opacity-0 translate-y-2 transition-all duration-300";
+        
+        let contentHtml = "";
+        let cardsToRender = [];
+
+        if (sender === 'user') {
+            contentHtml = escapeHtml(text);
+        } else {
+            // Extract cards FIRST before DOMPurify destroys the <card> tags
+            const extracted = extractCardData(text);
+            // Only render markdown/purify on the leftover conversational text
+            contentHtml = extracted.text ? `<div class="markdown-body">${renderMarkdown(extracted.text)}</div>` : '';
+            cardsToRender = extracted.cards;
+        }
+        
+        // Fallback for explicit backend card_data (if provided)
+        if (cardData) {
+            if (Array.isArray(cardData)) cardsToRender.push(...cardData);
+            else cardsToRender.push(cardData);
+        }
+
+        // ROUTE: Render any UI cards found based on their type
+        if (cardsToRender.length > 0) {
+            cardsToRender.forEach(c => {
+                if (c.type === 'confirmation') {
+                    contentHtml += generateConfirmationCard(c);
+                } else {
+                    contentHtml += generateMemberCard(c);
+                }
+            });
+        }
+
+        if (sender === 'user') {
+            div.classList.add('justify-end');
+            div.innerHTML = `
+                <div class="bg-[#2a2a2a] border border-[#3b3b3b] text-[#ececec] px-4 md:px-5 py-2.5 rounded-2xl rounded-tr-sm max-w-[90%] md:max-w-[75%] text-[13.5px] leading-relaxed shadow-sm font-sans" style="white-space: pre-wrap;">${contentHtml}</div>
+            `;
+        } else {
+            div.classList.add('justify-start');
+            div.innerHTML = `
+                <div class="text-[#ececec] text-[13.5px] leading-relaxed max-w-[95%] md:max-w-[85%] ai-message font-sans flex flex-col items-start">
+                    ${contentHtml}
+                </div>
+            `;
+        }
+        
+        chatMessages.appendChild(div);
+        
+        requestAnimationFrame(() => div.classList.remove('opacity-0', 'translate-y-2'));
+        setTimeout(() => chatContainer.scrollTop = chatContainer.scrollHeight, 50);
+    }
+
+    async function handleSend() {
+        const text = chatInput.value.trim();
+        if (!text) return;
+        
+        if (inputWrapper.classList.contains('input-centered')) {
+            inputWrapper.classList.remove('input-centered');
+            inputWrapper.classList.add('input-bottom');
+            greetingContainer.classList.remove('greeting-visible');
+            greetingContainer.classList.add('greeting-hidden');
+        }
+        
+        appendMessage(text, 'user');
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+        
+        const loadingId = 'loading-' + Date.now();
+        const loadingHtml = `
+            <div class="flex items-center gap-2.5 text-[#7a7a7a] font-medium font-sans text-[12.5px]">
+                <svg viewBox="-200 -200 400 400" class="w-4 h-4 animate-spin shrink-0" style="fill: none; stroke: currentColor; stroke-width: 26; stroke-linecap: round; stroke-linejoin: round;">
+                    <path d="M 0 0 A 70 70 0 0 1 98.994 -98.994 Z"/>
+                    <path d="M 0 0 A 70 70 0 0 1 -98.994 98.994 Z"/>
+                </svg>
+                Processing...
+            </div>
+        `;
+        appendMessage(loadingHtml, 'ai');
+        chatMessages.lastChild.id = loadingId;
+
+        try {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text, session_id: currentSessionId })
+            });
+
+            const data = await response.json();
+            
+            if (!currentSessionId && data.session_id) {
+                currentSessionId = data.session_id;
+                window.history.replaceState(null, '', `/chat?session_id=${currentSessionId}`);
+                
+                let tempWrapper = document.querySelector('.temp-chat-wrapper');
+                if (!tempWrapper) {
+                    const folder = document.getElementById('agent-desk-folder');
+                    if (folder) {
+                        tempWrapper = document.createElement('div');
+                        tempWrapper.className = 'session-row relative w-full';
+                        tempWrapper.innerHTML = `
+                            <a href="/chat?session_id=${currentSessionId}" class="nav-item pr-7 active" data-tooltip="${escapeHtml(data.title)}" data-tooltip-context="Chat">
+                                <span class="sb-icon"><i class="ph ph-chat-teardrop text-[15px]"></i></span>
+                                <span class="truncate sidebar-text session-title-text temp-chat-title">New Chat</span>
+                            </a>
+                            <button type="button" onclick="openSessionMenu(event, '${currentSessionId}', this)" class="session-menu-btn sidebar-extra" aria-haspopup="menu" aria-expanded="false" aria-label="Session Options">
+                                <i class="ph-bold ph-dots-three-vertical text-[14px]"></i>
+                            </button>
+                        `;
+                        folder.insertBefore(tempWrapper, folder.firstChild);
+                    }
+                } else {
+                    tempWrapper.classList.remove('temp-chat-wrapper');
+                    tempWrapper.classList.add('session-row');
+                    const link = tempWrapper.querySelector('a');
+                    if (link) {
+                        link.href = `/chat?session_id=${currentSessionId}`;
+                        link.setAttribute('data-tooltip', data.title);
+                        link.setAttribute('data-tooltip-context', 'Chat');
+                    }
+                    const kebab = tempWrapper.querySelector('button');
+                    if (kebab) {
+                        kebab.className = 'session-menu-btn sidebar-extra';
+                        kebab.setAttribute('onclick', `openSessionMenu(event, '${currentSessionId}', this)`);
+                    }
+                }
+
+                if (tempWrapper) {
+                    tempWrapper.dataset.sessionId = currentSessionId;
+                    tempWrapper.dataset.sessionTitle = data.title;
+                    tempWrapper.dataset.sessionPinned = 'false';
+
+                    const titleSpan = tempWrapper.querySelector('.temp-chat-title, .session-title-text');
+                    if (titleSpan) {
+                        titleSpan.classList.add('session-title-text');
+                        titleSpan.style.transition = 'opacity 0.2s ease';
+                        titleSpan.style.opacity = '0';
+                        setTimeout(() => {
+                            titleSpan.innerText = data.title;
+                            titleSpan.style.opacity = '1';
+                        }, 200);
+                    }
+                }
+                
+                headerTitle.innerText = data.title;
+                chatHeader.classList.remove('opacity-0', 'pointer-events-none');
+            }
+
+            document.getElementById(loadingId).remove();
+            
+            appendMessage(data.message || '', 'ai', data.card_data);
+            
+        } catch (error) {
+            if (document.getElementById(loadingId)) {
+                document.getElementById(loadingId).remove();
+            }
+            appendMessage('Connection error with AI Agent. Is Ollama running?', 'ai');
+        }
+    }
+
+    chatSubmit.addEventListener('click', handleSend);
+    chatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
+        }
+    });
+
+    chatInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+    });
+</script>
+{% endblock %}
