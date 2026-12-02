@@ -16,6 +16,7 @@ from core.background import (
 from core.admin import setup_admin
 
 IS_VERCEL = os.getenv("VERCEL") == "1"
+IS_PROD = IS_VERCEL or bool(os.getenv("DYNO"))
 
 templates = Jinja2Templates(directory="templates")
 
@@ -46,7 +47,7 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=os.getenv("SESSION_SECRET_KEY", "synco-super-secret-capstone-key"),
     max_age=86400 * 7,  # 7 days in seconds
-    https_only=IS_VERCEL,
+    https_only=IS_PROD,
 )
 
 
