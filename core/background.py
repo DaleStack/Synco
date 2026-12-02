@@ -60,12 +60,13 @@ async def update_expired_memberships():
 
 
 def start_scheduler():
-    # Runs immediately on startup, then every 15 seconds (change to minutes=5 or cron for production)
     scheduler.add_job(
         update_expired_memberships,
-        "interval",
-        seconds=15,
-        next_run_time=datetime.now(),
+        "cron",
+        hour=0,
+        minute=0,
+        timezone=PH_TZ,
+        misfire_grace_time=3600,  # Still runs if the dyno wakes up slightly past midnight
     )
     scheduler.start()
 
