@@ -19,6 +19,7 @@ dependencies = [
     "python-multipart>=0.0.32",
     "sqladmin>=0.32.0",
     "sqlalchemy[asyncio]>=2.1.4",
+    "uvicorn>=0.54.0",
     "wtforms>=3.2.2",
 ]
 

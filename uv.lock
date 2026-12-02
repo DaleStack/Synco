@@ -1895,6 +1895,7 @@ dependencies = [
     { name = "python-multipart" },
     { name = "sqladmin" },
     { name = "sqlalchemy", extra = ["asyncio"] },
+    { name = "uvicorn" },
     { name = "wtforms" },
 ]
 
@@ -1922,6 +1923,7 @@ requires-dist = [
     { name = "python-multipart", specifier = ">=0.0.32" },
     { name = "sqladmin", specifier = ">=0.32.0" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.4" },
+    { name = "uvicorn", specifier = ">=0.54.0" },
     { name = "wtforms", specifier = ">=3.2.2" },
 ]
 
