@@ -4,19 +4,12 @@
 <style>
     .prose strong { color: var(--text-primary); font-weight: 600; }
     
-    /* --- Dynamic Chat Header Padding (Responsive) --- */
     #chat-header {
-        padding-left: 3.5rem;
-        transition: padding-left 0.3s ease, opacity 0.3s ease;
+    padding-left: 3.5rem;
+    transition: opacity 0.3s ease;
     }
-    
     @media (min-width: 768px) {
-        #chat-header {
-            padding-left: 1.5rem; 
-        }
-        body.sidebar-collapsed #chat-header {
-            padding-left: 3.5rem; 
-        }
+        #chat-header { padding-left: 1.5rem; }
     }
 
     /* --- Chat Header Popover Override --- */
@@ -837,9 +830,17 @@
         setTimeout(() => chatContainer.scrollTop = chatContainer.scrollHeight, 50);
     }
 
+    let isSending = false;
+
     async function handleSend() {
+        if (isSending) return;
         const text = chatInput.value.trim();
         if (!text) return;
+
+        isSending = true;
+        chatSubmit.disabled = true;
+        chatSubmit.classList.add('opacity-50', 'cursor-not-allowed');
+        chatSubmit.innerHTML = `<i class="ph ph-spinner animate-spin text-[13px]"></i>`;
         
         if (inputWrapper.classList.contains('input-centered')) {
             inputWrapper.classList.remove('input-centered');
@@ -941,6 +942,12 @@
                 document.getElementById(loadingId).remove();
             }
             appendMessage('Connection error with AI Agent. Is Ollama running?', 'ai');
+        } finally {
+            isSending = false;
+            chatSubmit.disabled = false;
+            chatSubmit.classList.remove('opacity-50', 'cursor-not-allowed');
+            chatSubmit.innerHTML = `<i class="ph-bold ph-arrow-up text-[13px]"></i>`;
+            chatInput.focus();
         }
     }
 

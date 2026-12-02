@@ -1,20 +1,18 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="px-6 py-8 w-full max-w-7xl mx-auto flex flex-col h-full overflow-hidden font-sans">
-    
-    <!-- Header -->
-    <div class="mb-6 flex justify-between items-end shrink-0">
-        <div>
-            <h1 class="text-2xl font-semibold text-[#ececec] tracking-tight">System Activity</h1>
-            <p class="text-[13px] text-[#7a7a7a] mt-1">Immutable audit ledger of all agent and staff actions.</p>
+<section class="flex flex-col h-full w-full relative" style="background-color: var(--bg-main);">
+    <div class="page-header">
+        <div class="page-title-block">
+            <h2 class="text-lg md:text-xl font-medium mb-0.5 tracking-tight text-[#ececec]">System Activity</h2>
+            <p class="text-[12.5px] text-[#7a7a7a]">Immutable audit ledger of all agent and staff actions.</p>
         </div>
     </div>
 
     <!-- Table Container -->
-    <div class="flex-1 overflow-hidden bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl shadow-sm flex flex-col">
-        <div class="overflow-y-auto flex-1">
-            <table class="w-full text-left border-collapse">
+    <div class="page-body flex-1 overflow-y-auto pt-4 pb-8 w-full">
+        <div class="w-full overflow-x-auto bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl shadow-sm">
+            <table class="w-full text-left border-collapse min-w-[680px]">
                 <thead class="sticky top-0 bg-[#1a1a1a] shadow-sm z-10">
                     <tr class="border-b border-[#2a2a2a]">
                         <th class="py-3 px-4 text-[11px] font-bold tracking-widest text-[#7a7a7a] uppercase w-48">Timestamp</th>
@@ -80,5 +78,5 @@
             </table>
         </div>
     </div>
-</div>
+</section>
 {% endblock %}

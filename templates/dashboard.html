@@ -5,18 +5,6 @@
     .inner-scroll::-webkit-scrollbar { width: 4px; }
     .inner-scroll::-webkit-scrollbar-track { background: transparent; }
     .inner-scroll::-webkit-scrollbar-thumb { background: #3b3b3b; border-radius: 4px; }
-    
-    #dashboard-header { transition: padding-left 0.3s ease; }
-    @media (min-width: 768px) {
-        #dashboard-header { padding-left: 2rem; }
-        body.sidebar-collapsed #dashboard-header { padding-left: 3.5rem; }
-    }
-    
-    #dashboard-title-block { transition: margin-left 0.3s ease; margin-left: 2.5rem; }
-    @media (min-width: 768px) {
-        #dashboard-title-block { margin-left: 0; }
-        body.sidebar-collapsed #dashboard-title-block { margin-left: 2.5rem; }
-    }
 
     /* Executive Card Aesthetics */
     .exec-card { background-color: #1a1a1a; border-color: #2a2a2a; }
@@ -311,8 +299,8 @@
     </div>
     
     <!-- 2-Tier Header Action Area -->
-    <div id="dashboard-header" class="px-4 md:px-8 pt-4 md:pt-5 pb-3 border-b shrink-0 z-10 w-full" style="border-color: #2a2a2a; background-color: var(--bg-main);">
-        <div id="dashboard-title-block" class="flex justify-between items-center">
+    <div id="dashboard-header" class="page-header">
+        <div id="dashboard-title-block" class="page-title-block flex justify-between items-center">
             <div>
                 <h2 class="text-lg md:text-xl font-medium mb-0.5 tracking-tight text-[#ececec]">Executive Overview</h2>
                 <p class="text-[12.5px] text-[#7a7a7a]">Financial analytics and active system metrics.</p>
