@@ -15,7 +15,7 @@ from core.models import SubscriptionPlan, SystemConfig
 
 load_dotenv(override=True)
 
-MODEL_NAME = "deepseek-v4.1-flash:1017"
+MODEL_NAME = "deepseek-v4.1-flash:1017-cloud"
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "https://ollama.com").rstrip("/")
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "").strip()
 
