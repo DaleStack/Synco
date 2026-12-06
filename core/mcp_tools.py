@@ -6,7 +6,24 @@ from core.models import Member, Transaction, MemberStatus, SubscriptionPlan
 from core.logger import log_activity
 
 mcp = FastMCP("Synco")
+PH_TZ = timezone(timedelta(hours=8))
 
+def get_ph_now_naive() -> datetime:
+    """Return current Philippine time as a naive datetime for consistent DB comparisons."""
+    return datetime.now(PH_TZ).replace(tzinfo=None)
+
+@mcp.tool()
+def get_current_time() -> str:
+    """
+    Returns the verified current server date and time in Philippine Time (Asia/Manila, UTC+8).
+    Always use this tool when answering questions about today's date, current time, or elapsed/remaining days.
+    """
+    now_aware = datetime.now(PH_TZ)
+    return (
+        f"Current Date: {now_aware.strftime('%A, %B %d, %Y')}\n"
+        f"Current Time: {now_aware.strftime('%I:%M %p')} (PHT / UTC+8)\n"
+        f"ISO Date: {now_aware.strftime('%Y-%m-%d')}"
+    )
 
 @mcp.tool()
 def batch_register_members(registrations: List[Dict[str, Any]]) -> str:
@@ -44,7 +61,7 @@ def batch_register_members(registrations: List[Dict[str, Any]]) -> str:
                 continue
 
             # Modern UTC datetime, stripped of tzinfo for SQLite compatibility
-            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            now = get_ph_now_naive()
             end_date = now + timedelta(days=plan.duration_days)
 
             # Smart Status Assignment: If the plan is short (e.g., 1 day), they are immediately 'expiring soon'
@@ -154,7 +171,7 @@ def renew_subscription(name: str, tier: str) -> str:
             return f"Error: Member '{name}' not found. Please register them first."
 
         current_end = member.subscription_end_date
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = get_ph_now_naive()
 
         if current_end and current_end > now:
             new_end = current_end + timedelta(days=plan.duration_days)
@@ -207,7 +224,7 @@ def check_in_member(name: str) -> str:
         if not member:
             return f"Error: Member '{name}' not found."
 
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = get_ph_now_naive()
 
         if member.subscription_end_date and member.subscription_end_date > now:
             days_left = (member.subscription_end_date - now).days
@@ -226,7 +243,7 @@ def check_in_member(name: str) -> str:
 @mcp.tool()
 def search_member_details(name: str) -> str:
     """
-    Searches for a specific gym member by name to retrieve their exact status, plan, and expiration date.
+    Searches for a specific gym member by name to retrieve their exact status, registration age, and expiration date.
     """
     db = SessionLocal()
     try:
@@ -235,28 +252,48 @@ def search_member_details(name: str) -> str:
         if not member:
             return f"No member found matching the name '{name}'."
 
-        expiry = (
-            member.subscription_end_date.strftime("%Y-%m-%d")
-            if member.subscription_end_date
-            else "No expiration set"
-        )
+        now = get_ph_now_naive()
         status_val = (
             member.status.value
             if hasattr(member.status, "value")
             else str(member.status)
         )
 
+        registered_str = (
+            member.created_at.strftime("%Y-%m-%d")
+            if member.created_at
+            else "Unknown"
+        )
+        days_since_reg = (
+            max(0, (now.date() - member.created_at.date()).days)
+            if member.created_at
+            else None
+        )
+
+        if member.subscription_end_date:
+            expiry_str = member.subscription_end_date.strftime("%Y-%m-%d")
+            days_left = (member.subscription_end_date.date() - now.date()).days
+            expiry_line = f"Subscription Expires: {expiry_str} ({days_left} days from today)"
+        else:
+            expiry_line = "Subscription Expires: No expiration set"
+
+        reg_line = (
+            f"Registered On: {registered_str} ({days_since_reg} days ago)"
+            if days_since_reg is not None
+            else f"Registered On: {registered_str}"
+        )
+
         return (
             f"Found Member: {member.name}\n"
             f"Status: {status_val.capitalize()}\n"
-            f"Subscription Expires: {expiry}"
+            f"{reg_line}\n"
+            f"{expiry_line}"
         )
     except Exception as e:
         print(f"TOOL ERROR (search): {str(e)}")
         return f"Database error during search: {str(e)}"
     finally:
         db.close()
-
 
 @mcp.tool()
 def get_expiring_members(days_out: int = 7) -> str:
@@ -265,7 +302,7 @@ def get_expiring_members(days_out: int = 7) -> str:
     """
     db = SessionLocal()
     try:
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = get_ph_now_naive()
         target_date = now + timedelta(days=days_out)
 
         expiring = (
@@ -308,7 +345,7 @@ def reconcile_member_statuses() -> str:
     AGENT_USER_ID = 1
 
     try:
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = get_ph_now_naive()
         warning_threshold = now + timedelta(hours=24)  # 24-hour warning window
 
         expired_count = 0
@@ -360,3 +397,4 @@ def reconcile_member_statuses() -> str:
         return f"Database error during reconciliation: {str(e)}"
     finally:
         db.close()
+

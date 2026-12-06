@@ -51,6 +51,9 @@ class Member(Base):
     status: Mapped[MemberStatus] = mapped_column(
         SQLEnum(MemberStatus), default=MemberStatus.expired
     )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
     subscription_end_date: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 
     # Relationships
