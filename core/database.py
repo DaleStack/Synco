@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from sqlalchemy.pool import NullPool
 
-load_dotenv()
+load_dotenv(override=True)
 
 raw_url = os.getenv("DATABASE_URL", "sqlite:///./synco.db").strip()
 
