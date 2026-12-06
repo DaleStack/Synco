@@ -315,14 +315,13 @@
     /* --- Hanging Tree Sub-Menu --- */
     #prompt-tree {
         width: 100%;
-        max-width: 30rem;
+        max-width: 36rem;
         margin-top: 0.5rem;
         padding-left: 1.25rem;
         transition: opacity 0.25s ease, max-height 0.3s ease, margin-top 0.25s ease;
         overflow: hidden;
     }
-    #prompt-tree.closed,
-    .input-bottom #prompt-tree {
+    #prompt-tree.closed {
         opacity: 0;
         max-height: 0;
         margin-top: 0;
@@ -332,6 +331,12 @@
         opacity: 1;
         max-height: 220px;
         pointer-events: auto;
+    }
+    .input-bottom #prompt-tree {
+        opacity: 0 !important;
+        max-height: 0 !important;
+        margin-top: 0 !important;
+        pointer-events: none !important;
     }
 
     .tree-list {
@@ -713,6 +718,8 @@
         }
 
         chatMessages.innerHTML = '';
+        closePromptTree();
+        closeSlashMenu();
         inputWrapper.classList.add('input-centered');
         inputWrapper.classList.remove('input-bottom');
         greetingContainer.classList.add('greeting-visible');
@@ -1105,7 +1112,7 @@
                             <i class="ph ${item.icon} text-[14px] shrink-0"></i>
                             <span class="font-medium text-[#ececec] shrink-0">${item.label}</span>
                         </div>
-                        <span class="text-[11px] font-mono text-[#7a7a7a] truncate">${escapeHtml(item.preview)}</span>
+                        <span class="text-[11px] font-mono text-[#7a7a7a] truncate min-w-0 text-right">${escapeHtml(item.preview)}</span>
                     </button>
                 `).join('')}
             </div>
@@ -1348,6 +1355,9 @@
         if (isSending) return;
         const text = chatInput.value.trim();
         if (!text) return;
+
+        closePromptTree();
+        closeSlashMenu();
 
         isSending = true;
         chatSubmit.disabled = true;
