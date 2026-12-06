@@ -13,15 +13,6 @@
     /* Layout Transitions */
     .modal-overlay { transition: opacity 0.2s ease-in-out; }
     .modal-content-box { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
-    
-    #members-title-block {
-        transition: margin-left 0.3s ease;
-        margin-left: 2.5rem; 
-    }
-    @media (min-width: 768px) {
-        #members-title-block { margin-left: 0; }
-        body.sidebar-collapsed #members-title-block { margin-left: 2.5rem; }
-    }
 
     th { font-weight: 500; }
     .table-row { transition: background-color 0.15s ease; }
@@ -36,10 +27,10 @@
 <section class="flex flex-col h-full w-full relative" style="background-color: var(--bg-main);">
     
     <!-- Header Area -->
-    <div class="px-4 md:px-8 pt-4 md:pt-5 pb-3 border-b flex flex-col gap-3 shrink-0 z-10 w-full" style="border-color: #2a2a2a; background-color: var(--bg-main);">
+    <div class="page-header flex flex-col gap-3">
         
         <!-- Title Block -->
-        <div id="members-title-block" class="flex items-center justify-between">
+        <div id="members-title-block" class="page-title-block flex items-center justify-between">
             <div>
                 <div class="flex items-center gap-2.5 mb-0.5">
                     <h2 class="text-lg md:text-xl font-medium tracking-tight text-[#ececec]">Archived Members</h2>
@@ -173,19 +164,56 @@
         return `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide uppercase whitespace-nowrap inline-flex items-center ${badgeStyle}">${rawTier}</span>`;
     }
 
-    async function fetchMembers() {
-        const query = document.getElementById('search-input').value;
-        // EXACT FIX: We force status_filter=Archived
-        const url = `/api/members/list?page=${currentPage}&limit=${rowsPerPage}&search=${encodeURIComponent(query)}&tab=All&status_filter=Archived&tier_filter=All&sort_col=${currentSortCol}&sort_asc=${sortAscending}`;
-        
-        try {
-            const res = await fetch(url);
-            const data = await res.json();
-            renderTable(data);
-        } catch (error) {
-            showToast("Failed to fetch archives.", "error");
-        }
+    
+
+    let activeFetchController = null;
+
+async function fetchMembers() {
+    if (activeFetchController) activeFetchController.abort();
+    activeFetchController = new AbortController();
+
+    const tbody = document.getElementById('table-body');
+    const emptyState = document.getElementById('empty-state');
+    const table = document.getElementById('members-table');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    // Show immediate loading state & block pagination spam
+    if (emptyState) emptyState.style.display = 'none';
+    if (table) table.style.display = 'table';
+    if (prevBtn) prevBtn.disabled = true;
+    if (nextBtn) nextBtn.disabled = true;
+    if (tbody) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="py-12 text-center text-[#7a7a7a] text-[12.5px]">
+                    <div class="inline-flex items-center gap-2">
+                        <i class="ph ph-spinner animate-spin text-base"></i>
+                        <span>Fetching records...</span>
+                    </div>
+                </td>
+            </tr>`;
     }
+    window.syncoUI?.startProgress();
+
+    const query = document.getElementById('search-input').value;
+    const url = `/api/members/list?page=${currentPage}&limit=${rowsPerPage}&search=${encodeURIComponent(query)}&tab=All&status_filter=Archived&tier_filter=All&sort_col=${currentSortCol}&sort_asc=${sortAscending}`;
+
+    try {
+        const res = await fetch(url, { signal: activeFetchController.signal });
+        const data = await res.json();
+        renderTable(data);
+    } catch (error) {
+        if (error.name === 'AbortError') return;
+        showToast("Failed to fetch member data.", "error");
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-red-400 text-[12.5px]">Failed to load records. Try again.</td></tr>`;
+        }
+    } finally {
+        window.syncoUI?.doneProgress();
+    }
+}
+
 
     function renderTable(data) {
         const tbody = document.getElementById('table-body');

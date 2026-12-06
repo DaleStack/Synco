@@ -81,12 +81,13 @@
 
         .preload * { transition: none !important; }
 
+        /* Replace height: 100vh in body & #ui-scale-wrapper */
         body {
             font-family: var(--font-sans);
             background-color: var(--bg-main);
             color: var(--text-primary);
             width: 100vw;
-            height: 100vh;
+            height: 100dvh;
             overflow: hidden !important;
             margin: 0;
             padding: 0;
@@ -96,12 +97,31 @@
             display: flex;
             position: relative;
             width: calc(100vw / var(--ui-scale));
-            height: calc(100vh / var(--ui-scale));
+            height: calc(100dvh / var(--ui-scale));
             transform: scale(var(--ui-scale));
             transform-origin: top left;
             transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-                        width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-                        height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+                width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        
+
+        /* Global Top Progress Bar (Page Navigation & Background Fetches) */
+        #synco-progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2px;
+            width: 0%;
+            background: linear-gradient(90deg, #10b981, #22d3ee);
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+        }
+        #synco-progress-bar.active {
+            opacity: 1;
         }
 
         .font-editorial { font-family: var(--font-serif); }
@@ -303,6 +323,11 @@
         .session-row:hover .session-menu-btn,
         .session-menu-btn[aria-expanded="true"] { opacity: 1; }
         .session-menu-btn:hover { background-color: var(--border-color); color: var(--text-primary); }
+
+        /* Always show kebab menu on touchscreens where :hover doesn't exist */
+        @media (hover: none), (max-width: 767px) {
+            .session-menu-btn { opacity: 0.75; }
+        }
 
         /* --- Sidebar Footer (Profile + Settings) --- */
         .profile-container {
@@ -623,10 +648,11 @@
             transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .synco-modal-overlay.open .synco-modal-box { transform: scale(1); }
+        
     </style>
 </head>
 
-<body class="flex h-screen w-full antialiased text-sm preload">
+<body class="flex w-full antialiased text-sm preload">
     <div id="ui-scale-wrapper">
 
         <!-- Mobile Dimming Backdrop -->
@@ -727,6 +753,7 @@
         </aside>
 
         <main class="flex-1 relative flex flex-col h-full w-full overflow-hidden" style="background-color: var(--bg-main);">
+            <div id="synco-progress-bar" aria-hidden="true"></div>
             <button type="button" onclick="toggleSidebar()" class="expand-btn always-tooltip" data-tooltip="Open Sidebar" data-tooltip-icon="ph-sidebar-simple" aria-label="Open sidebar">
                 <i class="ph ph-sidebar-simple text-[18px]"></i>
             </button>
@@ -837,6 +864,79 @@
     </div>
 
     <script>
+        /* --- Global Loading, Progress Bar & Anti-Spam Helpers --- */
+        window.syncoUI = (function () {
+            let progressTimer = null;
+
+            function startProgress() {
+                const bar = document.getElementById('synco-progress-bar');
+                if (!bar) return;
+                clearTimeout(progressTimer);
+                bar.style.transition = 'none';
+                bar.style.width = '0%';
+                bar.classList.add('active');
+                requestAnimationFrame(() => {
+                    bar.style.transition = 'width 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+                    bar.style.width = '72%';
+                });
+            }
+
+            function doneProgress() {
+                const bar = document.getElementById('synco-progress-bar');
+                if (!bar) return;
+                bar.style.width = '100%';
+                progressTimer = setTimeout(() => {
+                    bar.classList.remove('active');
+                    setTimeout(() => { bar.style.width = '0%'; }, 200);
+                }, 180);
+            }
+
+            function setLoading(btn, isLoading, label = 'Loading...') {
+                if (!btn) return;
+                if (isLoading) {
+                    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+                    btn.disabled = true;
+                    btn.classList.add('opacity-70', 'cursor-not-allowed');
+                    btn.innerHTML = `<i class="ph ph-spinner animate-spin text-[14px]"></i><span>${label}</span>`;
+                } else {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-70', 'cursor-not-allowed');
+                    if (btn.dataset.origHtml) {
+                        btn.innerHTML = btn.dataset.origHtml;
+                        delete btn.dataset.origHtml;
+                    }
+                }
+            }
+
+            return { startProgress, doneProgress, setLoading };
+        })();
+
+        // Show progress bar & prevent link spam on full-page navigation
+        document.addEventListener('click', (e) => {
+            const link = e.target.closest('a[href]');
+            if (!link) return;
+            const href = link.getAttribute('href');
+            if (!href || href.startsWith('#') || link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) return;
+            if (link.hasAttribute('onclick')) return;
+
+            if (link.dataset.navigating === 'true') {
+                e.preventDefault();
+                return;
+            }
+            link.dataset.navigating = 'true';
+            link.classList.add('opacity-60', 'pointer-events-none');
+            window.syncoUI.startProgress();
+        });
+
+        // Reset navigation lock if user hits browser Back button (bfcache)
+        window.addEventListener('pageshow', () => {
+            window.syncoUI.doneProgress();
+            document.querySelectorAll('a[data-navigating="true"]').forEach(a => {
+                delete a.dataset.navigating;
+                a.classList.remove('opacity-60', 'pointer-events-none');
+            });
+        });
+
         window.addEventListener('DOMContentLoaded', async () => {
             const titleEl = document.getElementById('global-gym-name');
             if (!titleEl) return;
@@ -1066,53 +1166,59 @@
             window.confirmRenameSession = async function() {
                 const id = window.activeSessionId;
                 const input = document.getElementById('rename-session-input');
+                const saveBtn = document.querySelector('#rename-session-modal button[onclick*="confirmRenameSession"]');
                 const title = input.value.trim();
-                if (!id || !title) return;
+                if (!id || !title || saveBtn?.disabled) return;
 
-                const res = await fetch(`/api/chat/sessions/${id}/rename`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ title })
-                });
-                if (res.ok) {
-                    const row = document.querySelector(`.session-row[data-session-id="${id}"]`);
-                    if (row) {
-                        row.dataset.sessionTitle = title;
-                        const label = row.querySelector('.session-title-text');
-                        if (label) label.textContent = title;
-                        const link = row.querySelector('a.nav-item');
-                        if (link) link.setAttribute('data-tooltip', title);
+                window.syncoUI.setLoading(saveBtn, true, 'Saving...');
+                try {
+                    const res = await fetch(`/api/chat/sessions/${id}/rename`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ title })
+                    });
+                    if (res.ok) {
+                        const row = document.querySelector(`.session-row[data-session-id="${id}"]`);
+                        if (row) {
+                            row.dataset.sessionTitle = title;
+                            const label = row.querySelector('.session-title-text');
+                            if (label) label.textContent = title;
+                            const link = row.querySelector('a.nav-item');
+                            if (link) link.setAttribute('data-tooltip', title);
+                        }
+                        const headerTitle = document.getElementById('header-chat-title');
+                        const params = new URLSearchParams(window.location.search);
+                        const isCurrentHeaderChat =
+                            params.get('session_id') === String(id) ||
+                            (typeof currentSessionId !== 'undefined' && String(currentSessionId) === String(id));
+                        if (headerTitle && isCurrentHeaderChat) headerTitle.textContent = title;
+                        closeSessionModals();
                     }
-
-                    // In base.html -> confirmRenameSession()
-                    const headerTitle = document.getElementById('header-chat-title');
-                    const params = new URLSearchParams(window.location.search);
-                    const isCurrentHeaderChat =
-                        params.get('session_id') === String(id) ||
-                        (typeof currentSessionId !== 'undefined' && String(currentSessionId) === String(id));
-
-                    if (headerTitle && isCurrentHeaderChat) {
-                        headerTitle.textContent = title;
-                    }
-
-                    closeSessionModals();
+                } finally {
+                    window.syncoUI.setLoading(saveBtn, false);
                 }
             };
 
             window.confirmDeleteSession = async function() {
                 const id = window.activeSessionId;
-                if (!id) return;
+                const delBtn = document.querySelector('#delete-session-modal button[onclick*="confirmDeleteSession"]');
+                if (!id || delBtn?.disabled) return;
 
-                const res = await fetch(`/api/chat/sessions/${id}`, { method: 'DELETE' });
-                if (res.ok) {
-                    const params = new URLSearchParams(window.location.search);
-                    if (params.get('session_id') === String(id)) {
-                        window.location.href = '/chat';
-                    } else {
-                        const row = document.querySelector(`.session-row[data-session-id="${id}"]`);
-                        if (row) row.remove();
-                        closeSessionModals();
+                window.syncoUI.setLoading(delBtn, true, 'Deleting...');
+                try {
+                    const res = await fetch(`/api/chat/sessions/${id}`, { method: 'DELETE' });
+                    if (res.ok) {
+                        const params = new URLSearchParams(window.location.search);
+                        if (params.get('session_id') === String(id)) {
+                            window.location.href = '/chat';
+                        } else {
+                            const row = document.querySelector(`.session-row[data-session-id="${id}"]`);
+                            if (row) row.remove();
+                            closeSessionModals();
+                        }
                     }
+                } finally {
+                    window.syncoUI.setLoading(delBtn, false);
                 }
             };
 
