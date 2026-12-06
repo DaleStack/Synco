@@ -266,6 +266,158 @@
             word-break: break-word !important;
         }
     }
+
+    /* --- Quick-Action Prompt Bubbles (New Chat Only) --- */
+    #quick-prompts {
+        transition: opacity 0.35s ease, max-height 0.4s ease, margin-top 0.4s ease, transform 0.35s ease;
+        overflow: hidden;
+    }
+    .input-centered #quick-prompts {
+        opacity: 1;
+        max-height: 160px;
+        margin-top: 1rem;
+        transform: translateY(0);
+        pointer-events: auto;
+    }
+    .input-bottom #quick-prompts {
+        opacity: 0;
+        max-height: 0;
+        margin-top: 0;
+        transform: translateY(8px);
+        pointer-events: none;
+    }
+
+    .prompt-bubble {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.425rem 0.85rem;
+        border-radius: 9999px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #b4b4b4;
+        background-color: #1a1a1a;
+        border: 1px solid #2a2a2a;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+    .prompt-bubble:hover {
+        background-color: #242424;
+        border-color: #3f3f3f;
+        color: #ececec;
+        transform: translateY(-1px);
+    }
+    .prompt-bubble:active {
+        transform: translateY(0);
+    }
+
+    /* --- Hanging Tree Sub-Menu --- */
+    #prompt-tree {
+        width: 100%;
+        max-width: 30rem;
+        margin-top: 0.5rem;
+        padding-left: 1.25rem;
+        transition: opacity 0.25s ease, max-height 0.3s ease, margin-top 0.25s ease;
+        overflow: hidden;
+    }
+    #prompt-tree.closed,
+    .input-bottom #prompt-tree {
+        opacity: 0;
+        max-height: 0;
+        margin-top: 0;
+        pointer-events: none;
+    }
+    #prompt-tree.open {
+        opacity: 1;
+        max-height: 220px;
+        pointer-events: auto;
+    }
+
+    .tree-list {
+        border-left: 1px solid #333333;
+        padding-left: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .tree-branch {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        width: 100%;
+        padding: 0.45rem 0.75rem;
+        border-radius: 0.5rem;
+        background-color: #181818;
+        border: 1px solid #262626;
+        color: #b4b4b4;
+        font-size: 12px;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .tree-branch::before {
+        content: '';
+        position: absolute;
+        left: -0.75rem;
+        top: 50%;
+        width: 0.75rem;
+        height: 1px;
+        background-color: #333333;
+    }
+    .tree-branch:hover {
+        background-color: #222222;
+        border-color: #3f3f3f;
+        color: #ececec;
+    }
+
+    /* --- Slash Command Palette --- */
+    #slash-menu {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 0;
+        width: 100%;
+        max-height: 280px;
+        overflow-y: auto;
+        background-color: #181818;
+        border: 1px solid #2e2e2e;
+        border-radius: 0.75rem;
+        padding: 0.375rem;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        z-index: 50;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(6px);
+        transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s linear 0.14s;
+    }
+    #slash-menu.open {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+        transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s;
+    }
+
+    .slash-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        width: 100%;
+        padding: 0.5rem 0.65rem;
+        border-radius: 0.5rem;
+        text-align: left;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+        transition: background-color 0.1s ease;
+    }
+    .slash-item:hover,
+    .slash-item.active {
+        background-color: #262626;
+    }
 </style>
 
 <section class="flex flex-col h-full relative w-full overflow-hidden">
@@ -369,12 +521,50 @@
         </div>
 
         <!-- Input Box -->
-        <div class="w-full max-w-3xl rounded-xl flex items-end p-2 pb-2 pl-3 md:pl-4 shadow-sm border transition-colors focus-within:border-[#7a7a7a]" style="background-color: #1a1a1a; border-color: #2a2a2a;">
-            <textarea id="chat-input" rows="1" class="flex-1 bg-transparent border-0 focus:ring-0 outline-none text-[#ececec] py-1.5 text-[13.5px] max-h-32 resize-none placeholder-[#7a7a7a] font-sans" placeholder="Message Synco..."></textarea>
-            <button id="chat-submit" class="w-7 h-7 flex items-center justify-center rounded-md bg-[#ececec] text-[#252525] hover:bg-white transition-colors mb-0.5 ml-1 md:ml-2 shrink-0">
-                <i class="ph-bold ph-arrow-up text-[13px]"></i>
+        <!-- Input Box + Slash Menu Anchor -->
+        <div class="relative w-full max-w-3xl">
+            <div id="slash-menu" role="listbox" aria-label="Slash commands"></div>
+
+            <div class="w-full rounded-xl flex items-end p-2 pb-2 pl-3 md:pl-4 shadow-sm border transition-colors focus-within:border-[#7a7a7a]" style="background-color: #1a1a1a; border-color: #2a2a2a;">
+                <textarea id="chat-input" rows="1" class="flex-1 bg-transparent border-0 focus:ring-0 outline-none text-[#ececec] py-1.5 text-[13.5px] max-h-32 resize-none placeholder-[#7a7a7a] font-sans" placeholder="Message Synco... (type / for commands)"></textarea>
+                <button id="chat-submit" class="w-7 h-7 flex items-center justify-center rounded-md bg-[#ececec] text-[#252525] hover:bg-white transition-colors mb-0.5 ml-1 md:ml-2 shrink-0">
+                    <i class="ph-bold ph-arrow-up text-[13px]"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Quick-Action Starter Bubbles -->
+        <div id="quick-prompts" class="w-full max-w-3xl flex flex-wrap items-center justify-center gap-2 px-1">
+            <button type="button" class="prompt-bubble" onclick="togglePromptTree('register', this)">
+                <i class="ph ph-user-plus text-[14px] text-cyan-400"></i>
+                <span>Register member</span>
+                <i class="ph ph-caret-down text-[10px] opacity-60"></i>
+            </button>
+            <button type="button" class="prompt-bubble" onclick="togglePromptTree('renew', this)">
+                <i class="ph ph-arrows-clockwise text-[14px] text-purple-400"></i>
+                <span>Renew plan</span>
+                <i class="ph ph-caret-down text-[10px] opacity-60"></i>
+            </button>
+            <button type="button" class="prompt-bubble" onclick="insertTemplate('Check in <name>')">
+                <i class="ph ph-sign-in text-[14px] text-emerald-400"></i>
+                <span>Check in</span>
+            </button>
+            <button type="button" class="prompt-bubble" onclick="insertTemplate('Check status of <name>')">
+                <i class="ph ph-magnifying-glass text-[14px] text-[#9e9e9e]"></i>
+                <span>Lookup member</span>
+            </button>
+            <button type="button" class="prompt-bubble" onclick="useQuickPrompt('Show members expiring soon', true)">
+                <i class="ph ph-clock-countdown text-[14px] text-orange-400"></i>
+                <span>Expiring soon</span>
+            </button>
+            <button type="button" class="prompt-bubble" onclick="useQuickPrompt('Reconcile all member statuses', true)">
+                <i class="ph ph-check-circle text-[14px] text-blue-400"></i>
+                <span>Sync statuses</span>
             </button>
         </div>
+
+        <!-- Hanging Template Tree -->
+        <div id="prompt-tree" class="closed" aria-live="polite"></div>
 
         <!-- AI Disclaimer -->
         <p id="ai-disclaimer" class="text-[11px] text-[#7a7a7a] font-sans text-center select-none">
@@ -830,6 +1020,328 @@
         setTimeout(() => chatContainer.scrollTop = chatContainer.scrollHeight, 50);
     }
 
+    window.useQuickPrompt = function(text, autoSend = false) {
+        if (isSending) return;
+        chatInput.value = text;
+        chatInput.style.height = 'auto';
+        chatInput.style.height = chatInput.scrollHeight + 'px';
+
+        if (autoSend) {
+            handleSend();
+        } else {
+            chatInput.focus();
+            chatInput.setSelectionRange(text.length, text.length);
+        }
+    };
+
+    // --- Hanging Template Tree Engine ---
+    const promptTreeEl = document.getElementById('prompt-tree');
+    let activeTreeKey = null;
+
+    const PROMPT_TREES = {
+        register: [
+            {
+                label: 'Single member',
+                preview: 'Register <name> for <plan>',
+                template: 'Register <name> for <plan>',
+                icon: 'ph-user text-cyan-400'
+            },
+            {
+                label: 'Multiple members (same plan)',
+                preview: 'Register <name 1>, <name 2> for <plan>',
+                template: 'Register <name 1>, <name 2> for <plan>',
+                icon: 'ph-users text-cyan-400'
+            },
+            {
+                label: 'Multiple members (different plans)',
+                preview: 'Register <name 1> for <plan 1> and <name 2> for <plan 2>',
+                template: 'Register <name 1> for <plan 1> and <name 2> for <plan 2>',
+                icon: 'ph-users-three text-cyan-400'
+            }
+        ],
+        renew: [
+            {
+                label: 'Single renewal',
+                preview: 'Renew <name> for <plan>',
+                template: 'Renew <name> for <plan>',
+                icon: 'ph-user text-purple-400'
+            },
+            {
+                label: 'Multiple renewals',
+                preview: 'Renew <name 1> and <name 2> for <plan>',
+                template: 'Renew <name 1> and <name 2> for <plan>',
+                icon: 'ph-users text-purple-400'
+            }
+        ]
+    };
+
+    window.closePromptTree = function() {
+        activeTreeKey = null;
+        if (promptTreeEl) {
+            promptTreeEl.classList.remove('open');
+            promptTreeEl.classList.add('closed');
+        }
+        document.querySelectorAll('.prompt-bubble.active').forEach(b => b.classList.remove('active'));
+    };
+
+    window.togglePromptTree = function(key, btnEl) {
+        if (activeTreeKey === key) {
+            closePromptTree();
+            return;
+        }
+
+        const items = PROMPT_TREES[key];
+        if (!items || !promptTreeEl) return;
+
+        closePromptTree();
+        activeTreeKey = key;
+        if (btnEl) btnEl.classList.add('active');
+
+        promptTreeEl.innerHTML = `
+            <div class="tree-list">
+                ${items.map((item, idx) => `
+                    <button type="button" class="tree-branch" onclick="selectTreeTemplate('${key}', ${idx})">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i class="ph ${item.icon} text-[14px] shrink-0"></i>
+                            <span class="font-medium text-[#ececec] shrink-0">${item.label}</span>
+                        </div>
+                        <span class="text-[11px] font-mono text-[#7a7a7a] truncate">${escapeHtml(item.preview)}</span>
+                    </button>
+                `).join('')}
+            </div>
+        `;
+
+        promptTreeEl.classList.remove('closed');
+        promptTreeEl.classList.add('open');
+    };
+
+    window.selectTreeTemplate = function(key, idx) {
+        const item = PROMPT_TREES[key]?.[idx];
+        if (!item) return;
+        closePromptTree();
+        insertTemplate(item.template);
+    };
+
+    // Inserts a template and highlights the first <placeholder>
+    window.insertTemplate = function(template) {
+        if (isSending) return;
+        closePromptTree();
+        chatInput.value = template;
+        chatInput.style.height = 'auto';
+        chatInput.style.height = chatInput.scrollHeight + 'px';
+        chatInput.focus();
+        selectNextPlaceholder(0);
+    };
+
+    function selectNextPlaceholder(fromIndex = 0) {
+        const val = chatInput.value;
+        const regex = /<[^>]+>/g;
+        regex.lastIndex = fromIndex;
+        let match = regex.exec(val);
+        if (!match && fromIndex > 0) {
+            regex.lastIndex = 0;
+            match = regex.exec(val);
+        }
+        if (match) {
+            chatInput.setSelectionRange(match.index, match.index + match[0].length);
+            return true;
+        }
+        return false;
+    }
+
+    // --- Slash Command Palette Engine ---
+    const slashMenu = document.getElementById('slash-menu');
+    const isAdminUser = "{{ user.role.value if user else '' }}" === "admin";
+
+    const SLASH_COMMANDS = [
+        {
+            cmd: '/register',
+            label: 'Register member(s)',
+            desc: 'Choose single or multiple member template',
+            treeKey: 'register',
+            icon: 'ph-user-plus text-cyan-400'
+        },
+        {
+            cmd: '/renew',
+            label: 'Renew subscription',
+            desc: 'Choose single or multiple renewal template',
+            treeKey: 'renew',
+            icon: 'ph-arrows-clockwise text-purple-400'
+        },
+        {
+            cmd: '/checkin',
+            label: 'Check in member',
+            desc: 'Log a member visit at the front desk',
+            template: 'Check in <name>',
+            icon: 'ph-sign-in text-emerald-400',
+            autoSend: false
+        },
+        {
+            cmd: '/lookup',
+            label: 'Lookup member',
+            desc: 'Check status, plan, and expiration date',
+            template: 'Check status of <name>',
+            icon: 'ph-magnifying-glass text-[#9e9e9e]',
+            autoSend: false
+        },
+        {
+            cmd: '/expiring',
+            label: 'Expiring soon',
+            desc: 'List all memberships expiring within 3 days',
+            template: 'Show members expiring soon',
+            icon: 'ph-clock-countdown text-orange-400',
+            autoSend: true
+        },
+        {
+            cmd: '/sync',
+            label: 'Sync statuses',
+            desc: 'Reconcile expired & expiring memberships now',
+            template: 'Reconcile all member statuses',
+            icon: 'ph-check-circle text-blue-400',
+            autoSend: true
+        },
+        ...(isAdminUser ? [
+            {
+                cmd: '/plan',
+                label: 'Create plan',
+                desc: 'Add a new subscription tier (Admin)',
+                template: 'Create a new subscription plan called <name> for ₱<price> lasting <days> days',
+                icon: 'ph-ticket text-amber-400',
+                autoSend: false
+            },
+            {
+                cmd: '/archive',
+                label: 'Archive member',
+                desc: 'Request admin approval to archive a member',
+                template: 'Delete member <name>',
+                icon: 'ph-archive text-red-400',
+                autoSend: false
+            }
+        ] : [])
+    ];
+
+    let filteredCommands = [];
+    let activeSlashIndex = 0;
+    let activeSlashSubmenu = null;
+
+    function getCurrentSlashCount() {
+        return activeSlashSubmenu
+            ? (PROMPT_TREES[activeSlashSubmenu]?.length || 0)
+            : filteredCommands.length;
+    }
+
+    function closeSlashMenu() {
+        if (slashMenu) slashMenu.classList.remove('open');
+        filteredCommands = [];
+        activeSlashIndex = 0;
+        activeSlashSubmenu = null;
+    }
+
+    function renderSlashMenu(query) {
+        activeSlashSubmenu = null;
+        const q = query.toLowerCase();
+        filteredCommands = SLASH_COMMANDS.filter(c =>
+            c.cmd.toLowerCase().includes(q) || c.label.toLowerCase().includes(q)
+        );
+
+        if (filteredCommands.length === 0) {
+            closeSlashMenu();
+            return;
+        }
+
+        activeSlashIndex = 0;
+        slashMenu.innerHTML = `
+            <div class="px-2.5 py-1.5 text-[9.5px] font-semibold uppercase tracking-wider text-[#7a7a7a] border-b border-[#262626] mb-1 flex justify-between">
+                <span>Quick Commands</span>
+                <span class="font-normal normal-case text-[#5f5f5f]">↑↓ navigate · Enter select</span>
+            </div>
+            ${filteredCommands.map((c, idx) => `
+                <button type="button" class="slash-item ${idx === 0 ? 'active' : ''}" data-index="${idx}" onmousedown="event.preventDefault(); selectSlashCommand(${idx})">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <i class="ph ${c.icon} text-[15px] shrink-0"></i>
+                        <div class="flex flex-col min-w-0">
+                            <span class="text-[12.5px] font-medium text-[#ececec] leading-tight">${c.label}</span>
+                            <span class="text-[11px] text-[#7a7a7a] truncate">${c.desc}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="text-[11px] font-mono text-[#8a8a8a] bg-[#222222] border border-[#303030] px-1.5 py-0.5 rounded">${c.cmd}</span>
+                        ${c.treeKey ? '<i class="ph ph-caret-right text-[11px] text-[#7a7a7a]"></i>' : ''}
+                    </div>
+                </button>
+            `).join('')}
+        `;
+        slashMenu.classList.add('open');
+    }
+
+    function renderSlashSubmenu(treeKey) {
+        const items = PROMPT_TREES[treeKey];
+        if (!items) return;
+
+        activeSlashSubmenu = treeKey;
+        activeSlashIndex = 0;
+        slashMenu.innerHTML = `
+            <div class="px-2.5 py-1.5 text-[9.5px] font-semibold uppercase tracking-wider text-[#7a7a7a] border-b border-[#262626] mb-1 flex justify-between items-center">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-[#ececec] transition-colors" onmousedown="event.preventDefault(); renderSlashMenu('')">
+                    <i class="ph ph-arrow-left text-[11px]"></i>
+                    <span>/${treeKey} templates</span>
+                </button>
+                <span class="font-normal normal-case text-[#5f5f5f]">Esc back · Enter select</span>
+            </div>
+            ${items.map((item, idx) => `
+                <button type="button" class="slash-item ${idx === 0 ? 'active' : ''}" data-index="${idx}" onmousedown="event.preventDefault(); selectSlashCommand(${idx})">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <i class="ph ${item.icon} text-[15px] shrink-0"></i>
+                        <div class="flex flex-col min-w-0">
+                            <span class="text-[12.5px] font-medium text-[#ececec] leading-tight">${item.label}</span>
+                            <span class="text-[11px] font-mono text-[#7a7a7a] truncate">${escapeHtml(item.preview)}</span>
+                        </div>
+                    </div>
+                </button>
+            `).join('')}
+        `;
+        slashMenu.classList.add('open');
+    }
+
+    function updateSlashHighlight() {
+        slashMenu.querySelectorAll('.slash-item').forEach((el, idx) => {
+            el.classList.toggle('active', idx === activeSlashIndex);
+            if (idx === activeSlashIndex) el.scrollIntoView({ block: 'nearest' });
+        });
+    }
+
+    window.selectSlashCommand = function(idx) {
+        if (activeSlashSubmenu) {
+            const branch = PROMPT_TREES[activeSlashSubmenu]?.[idx];
+            if (!branch) return;
+            closeSlashMenu();
+            insertTemplate(branch.template);
+            return;
+        }
+
+        const item = filteredCommands[idx];
+        if (!item) return;
+
+        if (item.treeKey) {
+            renderSlashSubmenu(item.treeKey);
+            return;
+        }
+
+        closeSlashMenu();
+        if (item.autoSend) {
+            useQuickPrompt(item.template, true);
+        } else {
+            insertTemplate(item.template);
+        }
+    };
+
+    // Close menu if user clicks outside
+    document.addEventListener('click', (e) => {
+        if (slashMenu && slashMenu.classList.contains('open') && !slashMenu.contains(e.target) && e.target !== chatInput) {
+            closeSlashMenu();
+        }
+    });
+
     let isSending = false;
 
     async function handleSend() {
@@ -951,8 +1463,44 @@
         }
     }
 
-    chatSubmit.addEventListener('click', handleSend);
     chatInput.addEventListener('keydown', (e) => {
+        if (slashMenu && slashMenu.classList.contains('open')) {
+            const count = getCurrentSlashCount();
+            if (e.key === 'ArrowDown' && count > 0) {
+                e.preventDefault();
+                activeSlashIndex = (activeSlashIndex + 1) % count;
+                updateSlashHighlight();
+                return;
+            }
+            if (e.key === 'ArrowUp' && count > 0) {
+                e.preventDefault();
+                activeSlashIndex = (activeSlashIndex - 1 + count) % count;
+                updateSlashHighlight();
+                return;
+            }
+            if (e.key === 'Enter' || e.key === 'Tab') {
+                e.preventDefault();
+                selectSlashCommand(activeSlashIndex);
+                return;
+            }
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                if (activeSlashSubmenu) {
+                    renderSlashMenu('');
+                } else {
+                    closeSlashMenu();
+                }
+                return;
+            }
+        }
+
+        // Jump to the next <placeholder> when pressing Tab
+        if (e.key === 'Tab' && /<[^>]+>/.test(chatInput.value)) {
+            e.preventDefault();
+            selectNextPlaceholder(chatInput.selectionEnd);
+            return;
+        }
+
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             handleSend();
@@ -962,6 +1510,14 @@
     chatInput.addEventListener('input', function() {
         this.style.height = 'auto';
         this.style.height = (this.scrollHeight) + 'px';
+
+        // Open slash menu only while typing the command token at the start
+        const match = this.value.match(/^\/(\S*)$/);
+        if (match) {
+            renderSlashMenu(match[1]);
+        } else {
+            closeSlashMenu();
+        }
     });
 </script>
 {% endblock %}
