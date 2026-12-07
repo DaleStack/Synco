@@ -17,12 +17,8 @@ from datetime import datetime, timedelta, timezone
 
 load_dotenv(override=True)
 
-<<<<<<< HEAD
 MODEL_NAME = "deepseek-v4.1-flash:1017-cloud"
-=======
-MODEL_NAME = "deepseek-v4.1-flash:1017"
 PH_TZ = timezone(timedelta(hours=8))
->>>>>>> f8c23df (Time_Integrity)
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "https://ollama.com").rstrip("/")
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "").strip()
 
