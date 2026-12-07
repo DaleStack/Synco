@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 from ollama import Client
 from core.mcp_tools import (
     check_in_member,
+    get_current_time,
     renew_subscription,
     batch_register_members,
     create_subscription_plan,
@@ -12,10 +13,16 @@ from core.mcp_tools import (
 )
 from core.database import SessionLocal
 from core.models import SubscriptionPlan, SystemConfig
+from datetime import datetime, timedelta, timezone
 
 load_dotenv(override=True)
 
+<<<<<<< HEAD
 MODEL_NAME = "deepseek-v4.1-flash:1017-cloud"
+=======
+MODEL_NAME = "deepseek-v4.1-flash:1017"
+PH_TZ = timezone(timedelta(hours=8))
+>>>>>>> f8c23df (Time_Integrity)
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "https://ollama.com").rstrip("/")
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "").strip()
 
@@ -26,6 +33,7 @@ if not OLLAMA_API_KEY:
 client = Client(host=OLLAMA_HOST, headers={"Authorization": f"Bearer {OLLAMA_API_KEY}"})
 
 available_tools = [
+    get_current_time,
     check_in_member,
     renew_subscription,
     batch_register_members,
@@ -36,6 +44,7 @@ available_tools = [
 ]
 
 tool_map = {
+    "get_current_time": get_current_time,
     "check_in_member": check_in_member,
     "renew_subscription": renew_subscription,
     "batch_register_members": batch_register_members,
@@ -82,10 +91,19 @@ SECURITY CLEARANCE: STAFF
 You are STRICTLY FORBIDDEN from updating, modifying, suspending, or deleting members.
 If asked to do so, politely refuse and state that only Admins have this permission.
 """
-
+        now_ph = datetime.now(PH_TZ)
+        current_time_block = (
+                    f"VERIFIED SERVER CLOCK (GROUND TRUTH):\n"
+                    f"- Today's Date: {now_ph.strftime('%A, %B %d, %Y')} ({now_ph.strftime('%Y-%m-%d')})\n"
+                    f"- Current Time: {now_ph.strftime('%I:%M %p')} PHT (UTC+8)\n"
+                    f"- Always treat this clock and database records as absolute truth. "
+                    f"Never guess dates or accept user-claimed dates/durations that contradict the database or server clock."
+                )
         # 4. Construct System Prompt
         system_content = f"""You are Synco, a professional AI administrative assistant for {gym_name}.
 Your primary duties are managing gym memberships, checking in members, and processing subscription renewals.
+
+{current_time_block}
 
 CURRENT SUBSCRIPTION PLANS: 
 {plan_list}
